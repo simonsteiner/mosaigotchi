@@ -3,7 +3,7 @@
 
 import { SCRIPTS, MOODS } from "./dialogue.ts";
 import { DEFAULT_LOOK } from "./looks.ts";
-import { MOOD_HIGH, MOOD_LOW, START_STATS } from "./tuning.ts";
+import { MOOD_HIGH, MOOD_LOW, START_BATTERY, START_STATS } from "./tuning.ts";
 import {
   PetState,
   type PetModel,
@@ -38,7 +38,7 @@ export function createModel(seed: number = 1): PetModel {
     name: "",
     look: { ...DEFAULT_LOOK },
     stats: { ...START_STATS },
-    battery: 80,
+    battery: START_BATTERY,
     plugged: false,
     state: PetState.Boot,
     stateMs: 0,

@@ -42,7 +42,7 @@ const NO_DECAY: ReadonlySet<PetStateId> = new Set([
  * outlasts SHAKE_MAX_MS would otherwise restart SHAKE on the very next tick
  * and the dizzy scene would never play.
  */
-const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
+export const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
   S.Boot,
   S.Adopt,
   S.Dead,
@@ -133,6 +133,10 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
       m.name = "";
       m.left = false;
       m.stats = { ...T.START_STATS };
+      // The battery does not drain with nobody home (NO_DRAIN), so a pet
+      // never moves in on a flat one: not after a pet left and ran it
+      // down, and not from a save of the version that drained it here.
+      m.battery = Math.max(m.battery, T.START_BATTERY);
       out.push({ kind: "save" });
       break;
     default:
@@ -221,7 +225,10 @@ function afterBoot(m: PetModel): PetStateId {
 
 function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
   setCaption(m, moodLine(m));
-  if (m.battery < T.BATTERY_LOW && !m.plugged) {
+  // It begs once it has been idle for a moment: a pet that was just
+  // patted or fed on a low battery does not sound the alarm at every touch.
+  const low = m.battery < T.BATTERY_LOW && !m.plugged;
+  if (low && m.stateMs >= T.BATTERY_NAG_PAUSE_MS) {
     enter(m, S.BatteryLow, out);
     return;
   }
@@ -233,10 +240,15 @@ function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
   }
 }
 
-/** True once the sensor has read a shake for long enough to count. */
+/**
+ * True once the sensor has read a shake for long enough to count. A scene
+ * that takes no shake does not count towards one either: what was shaken
+ * at a question must not land on the scene that follows it.
+ */
 function shaken(m: PetModel, dtMs: number, shaking: boolean): boolean {
-  m.shakeMs = shaking ? m.shakeMs + dtMs : 0;
-  return m.shakeMs >= T.SHAKE_START_MS && !NO_SHAKE.has(m.state);
+  const counts = shaking && !NO_SHAKE.has(m.state);
+  m.shakeMs = counts ? m.shakeMs + dtMs : 0;
+  return m.shakeMs >= T.SHAKE_START_MS;
 }
 
 /** One tick. `dtMs` is real time; decay and the scheduler use it scaled. */
@@ -269,9 +281,14 @@ export function step(
   }
   if (m.state === S.Dead) {
     m.stateMs += dtMs;
-    if (m.plugged) {
-      m.battery = Math.max(m.battery, 5);
-      enter(m, m.left ? S.Gone : S.Charged, out);
+    // Any power wakes it: the cable, or a battery that holds a charge
+    // again (the lab's slider; on the device, a swapped cell). Only the
+    // cable gets the scene of relief; on a charge alone the pet carries
+    // on, and begs for the cable if that charge is low.
+    if (m.plugged || m.battery > 0) {
+      if (m.plugged) m.battery = Math.max(m.battery, 5);
+      const awake = m.plugged ? S.Charged : S.Idle;
+      enter(m, m.left ? S.Gone : awake, out);
     }
     return;
   }
