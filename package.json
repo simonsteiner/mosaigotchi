@@ -1,0 +1,42 @@
+{
+  "name": "mosaigotchi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mosaigotchi: a clingy pocket partner for the ESP-Mosaico. Web simulator and concept prototype of a virtual pet on a pixel matrix.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler pages dev dist",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name mosaigotchi --branch main",
+    "typecheck": "astro check",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test 'src/**/*.test.ts'",
+    "lint": "oxlint --deny-warnings . && prettier --check .",
+    "format": "prettier --write .",
+    "shot": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/shot.ts",
+    "prepare": "lefthook install || true"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.5",
+    "lefthook": "^2.3.3",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "rumdl": "^0.4.4",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.177.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "lefthook@2.3.3": true,
+    "workerd@1.20261217.1": true
+  }
+}

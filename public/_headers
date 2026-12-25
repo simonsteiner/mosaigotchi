@@ -1,0 +1,7 @@
+# Cloudflare Pages response headers. The microphone and motion sensors are
+# the page's own features, so the permissions policy allows them for self.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: microphone=(self), accelerometer=(self), gyroscope=(self)

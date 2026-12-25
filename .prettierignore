@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.claude/
+package-lock.json
+shots/
+# rumdl is the only Markdown fixer (lefthook.yml)
+*.md
+experiments/

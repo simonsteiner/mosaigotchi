@@ -1,0 +1,8 @@
+// Cloudflare Pages project for the simulator. `npm run build` writes dist/;
+// .github/workflows/deploy.yml deploys it once ci has passed on main. Fully
+// static: no Functions, no bindings, no secrets.
+{
+  "name": "mosaigotchi",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "dist",
+}
