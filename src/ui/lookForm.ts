@@ -1,7 +1,8 @@
 // The look controls of the creator, as one value: reads a Look out of the
 // form and writes one into it, field by field off the engine's table, and
-// tells which fields make no difference on the look as it stands (a hat
-// colour without a hat).
+// tells which options make no difference on the look as it stands (a hat
+// colour without a hat, a mark the hair covers), so a control that would
+// change nothing on the screen says so before it is pressed.
 
 import { petImage } from "../engine/draw/pet.ts";
 import { lookKey } from "../app/lookTrial.ts";
@@ -61,31 +62,121 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * The fields no option of which changes the picture of `look`: found by
- * drawing, so it holds for parts and species this file has never heard of.
+ * For every field, the options that would change nothing on the picture
+ * of `look` if they were picked now: found by drawing, so it holds for
+ * parts and species this file has never heard of. `fields` narrows the
+ * question to some of them.
  */
-export function idleFields(look: Look): Set<string> {
-  const idle = new Set<string>();
+export function idleOptions(
+  look: Look,
+  fields: readonly LookField[] = LOOK_FIELDS,
+): Map<string, Set<string>> {
+  const idle = new Map<string, Set<string>>();
   const now = petImage(look, "neutral", "stand").img.data;
-  for (const field of LOOK_FIELDS) {
-    const seen = field.options.some((o) => {
-      if (o.id === look[field.key]) return false;
+  for (const field of fields) {
+    const unseen = new Set<string>();
+    for (const o of field.options) {
+      if (o.id === look[field.key]) continue;
       const other = { ...look, [field.key]: o.id } as Look;
-      return !same(now, petImage(other, "neutral", "stand").img.data);
-    });
-    if (!seen && field.options.length > 1) idle.add(field.key);
+      if (same(now, petImage(other, "neutral", "stand").img.data)) {
+        unseen.add(o.id);
+      }
+    }
+    idle.set(field.key, unseen);
   }
   return idle;
 }
 
-/** Marks the idle fields: dimmed, with a note, but still usable. */
+/** The fields every other option of which is in `options`. */
+function wholly(
+  options: Map<string, Set<string>>,
+  fields: readonly LookField[],
+): Set<string> {
+  const idle = new Set<string>();
+  for (const field of fields) {
+    const others = field.options.length - 1;
+    if (others > 0 && options.get(field.key)?.size === others) {
+      idle.add(field.key);
+    }
+  }
+  return idle;
+}
+
+/** The fields no option of which changes the picture of `look`. */
+export function idleFields(
+  look: Look,
+  fields: readonly LookField[] = LOOK_FIELDS,
+): Set<string> {
+  return wholly(idleOptions(look, fields), fields);
+}
+
+/** What a fold says beside its name when `idle` of its `total` fields are. */
+export function foldNote(idle: number, total: number): string {
+  if (idle <= 0) return "";
+  return idle >= total
+    ? "not seen on this look"
+    : `${idle} of ${total} not seen`;
+}
+
+/** What a single option that changes nothing says of itself. */
+const SAME = "Looks the same on this pet";
+
+/** One radio button of a field, marked or cleared. */
+function markRadio(input: HTMLInputElement, rests: boolean, say: boolean) {
+  const label = input.closest("label");
+  if (!label) return;
+  label.toggleAttribute("data-idle", rests);
+  // In words too, where the field's own note does not say it already: for
+  // a screen reader on the button, and on hover for a pill (a colour
+  // chip's title is the colour's name).
+  if (say) input.setAttribute("aria-description", SAME);
+  else input.removeAttribute("aria-description");
+  if (!label.classList.contains("pill")) return;
+  if (say) label.title = SAME;
+  else label.removeAttribute("title");
+}
+
+/** One entry of a field's list: the words go into the entry itself. */
+function markOption(option: HTMLOptionElement, say: boolean): void {
+  const label = (option.dataset.label ??= option.text.trim());
+  const text = say ? `${label} (looks the same)` : label;
+  if (option.text !== text) option.text = text;
+}
+
+/**
+ * Marks what changes nothing, still usable: a field with a note, each of
+ * its options and any single option elsewhere stepped back, and a fold
+ * with the count, so it shows before the fold is opened.
+ */
 export function showIdle(form: HTMLFormElement, look: Look): void {
-  const idle = idleFields(look);
+  // A form that is not on the page (a pet lives here and the creator is
+  // shut) is brought in step when it opens: the drawing is not free.
+  if (form.getClientRects().length === 0) return;
+  const options = idleOptions(look);
+  const idle = wholly(options, LOOK_FIELDS);
   for (const el of form.querySelectorAll<HTMLElement>("[data-field]")) {
-    const off = idle.has(el.dataset.field ?? "");
+    const key = el.dataset.field ?? "";
+    const unseen = options.get(key);
+    const off = idle.has(key);
     el.toggleAttribute("data-idle", off);
     const note = el.querySelector<HTMLElement>(".pick-note");
     if (note) note.hidden = !off;
+    for (const input of el.querySelectorAll<HTMLInputElement>("label input")) {
+      const rests = unseen?.has(input.value) ?? false;
+      markRadio(input, rests, rests && !off);
+    }
+    for (const option of el.querySelectorAll("option")) {
+      markOption(option, !off && (unseen?.has(option.value) ?? false));
+    }
+  }
+  for (const fold of form.querySelectorAll<HTMLElement>("details")) {
+    const note = fold.querySelector<HTMLElement>(".fold-note");
+    if (!note) continue;
+    const fields = fold.querySelectorAll("[data-field]").length;
+    const resting = fold.querySelectorAll("[data-field][data-idle]").length;
+    const text = foldNote(resting, fields);
+    note.hidden = text === "";
+    if (note.textContent !== text) note.textContent = text;
   }
 }
 
