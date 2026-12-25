@@ -2,11 +2,16 @@
 // beats that set the caption, the face, a prop, a spoken line. Tune the
 // comedy here; nothing else needs to change.
 //
-// Limits the screen sets (dialogue.test.ts checks them): what follows {N} in
-// a caption fits one line of 12, a sub is at most 12 characters.
+// Limits the screen sets (dialogue.test.ts checks them): a caption is at
+// most two lines of 12 characters; one that opens with {N} gets the name as
+// a line of its own, so what follows {N} fits one line of 12. A sub is at
+// most 12 characters, a word on a big card at most 8.
 
 import { C } from "./palette.ts";
 import { PetState, type Script } from "./types.ts";
+
+/** What pops up beside the head at every hiccup. */
+export const HICCUP_LINE = "HIC!";
 
 export const GAG_SCRIPTS = {
   [PetState.Overthink]: {
@@ -83,7 +88,7 @@ export const GAG_SCRIPTS = {
         caption: "{N} IS A HERO",
         face: "love",
         pose: "cheer",
-        fx: "hearts",
+        fx: "sparkle",
         tune: "win",
         tone: C.Yellow,
         stats: { ego: 12 },
@@ -98,10 +103,11 @@ export const GAG_SCRIPTS = {
         at: 0,
         caption: "{N} SAW THAT",
         face: "sad",
+        zoom: true,
         sfx: "deny",
         stats: { ego: -5 },
       },
-      { at: 800, sub: "FINE.", say: "Fine." },
+      { at: 1500, sub: "FINE.", say: "Fine.", zoom: false },
     ],
   },
   [PetState.HotTake]: {
@@ -177,8 +183,8 @@ export const GAG_SCRIPTS = {
       },
       {
         at: 1400,
-        sub: "FOR YOU",
-        say: "I found you a rock. It is the best rock.",
+        sub: "LOOK AT IT",
+        say: "I found a rock. Look at it. It is the best rock.",
       },
       { at: 4000, sub: "BEST ROCK" },
     ],

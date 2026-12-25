@@ -5,12 +5,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { EXAMPLES, cleanName } from "./looks.ts";
+import {
+  DEFAULT_LOOK,
+  EXAMPLES,
+  LOOK_FIELDS,
+  PLAIN_LOOK,
+  cleanLook,
+  cleanName,
+  fallbackOf,
+} from "./looks.ts";
 import { createModel } from "./model.ts";
 import { SCHEMA, cleanTakes, restore, serialize } from "./persist.ts";
 import { step } from "./petFsm.ts";
 import { AWAY_CAP_MS, DECAY_PER_S, START_STATS, TICK_MS } from "./tuning.ts";
-import { PetState, type PetModel } from "./types.ts";
+import { PetState, type Look, type PetModel } from "./types.ts";
 
 const T0 = 1_800_000_000_000;
 
@@ -44,7 +52,7 @@ test("a save round-trips the pet and comes back booting", () => {
   const before = saved();
   const text = serialize(before, T0);
   assert.equal(JSON.parse(text).schema, SCHEMA);
-  assert.equal(SCHEMA, 1);
+  assert.equal(SCHEMA, 2);
 
   const m = restore(text, T0, 5);
   assert.equal(m.state, PetState.Boot);
@@ -68,13 +76,12 @@ test("no save, or one that does not parse, gives a fresh device", () => {
 
 test("a save of another schema or shape gives a fresh device", () => {
   const bad: Record<string, unknown>[] = [
-    { schema: 2 },
-    { schema: "1" },
+    { schema: 3 },
+    { schema: "2" },
     { name: 7 },
     { look: null },
-    { look: { ...EXAMPLES[0]!.look, skin: 99 } },
-    { look: { ...EXAMPLES[0]!.look, top: 1.5 } },
-    { look: { ...EXAMPLES[0]!.look, hairStyle: "mullet" } },
+    { look: "mira" },
+    { look: [] },
     { stats: "lots" },
     { stats: { fullness: 1, affection: 2 } },
     { stats: { fullness: 1, affection: 2, ego: null } },
@@ -84,6 +91,171 @@ test("a save of another schema or shape gives a fresh device", () => {
   for (const patch of bad) {
     isFresh(restore(tampered(patch), T0, 5));
   }
+});
+
+test("a look field that names no option falls to off or plain", () => {
+  const look = { ...EXAMPLES[3]!.look, skin: 99, hairStyle: "mullet" };
+  const m = restore(tampered({ look: { ...look, extra: "x" } }), T0, 5);
+  assert.equal(m.name, "BÄRLI");
+  assert.deepEqual(m.look, {
+    ...EXAMPLES[3]!.look,
+    skin: PLAIN_LOOK.skin,
+    hairStyle: "none",
+  });
+});
+
+/** The id, when the field still offers it; else what cleanLook falls to. */
+function kept(key: keyof Look, id: string): string {
+  const field = LOOK_FIELDS.find((f) => f.key === key)!;
+  return field.options.some((o) => o.id === id) ? id : fallbackOf(field);
+}
+
+function first(key: keyof Look): string | undefined {
+  return LOOK_FIELDS.find((f) => f.key === key)?.options[0]?.id;
+}
+
+const V1_LOOK = {
+  skin: 13,
+  hair: 15,
+  top: 7,
+  legs: 10,
+  hairStyle: "curls",
+  glasses: true,
+  beard: false,
+  ears: false,
+};
+
+test("a schema 1 save keeps the pet and gets a look the parts can draw", () => {
+  const m = restore(tampered({ schema: 1, look: V1_LOOK }), T0 + 60_000, 5);
+  assert.equal(m.name, "BÄRLI");
+  assert.equal(m.battery, 42);
+  assert.equal(m.plugged, true);
+  assert.deepEqual(m.takes, saved().takes);
+  assert.equal(m.seed, saved().seed);
+  assert.equal(m.awayMs, 60_000);
+  const left = 80 - DECAY_PER_S.fullness * 60;
+  assert.ok(Math.abs(m.stats.fullness - left) < 1e-6, "a minute's decay");
+  assert.deepEqual(cleanLook(m.look), m.look, "every field names an option");
+  assert.deepEqual(
+    Object.keys(m.look).sort(),
+    LOOK_FIELDS.map((f) => f.key).sort(),
+    "one id for every field of the look table",
+  );
+
+  // What the old look said carries over where today's parts have a match.
+  assert.equal(m.look.hairStyle, kept("hairStyle", "curls"));
+  assert.notEqual(m.look.glasses, "none", "it wore glasses");
+  assert.equal(m.look.facialHair, "none", "it had no beard");
+  assert.equal(m.look.skin, first("skin"), "the lightest of the old tones");
+  assert.equal(m.look.hair, kept("hair", "brown"));
+  assert.equal(m.look.top, "green", "a green top");
+  assert.equal(m.look.legs, "blue", "indigo legs");
+  // What the old look could not say stays off where it can be off, and
+  // is the plain look's otherwise.
+  for (const key of ["headwear", "hearing", "mobility"] as const) {
+    assert.equal(m.look[key], "none", key);
+  }
+  assert.equal(m.look.species, kept("species", "human"));
+  assert.equal(m.look.build, PLAIN_LOOK.build);
+  assert.equal(m.look.outfit, PLAIN_LOOK.outfit);
+});
+
+test("a schema 1 colour keeps its hue", () => {
+  const v1 = (look: Record<string, unknown>): Look =>
+    restore(tampered({ schema: 1, look }), T0, 5).look;
+  // The old mint creature with ears: a green cat, not a blue one.
+  const spatz = v1({ skin: 8, hair: 8, top: 5, legs: 11, ears: true });
+  assert.equal(spatz.species, "cat");
+  assert.equal(spatz.hair, "green");
+  assert.equal(spatz.top, "orange");
+  assert.equal(spatz.legs, "purple");
+  // Grey legs stay grey (the white ramp shades into grey), not purple.
+  const hasi = v1({ skin: 15, hair: 11, top: 6, legs: 2, hairStyle: "bob" });
+  assert.equal(hasi.legs, "white");
+  assert.equal(hasi.skin, "s5");
+  assert.equal(hasi.hair, "purple");
+  assert.equal(hasi.top, "yellow");
+  assert.equal(v1({ skin: 14, hair: 6, top: 12, legs: 9 }).skin, "s3");
+  assert.equal(v1({ skin: 13, hair: 5, top: 4, legs: 3 }).legs, "charcoal");
+  assert.equal(v1({ skin: 13, hair: 5 }).hair, "ginger");
+});
+
+test("a schema 1 save with a broken look still keeps the pet", () => {
+  const looks: unknown[] = [
+    null,
+    undefined,
+    "schatz",
+    [],
+    7,
+    {},
+    {
+      skin: 99,
+      hair: -1,
+      top: "red",
+      legs: null,
+      hairStyle: 3,
+      glasses: "yes",
+    },
+    { skin: 1.5, hair: Number.NaN, hairStyle: "mullet", beard: true },
+  ];
+  for (const look of looks) {
+    const m = restore(tampered({ schema: 1, look }), T0, 5);
+    assert.equal(m.name, "BÄRLI", JSON.stringify(look));
+    assert.deepEqual(m.stats, saved().stats);
+    assert.deepEqual(cleanLook(m.look), m.look, JSON.stringify(look));
+  }
+  const bearded = restore(
+    tampered({ schema: 1, look: { beard: true } }),
+    T0,
+    5,
+  );
+  assert.equal(bearded.look.facialHair, kept("facialHair", "beard"));
+  assert.notEqual(bearded.look.facialHair, "none");
+  const tufted = restore(
+    tampered({ schema: 1, look: { hairStyle: "tuft" } }),
+    T0,
+    5,
+  );
+  assert.equal(tufted.look.hairStyle, kept("hairStyle", "crop"));
+  const eared = restore(tampered({ schema: 1, look: { ears: true } }), T0, 5);
+  assert.equal(eared.look.species, kept("species", "cat"));
+});
+
+test("a schema 1 save that is broken elsewhere gives a fresh device", () => {
+  const bad: Record<string, unknown>[] = [
+    { name: 7 },
+    { stats: "lots" },
+    { battery: null },
+    { savedAt: "yesterday" },
+  ];
+  for (const patch of bad) {
+    isFresh(restore(tampered({ schema: 1, look: V1_LOOK, ...patch }), T0, 5));
+  }
+});
+
+test("garbage of any kind never throws and never half-restores", () => {
+  const texts = [
+    "\u0000",
+    "undefined",
+    "true",
+    "[1,2,3]",
+    '{"schema":2}',
+    '{"schema":1}',
+    '{"schema":2,"look":{"__proto__":{"skin":"s1"}}}',
+    '{"schema":1e400,"name":"X"}',
+    '{"schema":-1,"name":"X"}',
+    "{".repeat(500),
+    serialize(saved(), T0).slice(0, -5),
+  ];
+  for (const text of texts) {
+    isFresh(restore(text, T0, 5));
+  }
+  // A look made of the wrong things still yields a whole, valid look.
+  const odd = { skin: {}, hair: ["black"], species: 1, toString: "x" };
+  const m = restore(tampered({ look: odd }), T0, 5);
+  assert.equal(m.name, "BÄRLI");
+  assert.deepEqual(m.look, cleanLook({}));
+  assert.notDeepEqual(m.look, DEFAULT_LOOK, "not the first starter's parts");
 });
 
 test("values a tampered save could carry are cleaned on the way in", () => {

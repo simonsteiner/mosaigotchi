@@ -1,0 +1,208 @@
+---
+// The character creator: a name, the starter pets, and one control for
+// every entry of the engine's look table, in a few folds. Nothing here is
+// written per field: a new part or colour in the table is a new control
+// on the page. On first launch it moves a pet in; from the lab it changes
+// the look of the pet that lives here. ui/creator.ts draws the portraits,
+// previews every change on the device and keeps the controls in step.
+import { EXAMPLES, LOOK_FIELDS, NAME_MAX } from "../engine/looks.ts";
+import { hexOf } from "../engine/palette.ts";
+import { controlKind, controlName, foldsOf } from "../ui/creatorLayout.ts";
+
+const first = EXAMPLES[0];
+const start = first?.look;
+const folds = foldsOf(LOOK_FIELDS);
+---
+
+<form
+  class="creator panel"
+  id="creator"
+  novalidate
+  aria-labelledby="creator-title"
+>
+  <header class="creator-head">
+    <h2 id="creator-title" tabindex="-1">
+      Who moves in?
+    </h2>
+    <p class="lede" id="creator-lede">
+      Pick a starter or mix your own. The screen shows every change.
+    </p>
+  </header>
+
+  <div class="field">
+    <div class="field-head">
+      <label for="pet-name">Name</label>
+      <p class="hint" id="pet-name-hint">
+        Up to {NAME_MAX} letters or digits. The screen writes capitals.
+      </p>
+    </div>
+    <input
+      id="pet-name"
+      name="pet-name"
+      type="text"
+      maxlength={NAME_MAX}
+      autocomplete="off"
+      autocapitalize="characters"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="done"
+      value={first?.name ?? ""}
+      aria-describedby="pet-name-hint pet-name-error"
+    />
+    <p class="error" id="pet-name-error" aria-live="polite"></p>
+  </div>
+
+  <fieldset class="starters">
+    <legend>Starter pets</legend>
+    <div class="starter-grid">
+      {EXAMPLES.map((ex, i) => (
+        <label class="starter">
+          <input
+            type="radio"
+            name="starter"
+            value={ex.id}
+            checked={i === 0}
+            aria-describedby={`starter-${ex.id}-line`}
+          />
+          <span class="starter-frame" aria-hidden="true">
+            <canvas data-portrait={ex.id} width="56" height="56" />
+          </span>
+          <span class="starter-name" translate="no">
+            {ex.name}
+          </span>
+          <span hidden id={`starter-${ex.id}-line`}>
+            {ex.blurb}
+          </span>
+        </label>
+      ))}
+    </div>
+    <p class="starter-line" id="starter-line" aria-hidden="true">
+      {first?.blurb}
+    </p>
+  </fieldset>
+
+  <section class="mix" aria-labelledby="mix-title">
+    <div class="mix-head">
+      <h3 id="mix-title">Mix your own</h3>
+      <button class="btn" type="button" id="shuffle">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path>
+        </svg>
+        Shuffle
+      </button>
+    </div>
+
+    {folds.map((fold) => (
+      <details class="fold">
+        <summary>{fold.label}</summary>
+        <div class="fold-body">
+          {fold.fields.map((field) => {
+            const name = controlName(field.key);
+            const now = start?.[field.key];
+            const kind = controlKind(field);
+            if (kind === "stepper") {
+              return (
+                <div class="pick" data-field={field.key}>
+                  <label class="pick-label" for={name}>
+                    {field.label}
+                    <span class="pick-note" hidden>
+                      not seen on this look
+                    </span>
+                  </label>
+                  <div class="stepper">
+                    <button
+                      class="btn step"
+                      type="button"
+                      data-step="-1"
+                      data-for={name}
+                      aria-label={`Previous: ${field.label}`}
+                    >
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M15 5l-7 7 7 7" />
+                      </svg>
+                    </button>
+                    <select id={name} name={name}>
+                      {field.options.map((o) => (
+                        <option value={o.id} selected={o.id === now}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      class="btn step"
+                      type="button"
+                      data-step="1"
+                      data-for={name}
+                      aria-label={`Next: ${field.label}`}
+                    >
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <fieldset class="pick" data-field={field.key}>
+                <legend class="pick-label">
+                  {field.label}
+                  {kind === "swatch" && (
+                    <span
+                      class="pick-value"
+                      data-readout={field.key}
+                      aria-hidden="true"
+                    >
+                      {field.options.find((o) => o.id === now)?.label}
+                    </span>
+                  )}
+                  <span class="pick-note" hidden>
+                    not seen on this look
+                  </span>
+                </legend>
+                <div class={kind === "swatch" ? "chips" : "pills"}>
+                  {field.options.map((o) =>
+                    kind === "swatch" ? (
+                      <label
+                        class="chip"
+                        title={o.label}
+                        style={`--chip:${hexOf(o.swatch ?? 0)}`}
+                      >
+                        <input
+                          type="radio"
+                          name={name}
+                          value={o.id}
+                          checked={o.id === now}
+                        />
+                        <span class="visually-hidden">{o.label}</span>
+                      </label>
+                    ) : (
+                      <label class="pill">
+                        <input
+                          type="radio"
+                          name={name}
+                          value={o.id}
+                          checked={o.id === now}
+                        />
+                        <span>{o.label}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+      </details>
+    ))}
+  </section>
+
+  <div class="creator-actions">
+    <button class="btn" type="button" id="creator-cancel" hidden>
+      Cancel
+    </button>
+    <button class="btn primary" type="submit" id="creator-submit">
+      Move in
+    </button>
+  </div>
+</form>

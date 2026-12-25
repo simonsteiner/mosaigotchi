@@ -1,11 +1,13 @@
 // The page's one module script: builds the hardware adapter over the device
 // markup, starts the simulator, and mirrors its snapshot onto the page (who
-// is home, the flip, the plug, the charge LED, the spoken caption).
+// is home, the flip, the plug, the charge LED, the spoken caption). Which
+// panel stands beside the device is CSS's business: it reads data-adopted
+// (set here), data-lab (set here) and data-creator (set by creator.ts).
 
 import { createSimulator } from "../app/simulator.ts";
 import { createWebHal } from "../hal/webHal.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
-import { initAdopt } from "./adopt.ts";
+import { initCreator } from "./creator.ts";
 import { byId } from "./dom.ts";
 import { initHands } from "./hands.ts";
 import { initLab } from "./lab.ts";
@@ -16,12 +18,18 @@ const port = byId("port", HTMLButtonElement);
 const live = byId("caption-live", HTMLElement);
 const side = byId("side", HTMLElement);
 const toggle = byId("lab-toggle", HTMLButtonElement);
+const header = byId("top", HTMLElement);
+const stage = byId("stage", HTMLElement);
+const slot = byId("device-slot", HTMLElement);
+const stacked = window.matchMedia("(max-width: 56.24rem)");
 
 const hal = createWebHal({
   screen,
   canvas: byId("matrix", HTMLCanvasElement),
   glow: byId("glow", HTMLCanvasElement),
   bezel,
+  device: byId("device", HTMLElement),
+  slot,
 });
 const sim = createSimulator(hal);
 
@@ -34,15 +42,12 @@ function unlock(): void {
 window.addEventListener("pointerdown", unlock);
 window.addEventListener("keydown", unlock);
 
-// ---- The lab's open state lives in the URL hash, so a link keeps it ----
+// ---- The lab opens when asked, and the URL hash keeps it open ----
 
-const wide = window.matchMedia("(min-width: 68.75rem)");
-const stacked = window.matchMedia("(max-width: 56.24rem)");
-
+// Closed until its button is pressed: a first-time player meets the pet,
+// not a panel of overrides. A link ending in #lab opens with it.
 function labOpen(): boolean {
-  if (location.hash === "#lab") return true;
-  if (location.hash === "#nolab") return false;
-  return wide.matches;
+  return location.hash === "#lab";
 }
 
 function applyLab(): void {
@@ -51,20 +56,58 @@ function applyLab(): void {
   toggle.setAttribute("aria-expanded", String(open));
 }
 
-toggle.addEventListener("click", () => {
-  const open = !labOpen();
-  history.replaceState(null, "", open ? "#lab" : "#nolab");
+function setLab(open: boolean): void {
+  history.replaceState(
+    null,
+    "",
+    open ? "#lab" : location.pathname + location.search,
+  );
   applyLab();
-  // Stacked under the device, a lab that opens off screen looks like nothing
-  // happened.
-  if (open && stacked.matches) {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    side.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }
-});
+}
+
+toggle.addEventListener("click", () => setLab(!labOpen()));
 window.addEventListener("hashchange", applyLab);
-wide.addEventListener("change", applyLab);
 applyLab();
+
+// ---- The panel beside the device, and what sticks above it ----
+
+/** Which panel CSS shows beside the device, read off the same attributes. */
+function panel(): "creator" | "lab" | "none" {
+  const data = document.body.dataset;
+  if (data.adopted === "0" || data.creator === "1") return "creator";
+  return data.adopted === "1" && data.lab === "1" ? "lab" : "none";
+}
+
+/**
+ * On a stacked page the device stays in view above the panel (and the
+ * header with it, while the lab is open). Their height is where a control
+ * scrolled into view has to stop: CSS reads it as --sticky-h.
+ */
+function measureSticky(): void {
+  let height = 0;
+  for (const el of [header, stage, slot]) {
+    if (getComputedStyle(el).position === "sticky") height += el.offsetHeight;
+  }
+  document.documentElement.style.setProperty("--sticky-h", `${height}px`);
+}
+
+let shown = panel();
+new MutationObserver(() => {
+  measureSticky();
+  const now = panel();
+  if (now === shown) return;
+  shown = now;
+  // Another panel starts at its top, wherever the last one was left: the
+  // side column where it scrolls on its own, the page where it is stacked.
+  side.scrollTop = 0;
+  if (stacked.matches) window.scrollTo(0, 0);
+}).observe(document.body, {
+  attributes: true,
+  attributeFilter: ["data-adopted", "data-creator", "data-lab"],
+});
+const sizes = new ResizeObserver(measureSticky);
+for (const el of [header, stage, slot]) sizes.observe(el);
+measureSticky();
 
 // ---- The device follows the snapshot ----
 
@@ -82,6 +125,8 @@ function show(s: SimSnapshot): void {
   bezel.dataset.flip = s.flip ? "1" : "0";
   bezel.dataset.plugged = s.plugged ? "1" : "0";
   bezel.dataset.led = led(s);
+  // No cable lies ready before somebody lives here.
+  port.disabled = !s.adopted;
   port.setAttribute(
     "aria-label",
     s.plugged ? "Unplug the USB-C cable" : "Plug in the USB-C cable",
@@ -92,9 +137,14 @@ function show(s: SimSnapshot): void {
 simStore.subscribe(show);
 show(simStore.getSnapshot());
 
-initAdopt(sim, screen);
+const creator = initCreator(sim, screen);
 initHands(sim, hal);
-initLab(sim, hal);
+// A factory reset leaves the page as a first launch has it: the lab shut,
+// the creator at its first starter, the keyboard at the creator's top.
+initLab(sim, hal, () => {
+  setLab(false);
+  creator.reset();
+});
 
 // The tab may never come back: keep what the pet has become.
 window.addEventListener("pagehide", () => sim.save());

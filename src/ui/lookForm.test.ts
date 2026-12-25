@@ -1,0 +1,88 @@
+// The parts of the creator that need no page: which starter a look is, and
+// which fields make no difference on a look.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { petImage } from "../engine/draw/pet.ts";
+import {
+  EXAMPLES,
+  LOOK_FIELDS,
+  randomLook,
+  type Look,
+} from "../engine/looks.ts";
+import { idleFields, starterOf } from "./lookForm.ts";
+
+function same(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** The picture of `look` with one field set to another of its options. */
+function drawn(look: Look, key: keyof Look, id: string): Uint8Array {
+  const other = { ...look, [key]: id } as Look;
+  return petImage(other, "neutral", "stand").img.data;
+}
+
+test("every starter pet is found by a copy of its own look", () => {
+  for (const ex of EXAMPLES) {
+    assert.equal(starterOf({ ...ex.look })?.id, ex.id);
+  }
+});
+
+test("a look one field away from a starter is the owner's own mix", () => {
+  for (const ex of EXAMPLES) {
+    for (const field of LOOK_FIELDS) {
+      const other = field.options.find((o) => o.id !== ex.look[field.key]);
+      if (!other) continue;
+      const mix = { ...ex.look, [field.key]: other.id } as Look;
+      const found = starterOf(mix);
+      // It may happen to be another starter, never the one it left.
+      assert.notEqual(found?.id, ex.id, `${ex.id} with another ${field.key}`);
+    }
+  }
+});
+
+test("an idle field is one no option of which changes the picture", () => {
+  const looks = [
+    ...EXAMPLES.map((ex) => ex.look),
+    randomLook(1),
+    randomLook(2),
+  ];
+  for (const look of looks) {
+    const idle = idleFields(look);
+    const now = petImage(look, "neutral", "stand").img.data;
+    for (const field of LOOK_FIELDS) {
+      const others = field.options.filter((o) => o.id !== look[field.key]);
+      const seen = others.some((o) => !same(now, drawn(look, field.key, o.id)));
+      assert.equal(idle.has(field.key), !seen && others.length > 0, field.key);
+    }
+  }
+});
+
+test("what kind of pet it is always shows", () => {
+  for (const ex of EXAMPLES) {
+    assert.equal(idleFields(ex.look).has("species"), false, ex.id);
+  }
+});
+
+test("a colour with nothing to colour is idle, and wakes with its part", () => {
+  // Found by looking, not by knowing the parts: a starter with an idle
+  // colour field, and the pick field whose other option brings it back.
+  const swatches = LOOK_FIELDS.filter((f) => f.kind === "swatch");
+  const picks = LOOK_FIELDS.filter((f) => f.kind === "pick");
+  let woke = 0;
+  for (const ex of EXAMPLES) {
+    const idle = idleFields(ex.look);
+    for (const colour of swatches) {
+      if (!idle.has(colour.key)) continue;
+      const wakes = picks.some((part) =>
+        part.options.some((o) => {
+          const worn = { ...ex.look, [part.key]: o.id } as Look;
+          return !idleFields(worn).has(colour.key);
+        }),
+      );
+      if (wakes) woke++;
+    }
+  }
+  assert.ok(woke > 0);
+});

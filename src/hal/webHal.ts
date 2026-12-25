@@ -4,10 +4,10 @@
 
 import type { Effect, HardwareInputEvent } from "../engine/types.ts";
 import { createAudio } from "./audio.ts";
-import { createDisplay } from "./display.ts";
+import { createDisplay, snapDevice } from "./display.ts";
 import { createMic } from "./mic.ts";
 import { createMotion } from "./motion.ts";
-import { createPointer } from "./pointer.ts";
+import { PAT_AT, RUB_EVERY_MS, createPointer } from "./pointer.ts";
 import type { WebHal } from "./types.ts";
 import { createVoice } from "./voice.ts";
 
@@ -22,6 +22,9 @@ export interface WebHalElements {
   glow: HTMLCanvasElement;
   /** Gets data-buzz="1" while the device vibrates. */
   bezel: HTMLElement;
+  /** The whole device, and the box the page lays out for it. */
+  device: HTMLElement;
+  slot: HTMLElement;
 }
 
 function typing(target: EventTarget | null): boolean {
@@ -39,28 +42,43 @@ export function createWebHal(els: WebHalElements): WebHal {
   const voice = createVoice(audio);
   const mic = createMic(audio.context);
   const motion = createMotion();
+  // Before the display measures its canvas: the device takes its size.
+  const stopSnap = snapDevice(els.slot, els.device);
   const display = createDisplay(els.canvas, els.glow);
   let queue: HardwareInputEvent[] = [];
   let shakeHeld = false;
   let blowHeld = false;
+  let patHeld = false;
+  let lastPat = -RUB_EVERY_MS;
   let buzzTimer: ReturnType<typeof setTimeout> | undefined;
 
   const stopPointer = createPointer(els.screen, (ev) => queue.push(ev));
 
-  // S and B stand in for shaking the device and blowing on it, as long as
-  // the owner is not typing a name.
+  // P, S and B stand in for patting the pet, shaking the device and
+  // blowing on it, as long as the owner is not typing a name.
   function onKey(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     const down = e.type === "keydown";
     const key = e.key.toLowerCase();
     if (key === "s") shakeHeld = down;
     else if (key === "b") blowHeld = down;
+    else if (key === "p") patHeld = down;
   }
 
   // A key released while another window has focus never reports its keyup.
   function onBlur(): void {
     shakeHeld = false;
     blowHeld = false;
+    patHeld = false;
+  }
+
+  // A held pat is a hand that keeps rubbing: one rub now and one every
+  // RUB_EVERY_MS, as a finger on the screen gives.
+  function pat(): void {
+    const now = performance.now();
+    if (!patHeld || now - lastPat < RUB_EVERY_MS) return;
+    lastPat = now;
+    queue.push({ type: "rub", x: PAT_AT.x, y: PAT_AT.y });
   }
 
   window.addEventListener("keydown", onKey);
@@ -108,6 +126,7 @@ export function createWebHal(els: WebHalElements): WebHal {
 
   return {
     pollInputs() {
+      pat();
       const events = queue;
       queue = [];
       return events;
@@ -147,6 +166,9 @@ export function createWebHal(els: WebHalElements): WebHal {
     holdBlow(on) {
       blowHeld = on;
     },
+    holdPat(on) {
+      patHeld = on;
+    },
     enableMic() {
       // The analyser hangs off the audio context, which a tap must start.
       audio.unlock();
@@ -167,6 +189,8 @@ export function createWebHal(els: WebHalElements): WebHal {
     },
     dispose() {
       stopPointer();
+      stopSnap();
+      display.dispose();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
       window.removeEventListener("blur", onBlur);

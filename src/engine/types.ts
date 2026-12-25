@@ -3,27 +3,60 @@
 // C translation unit on the device. No TS enums (the tests run by stripping
 // types): a const object plus a union stands in for a C enum.
 
-/** Logical screen size: a 48 x 48 pixel matrix. */
-export const SCREEN = 48;
+import type { BodyLook } from "./parts/bodies.ts";
+import type { HeadLook } from "./parts/heads.ts";
 
-/** An index into the fixed 16 colour palette (palette.ts). */
-export type ColorIndex =
-  0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+/** Logical screen size: an 80 x 80 pixel matrix (6 device pixels a cell). */
+export const SCREEN = 80;
 
-/** Sprite pixel codes: 0 to 15 are palette colours, the rest are below. */
+/** An index into the fixed 32 colour palette (palette.ts): 0 to 31. */
+export type ColorIndex = number;
+
+/** The six materials a look recolours, in slot order. */
+export const SLOTS = ["skin", "hair", "top", "legs", "accent", "gear"] as const;
+export type SlotName = (typeof SLOTS)[number];
+
+/**
+ * Sprite pixel codes. 0 to 31 are palette colours. A slot takes three codes
+ * from its base: + 0 rim light, + 1 flat fill, + 2 shade band. The five
+ * single codes take their colour from the look (Line, Blush, Iris, Patch)
+ * or from what is already drawn under them (Shade).
+ */
 export const PX = {
-  Skin: 16,
-  Hair: 17,
-  Top: 18,
-  Legs: 19,
+  Skin: 32,
+  Hair: 35,
+  Top: 38,
+  Legs: 41,
+  Accent: 44,
+  Gear: 47,
+  /** The skin tone's feature line: brows, closed mouths. */
+  Line: 50,
+  /** The skin tone's blush. */
+  Blush: 51,
+  /** The look's iris colour. */
+  Iris: 52,
+  /** A soft shadow: darkens whatever is under it by one step. */
+  Shade: 53,
+  /** A patch of lighter skin, fur or leaf: the look's patch colour. */
+  Patch: 54,
   Clear: 255,
 } as const;
+
+/** First slot code; code = SLOT_BASE + slot * 3 + shade. */
+export const SLOT_BASE = 32;
+export const SLOT_END = 50;
 
 export interface SpriteFrame {
   readonly w: number;
   readonly h: number;
   /** Row-major pixel codes, w * h long. */
   readonly data: Uint8Array;
+}
+
+/** A sprite and where it sits from the top left corner of the head. */
+export interface Part extends SpriteFrame {
+  readonly x: number;
+  readonly y: number;
 }
 
 export const PetState = {
@@ -83,19 +116,34 @@ export interface PetStats {
 }
 export type StatKey = keyof PetStats;
 
-export type HairStyle =
-  "none" | "curls" | "bob" | "bun" | "buzz" | "long" | "tuft";
+/**
+ * How a pet looks: one string id per field, head fields (parts/heads.ts)
+ * and body fields (parts/bodies.ts) together. Plain data.
+ */
+export interface Look extends HeadLook, BodyLook {}
 
-/** How a pet looks: palette colours for the sprite slots, plus extras. */
-export interface Look {
-  skin: ColorIndex;
-  hair: ColorIndex;
-  top: ColorIndex;
-  legs: ColorIndex;
-  hairStyle: HairStyle;
-  glasses: boolean;
-  beard: boolean;
-  ears: boolean;
+/** One choice of a look field: a part, or a colour with its swatch. */
+export interface LookOption {
+  readonly id: string;
+  /** Plain and neutral: what it is, never who it is for. */
+  readonly label: string;
+  /** A palette index, for a colour field. */
+  readonly swatch?: ColorIndex;
+}
+
+/** One field of a look, as a generic form can show it. */
+export interface LookField {
+  readonly key: keyof Look;
+  readonly label: string;
+  /** "swatch": a row of colours. "pick": a list of named parts. */
+  readonly kind: "swatch" | "pick";
+  readonly options: readonly LookOption[];
+}
+
+/** Parts in draw order, in two layers: behind and in front of the other half. */
+export interface Layers {
+  back: Part[];
+  front: Part[];
 }
 
 export type FaceId =
@@ -117,6 +165,7 @@ export type PoseId = "stand" | "cheer" | "walk" | "hold" | "lie" | "dance";
 
 export type PropId =
   | "none"
+  | "apple"
   | "cheese"
   | "cookie"
   | "noodles"
@@ -136,7 +185,6 @@ export type PropId =
   | "heart"
   | "heartSmall"
   | "star"
-  | "arrow"
   | "shirt";
 
 export type FxId =
@@ -198,11 +246,17 @@ export type Effect =
 export interface Beat {
   /** Milliseconds after the state was entered. */
   at: number;
-  /** Top text, small font, at most two lines of 12. */
+  /**
+   * Top text, at most two lines of 12. One that opens with "{N}" shows
+   * the name as its own bold line, so the rest must fit one line of 12.
+   */
   caption?: string;
-  /** Bottom text, small font, one line of 12. */
+  /**
+   * Bottom text, one line of 12, on the band that rises over the pet's
+   * feet (in a speech bubble while the pet is leaving).
+   */
   sub?: string;
-  /** Full-screen text card; "A|B" sets B below in the small font. */
+  /** Full-screen text card in the display font; "A|B" sets B below, smaller. */
   big?: string;
   /** Spoken by the deadpan voice. */
   say?: string;
@@ -251,6 +305,8 @@ export interface Script {
 /** What is on stage right now: the last value each beat field set. */
 export interface Stage {
   caption: string;
+  /** True when the caption opens with the pet's name ("{N} ..."). */
+  named: boolean;
   sub: string;
   big: string;
   face: FaceId;

@@ -13,7 +13,7 @@ export interface HardwareAdapter {
   pollInputs(): HardwareInputEvent[];
   /** Microphone level (0 to 1) and whether the device is being shaken. */
   sensors(): { mic: number; shaking: boolean };
-  /** Shows a frame of 48 * 48 palette indices; flip turns it 180 degrees. */
+  /** Shows a frame of 80 * 80 palette indices; flip turns it 180 degrees. */
   present(fb: Uint8Array, flip: boolean): void;
   /** Speaks, beeps, plays or buzzes; a "save" effect is not for the HAL. */
   perform(effect: Effect): void;
@@ -30,6 +30,8 @@ export interface WebHal extends HardwareAdapter {
   setPlugged(plugged: boolean): void;
   /** Stand-in for the accelerometer: true while a key or button is held. */
   holdShake(on: boolean): void;
+  /** Stand-in for a hand rubbing the pet's head: pats it while held. */
+  holdPat(on: boolean): void;
   /** Stand-in for the microphone: reads as full level while held. */
   holdBlow(on: boolean): void;
   /** Asks for the microphone; false when refused or missing. */

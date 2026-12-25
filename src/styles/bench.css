@@ -1,0 +1,257 @@
+/* The page laid out on the bench: the header, the device's stage, the
+   panel beside it, and the bench details that make the blue read as a mat
+   (its front edge and the bench top in front of it, the snap stud). The
+   mat's printed grid is the body's background, in global.css. */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0.5rem clamp(1rem, 3vw, 2rem);
+}
+
+.tagline {
+  color: var(--paper-dim);
+}
+
+.lab-toggle {
+  margin-left: auto;
+}
+
+.bench {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  /* The room at the bottom is the stud's. */
+  padding: 0.25rem clamp(1rem, 3vw, 2rem) 1.75rem;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  /* Lamp light pooling on the mat under the device. */
+  background: radial-gradient(
+    ellipse 58% 52% at 50% 36%,
+    var(--mat-lamp) 0%,
+    rgb(53 102 176 / 0) 100%
+  );
+}
+
+.side {
+  min-width: 0;
+}
+
+/* ---- Bench details ---- */
+
+/* The mat's ground point, in its front left corner: a metal snap stud on
+   a patch of bare mat, and the earth mark printed beside it. */
+.mat-mark {
+  position: absolute;
+  left: clamp(1rem, 3vw, 2rem);
+  bottom: 0.4375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--paper-faint);
+  pointer-events: none;
+}
+
+.stud {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 32%,
+    #f4f7fb 0 14%,
+    #aebbd2 42%,
+    #66728a 100%
+  );
+  box-shadow:
+    0 0 0 0.1875rem var(--mat-deep),
+    0 0 0 0.25rem var(--mat-line),
+    0 0.125rem 0.1875rem 0.1875rem rgb(6 16 40 / 0.35);
+}
+
+.ground {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* In front of the mat the bench top shows, and the credit stands on it.
+   The band at its top is the mat's front edge: a lit lip, the cut face,
+   and the shadow the mat throws on the bench. */
+.credit {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding: 0.875rem clamp(1rem, 3vw, 2rem) 0.625rem;
+  background: var(--bench);
+  color: var(--paper-dim);
+  font-size: 0.875rem;
+}
+
+.credit::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.75rem;
+  background: linear-gradient(
+    var(--mat-line) 0 1px,
+    var(--mat-deep) 1px 0.3125rem,
+    rgb(0 0 0 / 0.5) 0.3125rem,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.credit a {
+  color: var(--paper);
+  text-underline-offset: 0.2em;
+}
+
+/* ---- Beside the device ---- */
+
+@media (min-width: 56.25rem) {
+  /* The device sits in the middle of the height the panel beside it
+     takes, and both in the middle of a tall window. The column is as wide
+     for the lab as for the creator, so the device stays where it is when
+     one takes the other's place. */
+  .bench {
+    grid-template-columns: minmax(0, 1fr) clamp(21.25rem, 32vw, 27rem);
+    align-content: center;
+    align-items: center;
+  }
+
+  body[data-adopted="1"][data-lab="0"]:not([data-creator="1"]) .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The panel scrolls on its own, so the device never leaves the view. */
+  .side {
+    align-self: start;
+    position: sticky;
+    top: 1rem;
+    /* The window less the header, the bench's own padding and the
+       credit, so a tall enough window needs no page scroll at all. */
+    max-height: calc(100dvh - var(--chrome-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* A control the keyboard reaches must clear the creator's sticky
+       button row. */
+    scroll-padding-bottom: 5.5rem;
+    border-radius: var(--radius-panel);
+    scrollbar-width: thin;
+    /* The button row asks it whether more of the form is below. */
+    container-type: scroll-state;
+  }
+}
+
+/* ---- Stacked: the panel is below the device ---- */
+
+/* Stacked, the page scrolls, and it is the one the button row asks. */
+@media (max-width: 56.24rem) {
+  html {
+    container-type: scroll-state;
+  }
+}
+
+/* Whatever the panel changes shows on the device, so the device stays in
+   view, small, while the panel scrolls under it. Not on a screen too low
+   for both. */
+@media (max-width: 56.24rem) and (min-height: 30rem) {
+  /* A grid item sticks only inside its own row; a flex item inside the
+     whole bench. */
+  body:is([data-adopted="0"], [data-creator="1"], [data-lab="1"]) .bench {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  /* The creator: the whole stage sticks. The hands strip is away, it
+     would take the room the form needs. */
+  body:is([data-adopted="0"], [data-creator="1"]) .stage {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 calc(-1 * clamp(1rem, 3vw, 2rem));
+    padding: 0.5rem 0 0.75rem;
+    border-bottom: 1px solid var(--mat-line);
+    background-color: var(--mat);
+  }
+
+  body[data-creator="1"] #hands {
+    display: none;
+  }
+
+  /* The lab: the header sticks, so its button is there to close the lab
+     again, and under it the device alone. The hands strip scrolls away
+     with the page: the stage steps aside and lets its two parts be the
+     bench's own items. */
+  body[data-adopted="1"][data-lab="1"]:not([data-creator="1"]) {
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--mat);
+    }
+
+    .stage {
+      display: contents;
+    }
+
+    .device-slot {
+      position: sticky;
+      top: 3.75rem;
+      z-index: 2;
+      align-self: center;
+      padding-bottom: 0.75rem;
+      background: var(--mat);
+      /* The band of mat runs to both edges of the window, with a line
+         along its foot, and adds nothing to the page's width. */
+      border-image: linear-gradient(
+          var(--mat) calc(100% - 1px),
+          var(--mat-line) 0
+        )
+        fill 0 / 0 / 0 100vmax;
+    }
+
+    .hands {
+      align-self: center;
+    }
+  }
+}
+
+@media (max-width: 26rem) {
+  .tagline {
+    display: none;
+  }
+}
+
+/* Who stands beside the device. Nobody home yet (data-adopted="0"): the
+   creator, and the controls that need a pet stay away. Somebody home: the
+   lab when it is open, or the creator again while it changes the pet's
+   look (data-creator="1"). Empty means the script has not said yet, which
+   hides both so neither flashes. */
+body:not([data-adopted="0"], [data-creator="1"]) #creator,
+body:not([data-adopted="1"]) #lab,
+body[data-creator="1"] #lab,
+body:not([data-adopted="1"]) #hands,
+body:not([data-adopted="1"]) #lab-toggle,
+body[data-creator="1"] #lab-toggle,
+body:not([data-adopted="1"]) .cable,
+body[data-adopted="1"][data-lab="0"]:not([data-creator="1"]) #side {
+  display: none;
+}

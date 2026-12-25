@@ -27,6 +27,8 @@ export interface SimSnapshot {
   readonly timeScale: TimeScale;
   /** True while the display is turned 180 degrees. */
   readonly flip: boolean;
+  /** The look on the device, as lookKey() writes it. */
+  readonly look: string;
   /** What the screen says right now, for the live region. */
   readonly caption: string;
 }
@@ -47,6 +49,7 @@ let snapshot: SimSnapshot = {
   voice: "speech",
   timeScale: 1,
   flip: false,
+  look: "",
   caption: "",
 };
 

@@ -11,6 +11,7 @@ import { adopt, enter, preview, step } from "../engine/petFsm.ts";
 import { TICK_MS } from "../engine/tuning.ts";
 import {
   PetState,
+  SCREEN,
   type Effect,
   type Look,
   type PetModel,
@@ -19,6 +20,16 @@ import {
 } from "../engine/types.ts";
 import type { VoiceMode, WebHal } from "../hal/types.ts";
 import { simStore, type TimeScale } from "../store/simStore.ts";
+import { captionOf } from "./caption.ts";
+import {
+  createTrial,
+  dropLook,
+  isHome,
+  keepLook,
+  lookKey,
+  toSave,
+  tryLook,
+} from "./lookTrial.ts";
 
 /** A tab left in the background must not replay minutes of ticks at once. */
 const MAX_FRAME_MS = 250;
@@ -39,6 +50,8 @@ export function createSimulator(hal: WebHal) {
   const fb = createFb();
   const view = createView();
   const effects: Effect[] = [];
+  /** The pet's real look while the creator tries others on it. */
+  const trial = createTrial();
   let timeScale: TimeScale = 1;
   let muted = false;
   let voice: VoiceMode = "speech";
@@ -50,13 +63,7 @@ export function createSimulator(hal: WebHal) {
 
   function save(): void {
     sinceSave = 0;
-    hal.save(serialize(m, Date.now()));
-  }
-
-  function caption(): string {
-    const st = m.stage;
-    if (st.big) return st.big.replace("|", ". ");
-    return [st.caption, st.sub].filter(Boolean).join(". ");
+    hal.save(serialize(toSave(m, trial), Date.now()));
   }
 
   function publish(): void {
@@ -79,7 +86,8 @@ export function createSimulator(hal: WebHal) {
       voice,
       timeScale,
       flip: m.flip,
-      caption: caption(),
+      look: lookKey(m.look),
+      caption: captionOf(m),
     });
   }
 
@@ -108,7 +116,10 @@ export function createSimulator(hal: WebHal) {
     sinceSave += TICK_MS;
     sincePublish += TICK_MS;
     if (sinceSave >= SAVE_EVERY_MS) save();
-    if (sincePublish >= PUBLISH_EVERY_MS) publish();
+    // A new scene shows on the page at once: the creator's preview and the
+    // spoken caption do not wait for the next snapshot.
+    const moved = m.state !== simStore.getSnapshot().state;
+    if (moved || sincePublish >= PUBLISH_EVERY_MS) publish();
   }
 
   function frame(now: number): void {
@@ -136,10 +147,6 @@ export function createSimulator(hal: WebHal) {
     publish();
   }
 
-  function home(): boolean {
-    return m.name !== "" && m.state !== PetState.Adopt && !m.left;
-  }
-
   document.addEventListener("visibilitychange", onVisibility);
   render(fb, m, view, 0);
   hal.present(fb, m.flip);
@@ -150,7 +157,7 @@ export function createSimulator(hal: WebHal) {
     /** Starts a scene from the lab. Only BOOT works with nobody home. */
     trigger(state: PetStateId): void {
       if (state === PetState.Adopt) return;
-      if (state !== PetState.Boot && !home()) return;
+      if (state !== PetState.Boot && !isHome(m)) return;
       hal.stopSound();
       if (state === PetState.Boot) m.awayMs = 0;
       if (state === PetState.BatteryLow) {
@@ -193,9 +200,38 @@ export function createSimulator(hal: WebHal) {
     adopt(name: string, look: Look): boolean {
       let ok = false;
       act((out) => {
+        trial.kept = null;
         ok = adopt(m, name, look, out);
       });
       return ok;
+    },
+    /** The pet's look as it is drawn right now. */
+    look(): Look {
+      return { ...m.look };
+    },
+    /**
+     * Puts another look on the pet that lives here, for as long as the
+     * creator is open: its needs and its scene go on untouched. Nothing is
+     * saved until keepLook().
+     */
+    tryLook(look: Look): void {
+      if (tryLook(m, trial, look)) publish();
+    },
+    /**
+     * Makes the look on the device the pet's own. An empty name keeps the
+     * name; false, and nothing kept, when the name holds nothing the
+     * screen can show.
+     */
+    keepLook(rawName: string): boolean {
+      if (!keepLook(m, trial, rawName)) return false;
+      save();
+      publish();
+      return true;
+    },
+    /** Takes the tried look off again. */
+    dropLook(): void {
+      dropLook(m, trial);
+      publish();
     },
     setTakes(raw: string): void {
       m.takes = cleanTakes(raw);
@@ -208,6 +244,13 @@ export function createSimulator(hal: WebHal) {
     factoryReset(): void {
       hal.stopSound();
       m = createModel(seedNow());
+      trial.kept = null;
+      // Every lab setting goes back to what a first launch has.
+      timeScale = 1;
+      voice = "speech";
+      hal.setVoice(voice);
+      muted = false;
+      hal.setMuted(false);
       save();
       publish();
     },
@@ -217,7 +260,7 @@ export function createSimulator(hal: WebHal) {
     },
     /** The button stand-in for a tap on the middle of the screen. */
     select(): void {
-      hal.pushInput({ type: "tap", x: 24, y: 24 });
+      hal.pushInput({ type: "tap", x: SCREEN / 2, y: SCREEN / 2 });
     },
     save,
     dispose(): void {

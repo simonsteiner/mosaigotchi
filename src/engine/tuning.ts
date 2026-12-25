@@ -1,13 +1,8 @@
 // The numbers that pace the simulation, in one place. Rates are per second
 // of scaled time (the lab's 1x, 10x, 60x multiplies them).
 
-import { C } from "./palette.ts";
-import {
-  PetState,
-  type ColorIndex,
-  type PetModel,
-  type PetStateId,
-} from "./types.ts";
+import type { ColorId } from "./palette.ts";
+import { PetState, type PetModel, type PetStateId } from "./types.ts";
 
 /** The engine ticks, and the screen refreshes, 24 times a second. */
 export const TICK_MS = 1000 / 24;
@@ -34,10 +29,12 @@ export const MOOD_HIGH = 70;
 export const GIFT_AFFECTION = 80;
 
 export const MENU_TIMEOUT_MS = 7000;
+/** A tap this close to the left or right edge browses the menu. */
+export const MENU_EDGE = 15;
 /** A choice nobody answers takes its safe button after this long. */
 export const CHOICE_TIMEOUT_MS = 20000;
-/** Rows from here down belong to the two choice buttons. */
-export const CHOICE_Y = 37;
+/** Rows from here down belong to the two choice buttons (draw/hud.ts). */
+export const CHOICE_Y = 64;
 
 /** A shake counts once the sensor has read true for this long. */
 export const SHAKE_START_MS = 350;
@@ -50,8 +47,10 @@ export const MIC_BLOW = 0.22;
 export const SOUP_COOL_MS = 3200;
 export const SOUP_TIMEOUT_MS = 16000;
 
-export const SNACK_SPEED = 0.03; // pixels per ms
-export const SNACK_MOUTH_Y = 23;
+/** A snack starts its flight at SNACK_START_Y and is eaten at SNACK_MOUTH_Y. */
+export const SNACK_START_Y = 1;
+export const SNACK_MOUTH_Y = 40;
+export const SNACK_SPEED = 0.06; // rows per ms
 export const SNACK_FULLNESS = 22;
 
 /** A pat ends this long after the last rub. */
@@ -62,16 +61,18 @@ export const AWAY_CAP_MS = 12 * 3600 * 1000;
 /** Shorter absences get no welcome back line. */
 export const AWAY_GREET_MS = 60 * 1000;
 
-/** The wardrobe the STYLE menu item cycles the top through. */
-export const OUTFITS: readonly ColorIndex[] = [
-  C.Green,
-  C.Red,
-  C.Yellow,
-  C.Sky,
-  C.Violet,
-  C.Orange,
-  C.Pink,
-  C.White,
+/** The wardrobe the STYLE menu item cycles the top's colour through. */
+export const OUTFITS: readonly ColorId[] = [
+  "mint",
+  "red",
+  "yellow",
+  "blue",
+  "purple",
+  "orange",
+  "pink",
+  "green",
+  "white",
+  "charcoal",
 ];
 
 const thriving = (m: PetModel): boolean =>

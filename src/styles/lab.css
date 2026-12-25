@@ -1,90 +1,6 @@
-/* The side panel: the adoption form on first launch, then the lab. Operate
-   mode: standard controls in the bench's palette, nothing dressed up. */
-
-/* ---- Adoption form ---- */
-
-.adopt {
-  display: grid;
-  gap: 1rem;
-}
-
-.lede {
-  margin-top: -0.5rem;
-  color: var(--paper-dim);
-}
-
-.looks {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.looks legend {
-  margin-bottom: 0.5rem;
-}
-
-.look {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: background-color 150ms ease-out;
-}
-
-/* The radio covers its whole row: the native control keeps its keyboard
-   behaviour, and the row has no dead zone. */
-.look input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.look:hover {
-  background: var(--mat);
-}
-
-.look:has(input:checked) {
-  background: var(--mat);
-  box-shadow: inset 0 0 0 2px var(--label);
-}
-
-.look:has(input:focus-visible) {
-  outline: 2px solid var(--label);
-  outline-offset: 2px;
-}
-
-/* 18 x 25 pet pixels at twice their size, on the screen's black. */
-.look-portrait {
-  width: 2.25rem;
-  height: 3.125rem;
-  padding: 0.25rem;
-  box-sizing: content-box;
-  border-radius: 0.375rem;
-  background: #000;
-  image-rendering: pixelated;
-}
-
-.look-text {
-  display: grid;
-  min-width: 0;
-}
-
-.look-name {
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.look-blurb {
-  color: var(--paper-dim);
-  font-size: var(--step--1);
-}
+/* The lab in the side panel, and the form controls it shares with the
+   creator. Operate mode: standard controls in the bench's palette, nothing
+   dressed up. */
 
 .field {
   display: grid;
@@ -95,13 +11,22 @@
   font: 600 var(--step-1) / 1.2 var(--font);
 }
 
+/* The label with its hint beside it; under it where the panel is narrow. */
+.field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+}
+
 input[type="text"],
 select,
 textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--mat-line);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-control);
   background: var(--field);
   color: var(--paper);
@@ -140,6 +65,7 @@ textarea {
 select {
   width: auto;
   min-width: 8rem;
+  cursor: pointer;
 }
 
 .error {
@@ -150,11 +76,6 @@ select {
 
 .error:empty {
   display: none;
-}
-
-.adopt .btn.primary {
-  min-height: 3rem;
-  font-size: var(--step-1);
 }
 
 /* ---- Lab ---- */
@@ -182,23 +103,26 @@ select {
   font: 0.8125rem / 1.4 var(--mono);
 }
 
-.lab-section {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--mat-line);
+/* Always in view: who lives here and how it is doing. */
+.lab-pet {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 1.125rem;
 }
 
-.lab-section > h3,
-.lab-section legend {
-  margin-bottom: 0.625rem;
+.needs {
+  display: grid;
+  gap: 0.25rem;
 }
 
-.lab-section > * + .slider,
-.lab-section > * + .row,
-.lab-section > * + .stack,
-.lab-section > * + .hint,
-.lab-section > textarea + .hint {
-  margin-top: 0.75rem;
+.lab .fold-body > .hint {
+  margin-top: -0.5rem;
+}
+
+/* The pet's name, as the screen writes it. */
+.pet-id {
+  font: 600 var(--step-1) / 1.2 var(--font);
+  letter-spacing: 0.06em;
 }
 
 .scenes {
@@ -248,7 +172,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: 0.375rem;
   border-radius: 0.1875rem;
-  background: var(--mat-line);
+  background: var(--control-line);
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -265,7 +189,7 @@ input[type="range"]::-webkit-slider-thumb {
 input[type="range"]::-moz-range-track {
   height: 0.375rem;
   border-radius: 0.1875rem;
-  background: var(--mat-line);
+  background: var(--control-line);
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -313,7 +237,7 @@ input[type="range"]:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 0.9375rem;
-  background: var(--mat-line);
+  background: var(--control-line);
   cursor: pointer;
   transition: background-color 150ms ease-out;
 }
@@ -354,7 +278,7 @@ input[type="range"]:focus-visible {
   height: 0.5rem;
   overflow: hidden;
   border-radius: 0.25rem;
-  background: var(--mat-line);
+  background: var(--control-line);
 }
 
 .level-fill {
@@ -382,6 +306,7 @@ input[type="range"]:focus-visible {
   padding: 0.1875rem;
   border-radius: var(--radius-control);
   background: var(--mat);
+  box-shadow: inset 0 0 0 1px var(--control-line);
 }
 
 .segments label {

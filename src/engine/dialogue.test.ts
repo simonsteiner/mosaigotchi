@@ -1,15 +1,32 @@
-// The screen is 48 pixels wide, so every line of dialogue has a budget.
+// The screen is 80 pixels wide: 12 characters of the 5 x 7 font with a
+// margin, 8 of the display font, so every line of dialogue has a budget.
 // These checks run each script with the longest name the owner can type and
-// every variant row, and fail when a line would not fit, uses a character
-// the fonts lack, or points at a state that has no script.
+// every variant row, and fail when a line would not fit the place the scene
+// draws it in, uses a character the fonts lack, or points at a state that
+// has no script.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FEED_LINES, MENU, MOODS, SCRIPTS, SOUP_LINES } from "./dialogue.ts";
+import {
+  ADOPT_PROMPT,
+  FEED_LINES,
+  MENU,
+  MOODS,
+  SCRIPTS,
+  SOUP_LINES,
+} from "./dialogue.ts";
+import { captionLines } from "./draw/hud.ts";
 import { hasGlyph, wrap } from "./font.ts";
+import { HICCUP_LINE } from "./gags.ts";
 import { NAME_MAX, cleanName } from "./looks.ts";
-import { createModel, fill, formatAway, variantRows } from "./model.ts";
+import {
+  createModel,
+  fill,
+  formatAway,
+  setCaption,
+  variantRows,
+} from "./model.ts";
 import { PROPS } from "./props.ts";
 import { GAGS } from "./tuning.ts";
 import {
@@ -20,8 +37,13 @@ import {
 } from "./types.ts";
 
 const LONG_NAME = "SCHNUGGI";
+/** Characters per line of a caption or a sub. */
 const SMALL_COLS = 12;
+/** Characters of the longest word on a headline card, or of a menu label. */
 const BIG_COLS = 8;
+/** Characters per line of a speech bubble, and the lines one holds. */
+const BUBBLE_COLS = 9;
+const BUBBLE_LINES = 3;
 
 const STATES = Object.values(PetState);
 const entries = Object.entries(SCRIPTS) as [PetStateId, Script][];
@@ -53,16 +75,32 @@ function assertGlyphs(text: string, where: string): void {
   }
 }
 
-function assertCaption(text: string, where: string): void {
+/**
+ * A caption as the scenes draw it: two lines at most. One that opens with
+ * the name gives the name a line of its own, so the rest has to fit one.
+ */
+function assertCaption(line: string, where: string, m: PetModel): void {
+  setCaption(m, line);
+  const text = m.stage.caption;
   assertGlyphs(text, where);
-  const lines = wrap(text, SMALL_COLS);
-  assert.ok(
-    lines.length <= 2,
-    `${where}: caption "${text}" needs ${lines.length} lines`,
-  );
+  const lines = captionLines(m);
+  assert.ok(lines <= 2, `${where}: caption "${text}" needs ${lines} lines`);
   for (const word of text.split(" ")) {
     assert.ok(
       [...word].length <= SMALL_COLS,
+      `${where}: "${word}" would be cut`,
+    );
+  }
+}
+
+/** What a pet says on a visit: it has to fit a speech bubble. */
+function assertBubble(text: string, where: string): void {
+  assertGlyphs(text, where);
+  const lines = wrap(text, BUBBLE_COLS).length;
+  assert.ok(lines <= BUBBLE_LINES, `${where}: "${text}" needs ${lines} lines`);
+  for (const word of text.split(" ")) {
+    assert.ok(
+      [...word].length <= BUBBLE_COLS,
       `${where}: "${word}" would be cut`,
     );
   }
@@ -111,9 +149,56 @@ test("every state has a script", () => {
 test("captions fit two lines of 12 with the longest name", () => {
   eachRun((state, script, m) => {
     for (const b of script.beats) {
-      if (b.caption !== undefined) assertCaption(fill(b.caption, m), state);
+      if (b.caption !== undefined) assertCaption(b.caption, state, m);
     }
   });
+});
+
+test("a caption that opens with the name puts the name on its own line", () => {
+  const m = petIn(PetState.Idle, 0);
+  const lines = (line: string): number => {
+    setCaption(m, line);
+    return captionLines(m);
+  };
+  assert.equal(lines("{N} IS COPING"), 2);
+  assert.equal(lines("{N} FEELS UNSEEN"), 2);
+  assert.equal(lines("{N} IS NOT A MORNING PET"), 3);
+  assert.equal(lines("HI {N}"), 1);
+  assert.equal(lines(""), 0);
+});
+
+test("a name that is also a caption's first word is not taken for one", () => {
+  // The caption says whether it opens with the name; nobody guesses from
+  // the text. PAT is a fine name for a pet that gets "PAT PAT PAT".
+  const m = petIn(PetState.Pat, 0);
+  m.name = "PAT";
+  setCaption(m, "PAT PAT PAT");
+  assert.equal(m.stage.named, false);
+  assert.equal(captionLines(m), 1);
+  setCaption(m, "{N} WAS PATTED");
+  assert.equal(m.stage.named, true);
+  assert.equal(captionLines(m), 2);
+});
+
+test("a question above the buttons fits one line", () => {
+  // The bust under it starts right below; a second line would cost a tall
+  // hat its tip.
+  for (const [state, script] of entries) {
+    if (!script.choice) continue;
+    for (const b of script.beats) {
+      if (b.caption === undefined) continue;
+      const m = petIn(state, 0);
+      setCaption(m, b.caption);
+      assert.equal(captionLines(m), 1, `${state}: "${b.caption}"`);
+    }
+  }
+});
+
+test("what the pets say on a visit fits a speech bubble", () => {
+  const m = petIn(PetState.Visit, 0);
+  for (const b of SCRIPTS[PetState.Visit].beats) {
+    if (b.caption !== undefined) assertBubble(fill(b.caption, m), "visit");
+  }
 });
 
 test("subs fit one line of 12", () => {
@@ -225,17 +310,15 @@ test("a state that waits for input has a rule that ends it", () => {
   ]);
 });
 
-test("the menu has big-font labels, icons and scripts to start", () => {
+test("the menu has display-font labels, icons and scripts to start", () => {
   assert.ok(MENU.length >= 2);
   for (const item of MENU) {
     assertGlyphs(item.label, "menu");
     assert.ok(item.label.length <= BIG_COLS, item.label);
     assert.ok(PROPS[item.icon], item.label);
+    // Drawn twice the size, between the label, the arrows and the dots.
     const icon = PROPS[item.icon];
-    assert.ok(
-      icon.w * item.scale <= 30 && icon.h * item.scale <= 22,
-      item.label,
-    );
+    assert.ok(icon.w <= 26 && icon.h <= 22, item.label);
     assert.ok(SCRIPTS[item.go], item.label);
   }
 });
@@ -248,17 +331,28 @@ test("every snack on the feed menu has a sprite", () => {
 
 test("mood, feed and soup lines fit their slots", () => {
   const m = petIn(PetState.Idle, 0);
-  for (const line of Object.values(MOODS)) assertCaption(fill(line, m), "mood");
-  assertCaption(fill(FEED_LINES.balloon, m), "feed");
+  for (const line of Object.values(MOODS)) {
+    assertCaption(line, "mood", m);
+  }
+  assertCaption(FEED_LINES.balloon, "feed", m);
   for (const line of [FEED_LINES.more, FEED_LINES.nice, FEED_LINES.full]) {
     assertSub(line, "feed");
   }
   assert.equal(SOUP_LINES.length, 3);
   for (const line of SOUP_LINES) {
     assertGlyphs(line, "soup");
-    // One line: the row below it holds the microphone arrows.
+    // One line: the steam of the bowl rises right under it.
     assert.ok(line.length <= SMALL_COLS, line);
   }
+});
+
+test("the lines the scenes add on their own fit where they are drawn", () => {
+  for (const line of [ADOPT_PROMPT, HICCUP_LINE]) {
+    assertGlyphs(line, line);
+  }
+  // Under the question; where the sub line stands.
+  assert.ok(ADOPT_PROMPT.length <= SMALL_COLS);
+  assertSub(HICCUP_LINE, "hiccup");
 });
 
 test("the time away always fits after FOR", () => {

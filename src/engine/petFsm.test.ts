@@ -69,7 +69,7 @@ const tap = (x: number, y: number): HardwareInputEvent => ({
   y,
 });
 const swipe = (s: -1 | 1): HardwareInputEvent => ({ type: "swipe", step: s });
-const rub: HardwareInputEvent = { type: "rub", x: 24, y: 6 };
+const rub: HardwareInputEvent = { type: "rub", x: 40, y: 10 };
 const near = (a: number, b: number, eps = 0.05): void =>
   assert.ok(Math.abs(a - b) <= eps, `${a} is not within ${eps} of ${b}`);
 
@@ -213,7 +213,7 @@ test("the owner's own takes join the hot take gag", () => {
 test("idle: a tap boops, a swipe opens the menu", () => {
   const m = pet();
   const love = m.stats.affection;
-  run(m, 0, { inputs: [tap(24, 24)] });
+  run(m, 0, { inputs: [tap(40, 40)] });
   assert.equal(m.state, S.Boop);
   near(m.stats.affection, love + 1);
   run(m, 800);
@@ -230,12 +230,12 @@ test("the menu wraps, starts the item under the cursor, and times out", () => {
   assert.equal(m.menu, n - 1);
   run(m, 0, { inputs: [swipe(1)] });
   assert.equal(m.menu, 0);
-  run(m, 0, { inputs: [tap(3, 24)] });
+  run(m, 0, { inputs: [tap(5, 40)] });
   assert.equal(m.menu, n - 1);
-  run(m, 0, { inputs: [tap(44, 24), tap(44, 24)] });
+  run(m, 0, { inputs: [tap(75, 40), tap(75, 40)] });
   assert.equal(m.menu, 1);
   assert.equal(m.state, S.Menu);
-  run(m, 0, { inputs: [tap(24, 24)] });
+  run(m, 0, { inputs: [tap(40, 40)] });
   assert.equal(m.state, MENU[1]!.go);
 
   const idle = pet(S.Menu);
@@ -255,7 +255,7 @@ test("feeding fills the pet up and ends back in idle", () => {
 
   const greedy = pet(S.Feed);
   greedy.stats.fullness = 10;
-  run(greedy, 0, { inputs: [tap(24, 24), tap(24, 24), tap(24, 24)] });
+  run(greedy, 0, { inputs: [tap(40, 40), tap(40, 40), tap(40, 40)] });
   assert.equal(greedy.snacks.filter((y) => y >= 0).length, 3);
   run(greedy, 10000, { until: (x) => x.state === S.Idle });
   near(greedy.stats.fullness, 10 + 3 * T.SNACK_FULLNESS, 1);
@@ -286,13 +286,13 @@ test("rubbing pats the pet until the rubbing stops", () => {
 test("the joke's verdict moves the ego", () => {
   const yes = pet(S.JokeAsk);
   yes.stats.ego = 50;
-  run(yes, 0, { inputs: [tap(10, 42)] });
+  run(yes, 0, { inputs: [tap(16, 70)] });
   assert.equal(yes.state, S.JokeYes);
   near(yes.stats.ego, 70);
 
   const no = pet(S.JokeAsk);
   no.stats.ego = 50;
-  run(no, 0, { inputs: [tap(40, 42)] });
+  run(no, 0, { inputs: [tap(64, 70)] });
   assert.equal(no.state, S.JokeNo);
   near(no.stats.ego, 30);
   assert.equal(no.stage.pose, "lie");
@@ -300,7 +300,7 @@ test("the joke's verdict moves the ego", () => {
   const cursor = pet(S.JokeAsk);
   run(cursor, 0, { inputs: [swipe(1)] });
   assert.equal(cursor.cursor, 1);
-  run(cursor, 0, { inputs: [tap(24, 20)] });
+  run(cursor, 0, { inputs: [tap(40, 34)] });
   assert.equal(
     cursor.state,
     S.JokeNo,
@@ -363,7 +363,7 @@ test("blowing cools the soup; not blowing lets the pet eat it hot", () => {
   assert.equal(m.stage.caption, "BLOW ON IT");
   run(m, T.SOUP_COOL_MS / 2, { mic: T.MIC_BLOW + 0.1 });
   near(m.heat, 0.5, 0.03);
-  assert.equal(m.stage.caption, "KEEP GOING");
+  assert.equal(m.stage.caption, "STILL MAGMA");
   run(m, 500, { mic: T.MIC_BLOW - 0.05 });
   assert.ok(m.heat > 0.5, "a pause lets it warm up again");
   run(m, T.SOUP_COOL_MS, {
@@ -423,7 +423,7 @@ test("an empty battery switches the screen off until the cable goes in", () => {
   m.battery = 0.01;
   run(m, 1000);
   assert.equal(m.state, S.Dead);
-  run(m, 0, { inputs: [tap(24, 24), swipe(1)] });
+  run(m, 0, { inputs: [tap(40, 40), swipe(1)] });
   run(m, 5000, { shaking: true });
   assert.equal(m.state, S.Dead);
   run(m, 0, { inputs: [{ type: "usb", plugged: true }] });
@@ -434,14 +434,14 @@ test("an empty battery switches the screen off until the cable goes in", () => {
 test("the breakup path ends in an empty house and a new adoption", () => {
   const m = pet(S.SpaceAsk);
   assert.equal(m.cursor, 1, "the cursor starts on NO");
-  run(m, 0, { inputs: [tap(40, 42)] });
+  run(m, 0, { inputs: [tap(64, 70)] });
   assert.equal(m.state, S.SpaceStay);
 
   enter(m, S.SpaceAsk, []);
-  run(m, 0, { inputs: [tap(10, 42)] });
+  run(m, 0, { inputs: [tap(16, 70)] });
   assert.equal(m.state, S.SpaceSure);
   assert.equal(m.cursor, 1);
-  run(m, 0, { inputs: [tap(10, 42)] });
+  run(m, 0, { inputs: [tap(16, 70)] });
   assert.equal(m.state, S.Leaving);
   const out = run(m, SCRIPTS[S.Leaving].ms + 100);
   assert.equal(m.state, S.Gone);
@@ -451,9 +451,9 @@ test("the breakup path ends in an empty house and a new adoption", () => {
     out.some((e) => e.kind === "say" && e.text === "Keep the charger."),
   );
 
-  run(m, 0, { inputs: [tap(40, 42)] });
+  run(m, 0, { inputs: [tap(64, 70)] });
   assert.equal(m.state, S.Gone, "NO keeps the house empty");
-  run(m, 0, { inputs: [tap(10, 42)] });
+  run(m, 0, { inputs: [tap(16, 70)] });
   assert.equal(m.state, S.Adopt);
   assert.equal(m.name, "");
   assert.equal(m.left, false);
@@ -470,7 +470,7 @@ test("the same seed and inputs give the same run", () => {
     const out: Effect[] = [];
     for (let i = 0; i < 40; i++) {
       const inputs =
-        i % 7 === 3 ? [tap(10, 42)] : i % 5 === 0 ? [swipe(1)] : [];
+        i % 7 === 3 ? [tap(16, 70)] : i % 5 === 0 ? [swipe(1)] : [];
       out.push(
         ...run(m, 3000, { inputs, timeScale: 10, shaking: i === 20, mic: 0.3 }),
       );

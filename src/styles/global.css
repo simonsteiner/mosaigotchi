@@ -1,6 +1,7 @@
-/* Tokens, base type and the browser's own surfaces. The world is a hardware
-   bench: the page ground is the blue of an ESD mat, panels are a deeper cut
-   of the same blue, and the one accent is the yellow of an ESD label. */
+/* Tokens, base type and the controls every panel shares. The world is a
+   hardware bench: the page ground is the blue of an ESD mat, panels are a
+   deeper cut of the same blue, and the one accent is the yellow of an ESD
+   label. bench.css lays the page out on that mat. */
 
 :root {
   color-scheme: dark;
@@ -8,6 +9,11 @@
   --mat: #2a569b;
   --mat-deep: #1c3c72;
   --mat-line: #3f6fb8;
+  /* The edge of a control: 3:1 against a panel, so a button or a field
+     is found by its outline and not only by its label. */
+  --control-line: #6f93cf;
+  /* The bench top the mat lies on; it shows in front of the mat's edge. */
+  --bench: #0b1222;
   /* The lamp's pool of light on the mat, under the device. */
   --mat-lamp: #3566b0;
   --ink: #0d1730;
@@ -36,6 +42,18 @@
   --radius-control: 0.5rem;
   --radius-panel: 0.875rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* What a wide page has above and below the bench: the header, the
+     bench's own padding and the credit. Whatever must fit the window
+     beside them (the device, the side panel) takes it off 100dvh. */
+  --chrome-h: 8.5rem;
+}
+
+/* Narrower than this the credit's two lines no longer share a row. */
+@media (max-width: 83.99rem) {
+  :root {
+    --chrome-h: 10.0625rem;
+  }
 }
 
 *,
@@ -47,7 +65,11 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scrollbar-color: var(--mat-line) transparent;
+  scrollbar-color: var(--control-line) transparent;
+  /* A control scrolled into view stops below what sticks to the top of a
+     stacked page (ui/main.ts measures it) and above the creator's button
+     row at the bottom. */
+  scroll-padding: calc(var(--sticky-h, 0px) + 0.5rem) 0 5.5rem;
 }
 
 body {
@@ -57,7 +79,13 @@ body {
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--mat);
+  /* The mat, and the grid printed on it: one hairline every 2.5rem. */
+  background:
+    linear-gradient(rgb(238 243 251 / 0.05) 1px, transparent 1px) 0 0 / 2.5rem
+      2.5rem,
+    linear-gradient(90deg, rgb(238 243 251 / 0.05) 1px, transparent 1px) 0 0 /
+      2.5rem 2.5rem,
+    var(--mat);
   color: var(--paper);
   font: 400 var(--step-0) / 1.45 var(--font);
   font-variant-numeric: tabular-nums;
@@ -108,6 +136,11 @@ textarea {
   color: inherit;
 }
 
+/* A class that sets display must not bring a hidden element back. */
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -135,101 +168,6 @@ textarea {
   top: 0.5rem;
 }
 
-/* ---- Layout ---- */
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 3.75rem;
-  padding: 0.5rem clamp(1rem, 3vw, 2rem);
-}
-
-.tagline {
-  color: var(--paper-dim);
-}
-
-.lab-toggle {
-  margin-left: auto;
-}
-
-.credit {
-  padding: 0.75rem clamp(1rem, 3vw, 2rem) 1.25rem;
-  color: var(--paper-dim);
-  font-size: 0.875rem;
-}
-
-.credit a {
-  color: var(--paper);
-  text-underline-offset: 0.2em;
-}
-
-.bench {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-  padding: 0.5rem clamp(1rem, 3vw, 2rem) 2rem;
-}
-
-.stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  /* The one gradient on the page: lamp light pooling under the device. */
-  background: radial-gradient(
-    ellipse 58% 52% at 50% 36%,
-    var(--mat-lamp) 0%,
-    rgb(53 102 176 / 0) 100%
-  );
-}
-
-.side {
-  min-width: 0;
-}
-
-@media (min-width: 56.25rem) {
-  .bench {
-    grid-template-columns: minmax(0, 1fr) 21.25rem;
-  }
-
-  body[data-adopted="1"][data-lab="0"] .bench {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The lab scrolls on its own, so the device never leaves the view. */
-  .side {
-    position: sticky;
-    top: 1rem;
-    /* The window less the header and the bench's own padding. */
-    max-height: calc(100dvh - 6.25rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--radius-panel);
-    scrollbar-width: thin;
-  }
-}
-
-@media (max-width: 26rem) {
-  .tagline {
-    display: none;
-  }
-}
-
-/* Nobody home yet: the adoption form stands where the lab will be, and the
-   controls that need a pet stay away. Empty means the script has not said
-   yet, which hides both so neither flashes. */
-body:not([data-adopted="0"]) #adopt,
-body:not([data-adopted="1"]) #lab,
-body:not([data-adopted="1"]) #hands,
-body:not([data-adopted="1"]) #lab-toggle,
-body:not([data-adopted="1"]) .cable,
-body[data-adopted="1"][data-lab="0"] #side {
-  display: none;
-}
-
 /* ---- Panels and controls, shared by the hands strip and the lab ---- */
 
 .panel {
@@ -250,6 +188,8 @@ body[data-adopted="1"][data-lab="0"] #side {
   border: 0;
   border-radius: var(--radius-control);
   background: var(--mat);
+  /* The fill alone is too close to the panel to mark the button's edge. */
+  box-shadow: inset 0 0 0 1px var(--control-line);
   color: var(--paper);
   font: 500 var(--step-0) / 1.2 var(--font);
   cursor: pointer;
@@ -276,13 +216,20 @@ body[data-adopted="1"][data-lab="0"] #side {
   translate: none;
 }
 
-/* On the mat itself (the header) a button takes the panel colour. */
+/* On the mat itself (the header) a button takes the panel colour, and a
+   lighter edge: the mat is lighter than a panel. */
 .lab-toggle {
   background: var(--mat-deep);
+  box-shadow: inset 0 0 0 1px var(--paper-faint);
+}
+
+.lab-toggle[aria-expanded="true"] {
+  background: var(--ink);
 }
 
 .btn.primary {
   background: var(--label);
+  box-shadow: none;
   color: var(--ink);
   font-weight: 600;
 }
@@ -297,6 +244,7 @@ body[data-adopted="1"][data-lab="0"] #side {
 
 .btn.danger[data-armed="1"] {
   background: var(--alert);
+  box-shadow: none;
   color: var(--ink);
   font-weight: 600;
 }
@@ -323,6 +271,82 @@ body[data-adopted="1"][data-lab="0"] #side {
   line-height: 1.4;
   max-width: 65ch;
   text-wrap: pretty;
+}
+
+/* ---- Folds: the creator's and the lab's sections, closed until wanted ---- */
+
+.fold {
+  border-top: 1px solid var(--mat-line);
+}
+
+.fold:last-of-type {
+  border-bottom: 1px solid var(--mat-line);
+}
+
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: 0.25rem;
+  font: 600 var(--step-0) / 1.2 var(--font);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+/* One chevron for both states: it points down when the fold is open. */
+.fold summary::before {
+  content: "";
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: var(--paper-dim);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  rotate: -90deg;
+}
+
+.fold[open] summary::before {
+  rotate: 0deg;
+}
+
+.fold summary:hover::before {
+  background-color: var(--paper);
+}
+
+.fold-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0.25rem 0 1.125rem;
+}
+
+.pick {
+  display: grid;
+  gap: 0.4375rem;
+  min-width: 0;
+}
+
+.pick-label {
+  color: var(--paper-dim);
+  font: 500 var(--step--1) / 1.3 var(--font);
+}
+
+@media (pointer: coarse) {
+  .fold summary {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fold summary::before {
+    transition: rotate 150ms var(--ease-out);
+  }
 }
 
 .noscript {

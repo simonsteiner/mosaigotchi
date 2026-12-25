@@ -1,13 +1,16 @@
 ---
 // The one page: the device on the bench, the hands strip under it, and
-// beside it either the adoption form (nobody home yet) or the lab.
+// beside it either the character creator (nobody home yet, or a new look
+// for who is) or the lab.
 import "@fontsource/barlow-semi-condensed/400.css";
 import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "../styles/global.css";
+import "../styles/bench.css";
 import "../styles/device.css";
 import "../styles/lab.css";
-import AdoptForm from "../components/AdoptForm.astro";
+import "../styles/creator.css";
+import CreatorForm from "../components/CreatorForm.astro";
 import DeviceBezel from "../components/DeviceBezel.astro";
 import LabDrawer from "../components/LabDrawer.astro";
 import Wordmark from "../components/Wordmark.astro";
@@ -21,6 +24,14 @@ const FAVICON =
       '<rect x="19" y="9" width="5" height="5" rx="1"/>' +
       '<rect x="11" y="19" width="10" height="4" rx="1"/></g></svg>',
   );
+
+// Where the page lives, for the canonical link and for link previews,
+// which need absolute addresses. og.png is drawn at build time (og.png.ts).
+const SITE = Astro.site?.href ?? "https://mosaigotchi.pages.dev/";
+const TITLE = "Mosaigotchi, a clingy pocket partner";
+const DESCRIPTION =
+  "A web simulator of Mosaigotchi, a needy little partner who lives on a tiny pixel screen: name it, feed it, laugh at its jokes.";
+const REPO = "https://github.com/simonsteiner/mosaigotchi/blob/main";
 ---
 
 <!doctype html>
@@ -28,12 +39,24 @@ const FAVICON =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mosaigotchi, a clingy pocket partner</title>
-    <meta
-      name="description"
-      content="A web simulator of Mosaigotchi, a needy little partner who lives on a tiny pixel screen: name it, feed it, laugh at its jokes."
-    />
+    <title>{TITLE}</title>
+    <meta name="description" content={DESCRIPTION} />
     <meta name="theme-color" content="#2a569b" />
+    <link rel="canonical" href={SITE} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mosaigotchi" />
+    <meta property="og:title" content={TITLE} />
+    <meta property="og:description" content={DESCRIPTION} />
+    <meta property="og:url" content={SITE} />
+    <meta property="og:image" content={new URL("og.png", SITE).href} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Mosaigotchi device on a blue bench mat, a pixel pet on its screen."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={FAVICON} />
   </head>
   <body data-adopted="" data-lab="0">
@@ -41,7 +64,7 @@ const FAVICON =
       Skip to the device
     </a>
 
-    <header class="top">
+    <header class="top" id="top">
       <h1 class="brand" translate="no">
         <Wordmark />
       </h1>
@@ -63,7 +86,7 @@ const FAVICON =
     </header>
 
     <main class="bench">
-      <section class="stage" aria-label="Device">
+      <section class="stage" id="stage" aria-label="Device">
         <DeviceBezel />
 
         <div class="hands panel" id="hands">
@@ -86,6 +109,18 @@ const FAVICON =
                 <path d="M9 5l7 7-7 7"></path>
               </svg>
               Next
+            </button>
+            <button
+              class="hand hold"
+              id="hand-pat"
+              type="button"
+              aria-pressed="false"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 12.5V7a1.5 1.5 0 0 1 3 0V5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1.5a1.5 1.5 0 0 1 3 0V13a6 6 0 0 1-6 6h-1.5a5.5 5.5 0 0 1-4.6-2.5L4.2 13a1.4 1.4 0 0 1 2.3-1.6z"></path>
+                <path d="M3 22h18"></path>
+              </svg>
+              Pat
             </button>
             <button
               class="hand hold"
@@ -137,17 +172,27 @@ const FAVICON =
             </button>
           </div>
           <p class="hint" id="hands-help">
-            Tap the pet, swipe the screen for the menu, rub its head for pats.
-            On a keyboard: arrow keys and Enter on the screen, hold S to shake
-            and B to blow.
+            Tap the pet, swipe the screen for the menu, rub its head for pats.{" "}
+            <span class="keys-hint">
+              On a keyboard: arrow keys and Enter on the screen, hold P to pat,
+              S to shake and B to blow.
+            </span>
           </p>
         </div>
       </section>
 
       <aside class="side" id="side">
-        <AdoptForm />
+        <CreatorForm />
         <LabDrawer />
       </aside>
+
+      <!-- Printed on the mat: the snap stud its ground cord clips to. -->
+      <div class="mat-mark" aria-hidden="true">
+        <span class="stud"></span>
+        <svg class="ground" viewBox="0 0 16 16">
+          <path d="M8 1v6M2 7h12M4.5 10.5h7M7 14h2"></path>
+        </svg>
+      </div>
     </main>
 
     <footer class="credit">
@@ -157,6 +202,14 @@ const FAVICON =
           @karpiczenko
         </a>
         ). The characters, art and jokes here are Mosaigotchi's own.
+      </p>
+      <p class="licence">
+        Code under the <a href={`${REPO}/LICENSE`}>MIT licence</a>, art and
+        writing under{" "}
+        <a href={`${REPO}/LICENSE-ART.md`} rel="license">
+          CC BY-NC-SA 4.0
+        </a>
+        , credited to Mosaigotchi.
       </p>
     </footer>
 

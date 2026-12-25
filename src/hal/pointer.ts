@@ -3,13 +3,29 @@
 
 import { SCREEN, type HardwareInputEvent } from "../engine/types.ts";
 
-/** Rows above this are the pet's hair: moving a finger there is a rub. */
-const RUB_ZONE_Y = SCREEN / 3;
-const RUB_START_PX = 6;
-const RUB_EVERY_MS = 120;
-const SWIPE_PX = 10;
+/**
+ * Rows above this take a rub. It is an approximation on purpose: the touch
+ * panel does not know what is drawn, and the engine does not tell it where
+ * the head is. With the pet standing on the ground row, a person's or a
+ * cat's head spans rows 18 to 51 and a plant's rows 28 to 59, so the zone
+ * takes in the hair, hats and all of a person's face, and stops short of
+ * the lowest rows of a plant's head. Distances are in logical pixels of
+ * the 80 pixel screen.
+ */
+const RUB_ZONE_Y = Math.round(SCREEN * 0.6);
+const RUB_START_PX = 10;
+/** A hand that keeps rubbing reports it this often. */
+export const RUB_EVERY_MS = 120;
+/** Where a pat lands that has no finger behind it: on top of the head. */
+export const PAT_AT = { x: SCREEN / 2, y: Math.round(SCREEN * 0.3) } as const;
+/** A stroke over the head that is quicker than this and never turns back
+ * is a swipe on its way through, not a rub. A slower one that never turns
+ * back is both: it rubs on the way and is a swipe when the finger lifts,
+ * so a slow drag still browses the menu, where a rub means nothing. */
+const FLICK_MS = 250;
+const SWIPE_PX = 16;
 const TAP_MS = 400;
-const TAP_PX = 4;
+const TAP_PX = 7;
 
 interface Press {
   id: number;
@@ -19,6 +35,10 @@ interface Press {
   lastX: number;
   /** Horizontal travel inside the rub zone, back and forth added up. */
   rubTravel: number;
+  /** Which way the finger last moved there (-1, 0 or 1), and whether it
+   * has turned back since. */
+  dir: number;
+  turned: boolean;
   rubbing: boolean;
   lastRub: number;
 }
@@ -54,6 +74,8 @@ export function createPointer(
       t0: e.timeStamp,
       lastX: p.x,
       rubTravel: 0,
+      dir: 0,
+      turned: false,
       rubbing: false,
       lastRub: -RUB_EVERY_MS,
     };
@@ -69,8 +91,16 @@ export function createPointer(
     if (!press || e.pointerId !== press.id) return;
     const p = locate(e);
     if (p.y < RUB_ZONE_Y) {
-      press.rubTravel += Math.abs(p.x - press.lastX);
-      if (press.rubTravel >= RUB_START_PX) press.rubbing = true;
+      const dx = p.x - press.lastX;
+      press.rubTravel += Math.abs(dx);
+      if (Math.abs(dx) >= 0.5) {
+        if (press.dir !== 0 && Math.sign(dx) !== press.dir) press.turned = true;
+        press.dir = Math.sign(dx);
+      }
+      const lingering = e.timeStamp - press.t0 > FLICK_MS;
+      if (press.rubTravel >= RUB_START_PX && (press.turned || lingering)) {
+        press.rubbing = true;
+      }
       if (press.rubbing && e.timeStamp - press.lastRub >= RUB_EVERY_MS) {
         press.lastRub = e.timeStamp;
         emit({ type: "rub", x: toCell(p.x), y: toCell(p.y) });
@@ -83,7 +113,10 @@ export function createPointer(
     if (!press || e.pointerId !== press.id) return;
     const done = press;
     press = null;
-    if (done.rubbing) return;
+    // Back and forth is a rub and nothing else. One way, the stroke was a
+    // swipe as well, however slow: the engine takes whichever means
+    // something in its state (a pat ignores the swipe, a menu the rubs).
+    if (done.rubbing && done.turned) return;
     const p = locate(e);
     const dx = p.x - done.x0;
     const dy = p.y - done.y0;

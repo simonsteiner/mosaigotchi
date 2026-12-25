@@ -2,17 +2,70 @@
    cqw (a hundredth of the device's width), so the bezel, the port and the
    cable keep their proportions from a phone to a desktop. */
 
+/* The size the page wishes the device had: up to a 480 px screen plus the
+   bezel; never taller than the window leaves room for, never smaller than
+   a thumb can hit. The window has to hold the device and the room under
+   it for the cable (1.13 widths in all), the hands strip with a hint of
+   two lines (8.0625rem) and what stands around the bench. */
+.device-slot {
+  display: flex;
+  justify-content: center;
+  width: min(
+    35rem,
+    100%,
+    max(17rem, (100dvh - var(--chrome-h) - 8.0625rem) / 1.13)
+  );
+}
+
+/* With nobody home there is no hands strip to leave room for, and no
+   cable: 1.05 widths. */
+body[data-adopted="0"] .device-slot {
+  width: min(35rem, 100%, max(17rem, (100dvh - var(--chrome-h)) / 1.05));
+}
+
+/* Stacked over a panel, the device shares the window with it: compact,
+   and a little smaller yet under the lab, whose header stays with it. */
+@media (max-width: 56.24rem) and (min-height: 30rem) {
+  body:is([data-adopted="0"], [data-creator="1"]) .device-slot {
+    width: min(35rem, 100%, max(11rem, 38dvh));
+  }
+
+  body[data-adopted="1"][data-lab="1"]:not([data-creator="1"]) .device-slot {
+    width: min(35rem, 100%, max(11rem, 34dvh));
+  }
+
+  /* No room for a cable there: the charge light says whether one is in.
+     Turned, the device has nowhere to slide to and stays where it is. */
+  body:is([data-adopted="0"], [data-creator="1"], [data-lab="1"]) {
+    .bezel {
+      margin-bottom: 5cqw;
+    }
+
+    .bezel[data-flip="1"] {
+      translate: none;
+    }
+
+    .cable {
+      display: none;
+    }
+  }
+}
+
+/* The size it gets: hal/display.ts sets --device-w to the nearest width
+   at which a pixel of the screen is a whole number of device pixels. */
 .device {
-  /* Up to a 480 px screen plus the bezel; never taller than the window
-     leaves room for, never smaller than a thumb can hit. */
-  width: min(35rem, 100%, max(17rem, 100dvh - 17.5rem));
+  /* The bezel around the screen, in cqw a side. hal/display.ts reads it to
+     know how much of the device the screen takes. */
+  --bezel: 7.14;
+  flex: none;
+  width: var(--device-w, 100%);
   container-type: inline-size;
 }
 
 .bezel {
   position: relative;
   aspect-ratio: 1;
-  padding: 7.14cqw;
+  padding: calc(var(--bezel) * 1cqw);
   /* Room below for the cable; it runs under the hands strip. */
   margin-bottom: 13cqw;
   border-radius: 10cqw;
@@ -23,27 +76,39 @@
     0 5cqw 8cqw -3cqw rgb(6 16 40 / 0.7),
     0 1.2cqw 2.2cqw rgb(6 16 40 / 0.45);
   /* The page's one authored motion: the device turned microphone side up. */
-  transition: rotate 500ms var(--ease-out);
+  transition:
+    rotate 500ms var(--ease-out),
+    translate 500ms var(--ease-out);
 }
 
+/* Turned, the port is on top. The device slides down into the room the
+   cable had below it, so the cable has that room above and stays clear of
+   the header. */
 .bezel[data-flip="1"] {
   rotate: 180deg;
+  translate: 0 11cqw;
 }
 
+/* transform, not translate: the slide above must hold during a buzz. */
 @keyframes buzz {
   0%,
   100% {
-    translate: 0 0;
+    transform: translate(0, 0);
   }
   25% {
-    translate: -0.35cqw 0.2cqw;
+    transform: translate(-0.35cqw, 0.2cqw);
   }
   50% {
-    translate: 0.35cqw -0.2cqw;
+    transform: translate(0.35cqw, -0.2cqw);
   }
   75% {
-    translate: -0.2cqw -0.3cqw;
+    transform: translate(-0.2cqw, -0.3cqw);
   }
+}
+
+/* Nobody home: no cable lies ready, so its room goes to the creator. */
+body[data-adopted="0"] .bezel {
+  margin-bottom: 5cqw;
 }
 
 /* Stands in for the vibration motor on a desktop. */
@@ -56,7 +121,8 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 5cqw;
+  /* Under three pixels of the matrix, so a corner hides next to nothing. */
+  border-radius: 3cqw;
   /* Pure black on purpose: an OLED pixel that is off emits nothing. */
   background: #000;
   box-shadow: 0 0 0 0.3cqw #0b0d12;
@@ -81,7 +147,7 @@
   height: 100%;
 }
 
-/* The same frame at 48 x 48, blurred: the bloom around lit pixels. */
+/* The same frame at 80 x 80, blurred: the bloom around lit pixels. */
 .glow {
   filter: blur(1.7cqw) saturate(1.25);
   opacity: 0.6;
@@ -151,7 +217,11 @@
   transition: box-shadow 150ms ease-out;
 }
 
-.port:hover .port-slot {
+.port:disabled {
+  cursor: default;
+}
+
+.port:enabled:hover .port-slot {
   box-shadow: 0 0 0 0.3cqw var(--paper-faint);
 }
 
@@ -176,6 +246,12 @@
 
 .bezel[data-plugged="1"] .cable-plug {
   translate: 0 -3.6cqw;
+}
+
+/* The cord leaves under the hands strip. Turned, nothing covers its end:
+   it trails off instead of stopping at a cut. */
+.bezel[data-flip="1"][data-plugged="1"] .cable {
+  mask-image: linear-gradient(to bottom, #000 68%, transparent 98%);
 }
 
 .cable-tip {
@@ -207,9 +283,10 @@
   padding: 0.5rem;
 }
 
+/* Eight hands: one row, or two rows of four on a phone. */
 .hands-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 0.375rem;
 }
 
@@ -234,6 +311,7 @@
 
 .hand.hold[aria-pressed="true"] {
   background: var(--label);
+  box-shadow: none;
   color: var(--ink);
 }
 
@@ -244,6 +322,13 @@
 
 .hands .hint {
   margin: 0.625rem 0.25rem 0.25rem;
+}
+
+/* The keys are for a keyboard: said only where a mouse suggests one. */
+@media not ((any-hover: hover) and (any-pointer: fine)) {
+  .keys-hint {
+    display: none;
+  }
 }
 
 @media (max-width: 30rem) {

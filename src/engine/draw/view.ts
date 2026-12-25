@@ -1,6 +1,7 @@
 // What the renderer remembers between frames and the model does not: the
-// particles in the air and a free running clock for idle animation. None of
-// it is saved; a fresh view draws the same pet.
+// particles in the air, a free running clock for idle animation, how far
+// the sub line's band has risen and what the soup did a frame ago. None of it is saved; a fresh view draws
+// the same pet.
 
 import { createParticles, type Particles } from "../particles.ts";
 import type { PetStateId } from "../types.ts";
@@ -14,8 +15,26 @@ export interface View {
   /** Where the current scene wants its effects emitted from. */
   ox: number;
   oy: number;
+  /** Rows the band under the pet has risen so far, 0 to BAND_H (hud.ts). */
+  band: number;
+  /** Rows the caption's band takes from the top of this frame (hud.ts). */
+  cap: number;
+  /** The soup's heat last frame: falling means somebody is blowing. */
+  heat: number;
+  /** Milliseconds the soup has been blown on without a break. */
+  blowMs: number;
 }
 
 export function createView(): View {
-  return { parts: createParticles(), t: 0, last: "", ox: 24, oy: 22 };
+  return {
+    parts: createParticles(),
+    t: 0,
+    last: "",
+    ox: 40,
+    oy: 36,
+    band: 0,
+    cap: 0,
+    heat: 1,
+    blowMs: 0,
+  };
 }

@@ -1,6 +1,7 @@
 // The hands strip: what a person does to the real device with their hands,
 // as buttons. Previous, Select and Next are the tap equivalents of swiping
-// and tapping the screen; Shake and Blow are held, like the real gestures.
+// and tapping the screen; Pat, Shake and Blow are held, like the real
+// gestures.
 
 import type { Simulator } from "../app/simulator.ts";
 import type { WebHal } from "../hal/types.ts";
@@ -49,6 +50,7 @@ export function initHands(sim: Simulator, hal: WebHal): void {
   byId("hand-select", HTMLButtonElement).addEventListener("click", () => {
     sim.select();
   });
+  hold(byId("hand-pat", HTMLButtonElement), (on) => hal.holdPat(on));
   hold(byId("hand-shake", HTMLButtonElement), (on) => hal.holdShake(on));
   hold(byId("hand-blow", HTMLButtonElement), (on) => hal.holdBlow(on));
 

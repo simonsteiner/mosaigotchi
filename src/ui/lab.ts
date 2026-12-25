@@ -12,6 +12,7 @@ import {
   type TimeScale,
 } from "../store/simStore.ts";
 import { byId } from "./dom.ts";
+import { takesStatus } from "./takes.ts";
 
 const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
 /** How long "Really reset?" waits for the second click. */
@@ -123,34 +124,42 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
   };
 }
 
-function initTime(sim: Simulator): void {
-  for (const radio of document.querySelectorAll<HTMLInputElement>(
-    'input[name="time-scale"]',
-  )) {
+function initTime(sim: Simulator): (s: SimSnapshot) => void {
+  const radios = [
+    ...document.querySelectorAll<HTMLInputElement>('input[name="time-scale"]'),
+  ];
+  for (const radio of radios) {
     radio.addEventListener("change", () => {
       if (radio.checked) sim.setTimeScale(Number(radio.value) as TimeScale);
     });
   }
+  return (s) => {
+    for (const radio of radios) {
+      radio.checked = Number(radio.value) === s.timeScale;
+    }
+  };
 }
 
-function initTakes(sim: Simulator): void {
+function initTakes(sim: Simulator): () => void {
   const takes = byId("takes", HTMLTextAreaElement);
   const status = byId("takes-status", HTMLElement);
   takes.value = sim.takes().join("\n");
   takes.addEventListener("input", () => (status.textContent = ""));
   takes.addEventListener("change", () => {
-    sim.setTakes(takes.value);
-    // Show what the screen can actually say: capitals, five lines at most.
+    const typed = takes.value;
+    sim.setTakes(typed);
+    // Show what the screen can actually say, and say what was left out.
     const kept = sim.takes();
     takes.value = kept.join("\n");
-    status.textContent =
-      kept.length === 0
-        ? "Nothing saved; the pet keeps its own takes."
-        : `Saved ${kept.length} of 5.`;
+    status.textContent = takesStatus(typed, kept);
   });
+  return () => {
+    takes.value = "";
+    status.textContent = "";
+  };
 }
 
-function initFirmware(sim: Simulator): void {
+function initFirmware(sim: Simulator, afterReset: () => void): void {
   const reset = byId("factory-reset", HTMLButtonElement);
   let armed: ReturnType<typeof setTimeout> | undefined;
 
@@ -175,23 +184,40 @@ function initFirmware(sim: Simulator): void {
     }
     disarm();
     sim.factoryReset();
-    byId("takes", HTMLTextAreaElement).value = "";
+    afterReset();
   });
 }
 
-export function initLab(sim: Simulator, hal: WebHal): void {
+/**
+ * `onReset` runs after a factory reset: the lab is hidden by then, and the
+ * creator that took its place gets the keyboard.
+ */
+export function initLab(
+  sim: Simulator,
+  hal: WebHal,
+  onReset: () => void,
+): void {
+  const lab = byId("lab", HTMLElement);
   const stateId = byId("state-id", HTMLElement);
+  const petId = byId("pet-id", HTMLElement);
   const showNeeds = initNeeds(sim);
   const showHardware = initHardware(sim, hal);
+  const showTime = initTime(sim);
+  const clearTakes = initTakes(sim);
   initScenes(sim);
-  initTime(sim);
-  initTakes(sim);
-  initFirmware(sim);
+  initFirmware(sim, () => {
+    clearTakes();
+    // The next owner finds the lab as a first launch has it.
+    for (const fold of lab.querySelectorAll("details")) fold.open = false;
+    onReset();
+  });
 
   function show(s: SimSnapshot): void {
     stateId.textContent = s.state;
+    petId.textContent = s.name;
     showNeeds(s);
     showHardware(s);
+    showTime(s);
   }
   simStore.subscribe(show);
   show(simStore.getSnapshot());

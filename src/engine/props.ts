@@ -1,177 +1,335 @@
-// Everything on screen that is not the pet: snacks, gifts, gadgets, menu
-// icons and the small shapes the particles use.
+// Everything on screen that is not the pet and that a script can name:
+// snacks, gifts, gadgets, the menu icons. Drawn for the 80 pixel screen
+// like the pet itself: one flat body colour, a rim light towards the top
+// left and a shade band towards the bottom right. The legend is in
+// sprite.ts. The small floating shapes are in emotes.ts.
 
 import { sprite } from "./sprite.ts";
 import type { PropId, SpriteFrame } from "./types.ts";
 
 export const PROPS: Readonly<Record<Exclude<PropId, "none">, SpriteFrame>> = {
+  // The apple is also the menu's FEED icon and, small, the fullness meter.
+  apple: sprite(`
+    ......ff....
+    .....Jfff...
+    .....J.f....
+    ..rrrJ.rrr..
+    .rooorrrrrr.
+    rowrrrrrrrrR
+    rowrrrrrrrrR
+    rorrrrrrrrrR
+    rrrrrrrrrrRR
+    .rrrrrrrrrR.
+    .rrrrrrrrRR.
+    ..rRRR.RRR..
+  `),
   cheese: sprite(`
-    ....yyy
-    ..yyyyy
-    yyyoyyy
-    yoyyyyy
-    yyyyyoy
+    ............NN..
+    .........NNNnnN.
+    ......NNNnnnnnnN
+    ...NNNnnnnnonnnn
+    NNNnnnnnnnnnnnnn
+    Nnnnnnnnnnnnnnno
+    Nnnoonnnnnnnnnno
+    Nnnoonnnnnonnnno
+    Nnnnnnnnnooonnno
+    Nnnnnnonnnonnnno
+    Nnnnnnnnnnnnnnno
+    .ooooooooooooooo
   `),
   cookie: sprite(`
-    .aaaa.
-    aauaaa
-    aaaaua
-    auaaaa
-    aaaaua
-    .aaaa.
+    ....EEEEE....
+    ..EEFFFFFFF..
+    .EFFFFQFFFFF.
+    .EFFFFFFFQFFI
+    EFFQFFFFFFFFI
+    EFFFFFFFFFFFI
+    EFFFFFQQFFFFI
+    EFFFFFQFFFQFI
+    EFFFFFFFFFFFI
+    .FFQFFFFFFFI.
+    .FFFFFFQFFFI.
+    ..IFFFFFFII..
+    ....IIIII....
   `),
   noodles: sprite(`
-    .y.y.y.
-    yyyyyyy
-    wwwwwww
-    .wwwww.
-    ..www..
+    ...........F...F
+    ..........F...F.
+    ..NNnNNNnNFNNFN.
+    .NnNNNnNNFnNFNNN
+    wwwwwwwwwwwwwwww
+    orrrrrrrrrrrrrrR
+    orrrrrrrrrrrrrrR
+    .orrrrrrrrrrrrR.
+    .orrrrrrrrrrrRR.
+    ..orrrrrrrrrRR..
+    ...rrrrrrrrRR...
+    ....RRRRRRRR....
   `),
   pickle: sprite(`
-    .n.
-    nnn
-    nmn
-    nnn
-    nmn
-    nnn
-    .n.
+    ......Nff.
+    .....Nffff
+    ....Nffcff
+    ....fffffc
+    ...Nfffffc
+    ...ffcfffc
+    ..Nffffffc
+    ..fffffcc.
+    .Nfcffffc.
+    .ffffffc..
+    Nffffcfc..
+    fffffcc...
+    fcfffc....
+    .cccc.....
   `),
   mug: sprite(`
-    wwwww..
-    wwwwwww
-    wbbbw.w
-    wwwwwww
-    wwwww..
-    .www...
+    .oooooooooo.....
+    orRRRRRRRRro....
+    orrRRRRRRrrr....
+    orrrrrrrrrrrrrr.
+    owrrrrrrrrRr..rr
+    owrrrrrrrrRr...r
+    owrrrrrrrrRr...r
+    orrrrrrrrrRr..rR
+    orrrrrrrrrRrrrR.
+    orrrrrrrrrRrRR..
+    orrrrrrrrrRr....
+    .rrrrrrrrRR.....
+    ..RRRRRRRR......
   `),
   phone: sprite(`
-    ggggg
-    gbbbg
-    gbbbg
-    gbbbg
-    gbbbg
-    gbbbg
-    ggggg
+    .KKKKKKKK.
+    KkkkkkkkkK
+    KkBBBBBBkd
+    KkBwwwBBkd
+    KkBBBBBBkd
+    KkBbbbbBkd
+    KkBBBBBBkd
+    KkBpBbbBkd
+    KkBBBBBBkd
+    KkBbbbBBkd
+    KkBBBBBBkd
+    KkBbbbbBkd
+    KkBBBBBBkd
+    KkkkggkkKd
+    Kkkkkkkkkd
+    .dddddddd.
   `),
   laptop: sprite(`
-    .gggggggggg.
-    .gbbbbbbbbg.
-    .gbbmbbbbbg.
-    .gbbbbbmbbg.
-    .gbbbbbbbbg.
-    .gggggggggg.
-    gggggggggggg
+    ..KKKKKKKKKKKKKKKK..
+    ..KuuuuuuuuuuuuuuK..
+    ..KumuuuuuuuuuuuuK..
+    ..KuuummmmuuuuuuuK..
+    ..KuuuBBBBBBuuuuuK..
+    ..KuuummmuuuuuuuuK..
+    ..KumuuuuuuuuuuuuK..
+    ..KuuuuuuuuuuuuuuK..
+    ..KkkkkkkkkkkkkkkK..
+    .gggggggggggggggggg.
+    gGgGgGgGgGgGgGgGgGgG
+    gggggGGGGGGGGGgggggG
+    kkkkkkkkkkkkkkkkkkkk
   `),
   laptopRed: sprite(`
-    .gggggggggg.
-    .grrrrrrrrg.
-    .grrwrrwrrg.
-    .grrrwwrrrg.
-    .grrwrrwrrg.
-    .gggggggggg.
-    gggggggggggg
+    ..KKKKKKKKKKKKKKKK..
+    ..KrrrrrrrrrrrrrrK..
+    ..KrrrrrrwwrrrrrrK..
+    ..KrrrrrrwwrrrrrrK..
+    ..KrrrrrrwwrrrrrrK..
+    ..KrrrrrrwwrrrrrrK..
+    ..KrrrrrrrrrrrrrrK..
+    ..KrrrrrrwwrrrrrrK..
+    ..KkkkkkkkkkkkkkkK..
+    .gggggggggggggggggg.
+    gGgGgGgGgGgGgGgGgGgG
+    gggggGGGGGGGGGgggggG
+    kkkkkkkkkkkkkkkkkkkk
   `),
   rock: sprite(`
-    ..ggg.
-    .ggggg
-    gggdgg
-    gdgggg
-    .gggg.
+    ....fffff.....
+    ..ffMfffccK...
+    .gKKfccKKKKKk.
+    .gKKKKKKkKKKkk
+    gKKKKKKKkKKKKk
+    gKKKKKKkkKKKKk
+    gKKKkKKKKKKKkk
+    gKKkkKKKKKKKkk
+    .KKKKKKKKKKkk.
+    .kKKKKKKKkkk..
+    ..kkkkkkkk....
   `),
   bowl: sprite(`
-    .oooooooooo.
-    wwwwwwwwwwww
-    wwwwwwwwwwww
-    .wwwwwwwwww.
-    ..wwwwwwww..
-    ...wwwwww...
+    ...oooooooooooo...
+    .wwooNNoooooooogg.
+    wwwwwwwwwwwwwwwwgg
+    wwwwwwwwwwwwwwwggg
+    .wwwwwwwwwwwwwggg.
+    .wwwwwwwwwwwwwggG.
+    ..wwwwwwwwwwwggG..
+    ...wwwwwwwwwggG...
+    ....gwwwwwgggG....
+    .....GGGGGGGG.....
+    ....GGGGGGGGGG....
   `),
   suitcase: sprite(`
-    ..gggg..
-    ..g..g..
-    vvvvvvvv
-    vvvyyvvv
-    vvvvvvvv
-    vvvvvvvv
-    .g....g.
+    ......GGGGGG......
+    .....GG....GG.....
+    .....G......G.....
+    .VVVVVVVVVVVVVVVV.
+    VvvvvvvvvvvvvvvvvU
+    VvvvvvvvvvvvvvvvvU
+    VvvvnnvvvvvvnnvvvU
+    VvvvnnvvvvvvnnvvvU
+    VUUUUUUUUUUUUUUUUU
+    VvvvvvvvvvvvvvvvvU
+    VvvvvvvvvvvvvvvvvU
+    VvvvvvvvvvvvvvvvvU
+    VvvvvvvvvvvvvvvvUU
+    .UUUUUUUUUUUUUUUU.
+    ..KK..........KK..
+    ..KK..........KK..
   `),
   bubble: sprite(`
-    ..wwwwwwwww..
-    .w.........w.
-    w...........w
-    w...........w
-    w...........w
-    .w.........w.
-    ..wwwwwwwww..
-    .w...........
-    w............
+    ....wwwww..wwww.....
+    ..wwwwwwwwwwwwwww...
+    .wwwwwwwwwwwwwwwww..
+    wwwwwwwwwwwwwwwwwww.
+    wwwwwwwwwwwwwwwwwwww
+    wwwwwwwwwwwwwwwwwwww
+    wwwwwwwwwwwwwwwwwwww
+    wwwwwwwwwwwwwwwwwwwg
+    .wwwwwwwwwwwwwwwwwgg
+    .wwwwwwwwwwwwwwwwgg.
+    ..gwwwwwwwwwwwwggg..
+    ...gggwwwwgggggg....
+    .....ggggg..........
+    ..ww................
+    .wwwg...............
+    ..gg................
+    w...................
   `),
   bolt: sprite(`
-    ...yy
-    ..yy.
-    .yy..
-    yyyyy
-    ..yy.
-    .yy..
-    yy...
+    .....NNNNN
+    ....Nnnnno
+    ....Nnnno.
+    ...Nnnnno.
+    ...Nnnno..
+    ..Nnnnno..
+    ..Nnnnnnno
+    .NNNNnnnno
+    .....nnno.
+    ....Nnnno.
+    ....Nnno..
+    ...Nnnno..
+    ...Nnno...
+    ..Nnno....
+    ..Nno.....
+    ..no......
   `),
   tumbleweed: sprite(`
-    ..aaa..
-    .a.a.a.
-    a.a.a.a
-    aa.a.aa
-    a.a.a.a
-    .a.a.a.
-    ..aaa..
+    .....F...I.....
+    ...FFIFFFFIF..F
+    ..FI.F..I.FFIF.
+    .FF.IFFF.F..IF.
+    .F.F..I.FFI..FF
+    FFI.FF.I..FF.IF
+    F..I.FFFFI.F..F
+    FF.FI..F.FF.IFF
+    F.FF.FI.F.IF..F
+    FI..FF.FFI.FF.F
+    .FF.I.FF..F.IF.
+    .FIFF..IFF.FF..
+    F.FF.FFF.IFF...
+    ...FFIF.FFF....
+    ......F...F....
   `),
   bell: sprite(`
-    ...y...
-    ..yyy..
-    .yyyyy.
-    .yyyyy.
-    .yyyyy.
-    yyyyyyy
-    ...o...
+    ......NN......
+    .....N..o.....
+    ......nn......
+    ....NNnnno....
+    ...Nnnnnnno...
+    ..NnNnnnnnno..
+    ..NnNnnnnnno..
+    ..NnNnnnnnno..
+    ..NnNnnnnnno..
+    .NnnNnnnnnnno.
+    .Nnnnnnnnnnno.
+    Nnnnnnnnnnnnno
+    Noooooooooooor
+    .....oro......
+    ......r.......
   `),
   speech: sprite(`
-    .wwwwwww.
-    wwwwwwwww
-    wewwewwew
-    wwwwwwwww
-    .wwwwwww.
-    ..ww.....
-    .w.......
+    ..wwwwwwwwwwwwwwww..
+    .wwwwwwwwwwwwwwwwww.
+    wwwwwwwwwwwwwwwwwwww
+    wwwwwwwwwwwwwwwwwwww
+    wwwweewwwweewwwweeww
+    wwwweewwwweewwwweeww
+    wwwwwwwwwwwwwwwwwwww
+    wwwwwwwwwwwwwwwwwwwg
+    .wwwwwwwwwwwwwwwwgg.
+    ..gwwwwggggggggggg..
+    ...www..............
+    ..www...............
+    .gw.................
   `),
   heart: sprite(`
-    .r.r.
-    rrrrr
-    rrrrr
-    .rrr.
-    ..r..
+    .PP...pp.
+    PppP.pppp
+    PpppppppR
+    Ppppppppr
+    .pppppppR
+    ..pppppR.
+    ...pppR..
+    ....pR...
   `),
   heartSmall: sprite(`
-    r.r
-    rrr
-    .r.
+    .p.p.
+    PpppR
+    PpppR
+    .ppR.
+    ..R..
   `),
   star: sprite(`
-    .y.
-    yyy
-    .y.
+    ....N....
+    ....n....
+    ...NnN...
+    NNNnnnnno
+    .Nnnnnno.
+    ..nnnnn..
+    ..nnnno..
+    .Nnn.nno.
+    .no...oo.
   `),
   shirt: sprite(`
-    mm.mmm.mm
-    mmmmmmmmm
-    m.mmmmm.m
-    ..mmmmm..
-    ..mmmmm..
-    ..mmmmm..
+    ...MMMm....mmMM...
+    .MMmmmmmccmmmmmmM.
+    Mmmmmmmmmmmmmmmmmc
+    Mmmmmmmmmmmmmmmmmc
+    Mmmmmmmmmmmmmmmmmc
+    .mmcMmmmmmmmmcmmc.
+    ..c.Mmmmmmmmmc.c..
+    ....Mmmmmmmmmc....
+    ....Mmmmmmmmmc....
+    ....Mmmmmmmmmc....
+    ....Mmmmmmmmmc....
+    ....Mmmmmmmmcc....
+    ....Mmmmmmmccc....
+    .....cccccccc.....
   `),
-  arrow: sprite(`
-    ..m..
-    .mmm.
-    mmmmm
-    ..m..
-    ..m..
-  `),
+};
+
+/**
+ * Where the hand goes on a prop the pet holds: the pixel of the sprite,
+ * from its top left corner, that lands on the hand anchor.
+ */
+export const GRIP: Partial<Record<PropId, readonly [number, number]>> = {
+  mug: [3, 11],
+  phone: [1, 13],
+  laptop: [3, 12],
+  laptopRed: [3, 12],
+  rock: [4, 10],
+  bowl: [5, 10],
 };

@@ -1,171 +1,148 @@
-// The scenes the generic stage cannot draw: boot, adoption, the menu, the
-// shake, the soup game, the visit, the goodbye and the empty screens.
+// The screens with nobody on the stage, or nobody yet: boot, adoption, the
+// menu, the empty room after the pet has left, the flat battery.
 
-import { MENU } from "../dialogue.ts";
+import { ADOPT_PROMPT, MENU } from "../dialogue.ts";
+import { EMOTES } from "../emotes.ts";
 import {
   blit,
+  lineWidth,
   pset,
   rect,
   textBig,
-  textLines,
-  textSmall,
+  textBold,
   type FrameBuffer,
 } from "../fb.ts";
-import { EXAMPLES } from "../looks.ts";
+import { wrap } from "../font.ts";
 import { C } from "../palette.ts";
 import { PROPS } from "../props.ts";
+import { CHOICE_Y } from "../tuning.ts";
 import { SCREEN, type ColorIndex, type PetModel } from "../types.ts";
-import { drawPet, PET_H, PET_W } from "./pet.ts";
+import { drawWord } from "./card.ts";
 import {
-  PET_X,
-  PET_Y,
-  actor,
-  drawBattery,
+  CAPTION_COLS,
+  CAPTION_Y,
+  LINE_STEP,
+  captionBand,
   drawCaption,
-  drawCard,
   drawChoice,
-  drawSub,
-} from "./stage.ts";
+  drawLines,
+  nameTone,
+} from "./hud.ts";
+import { drawPet } from "./pet.ts";
+import { drawProp } from "./prop.ts";
+import { PET_CX, actor, drawShadow, groundOf } from "./stage.ts";
 import type { View } from "./view.ts";
+import { drawMini } from "./visit.ts";
 
+const MID = SCREEN / 2;
+
+/**
+ * The palette colours the boot screen lays out as tiles, in palette order:
+ * every one that shows on a black screen, the same number in each row.
+ */
+const MOSAIC: readonly ColorIndex[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+  25, 26, 27, 28, 29, 30, 31,
+];
+const MOSAIC_COLS = MOSAIC.length / 2;
+const MOSAIC_Y = 52;
+/** Rows of the wordmark and of the line under it. */
+const BOOT_TITLE_Y = 20;
+const BOOT_TAIL_Y = 33;
+
+/**
+ * The boot screen: the name as one line of the caption font, as on the
+ * page, the line under it, and the palette coming up tile by tile.
+ */
 export function drawBoot(fb: FrameBuffer, m: PetModel): void {
-  drawCard(fb, m.stage.big, m.stage.tone);
-  // A palette test strip, as a display shows when it comes up.
-  const cols = Math.floor(Math.min(1, m.stateMs / 1000) * SCREEN);
-  for (let x = 0; x < cols; x++) {
-    rect(fb, x, 44, 1, 3, (Math.floor(x / 3) & 15) as ColorIndex);
+  const [title = "", tail = ""] = m.stage.big.split("|");
+  const tx = Math.round(MID - lineWidth(title, true) / 2);
+  textBold(fb, title, tx, BOOT_TITLE_Y, m.stage.tone);
+  wrap(tail, CAPTION_COLS).forEach((line, i) => {
+    const x = Math.round(MID - lineWidth(line) / 2);
+    textBig(fb, line, x, BOOT_TAIL_Y + i * LINE_STEP, C.Silver);
+  });
+  const shown = Math.floor(Math.min(1, m.stateMs / 1000) * MOSAIC.length);
+  const x0 = Math.round(MID - (MOSAIC_COLS * 5 - 1) / 2);
+  for (let i = 0; i < shown; i++) {
+    const x = x0 + (i % MOSAIC_COLS) * 5;
+    const y = MOSAIC_Y + Math.floor(i / MOSAIC_COLS) * 5;
+    rect(fb, x, y, 4, 4, MOSAIC[i] ?? C.White);
   }
 }
 
+/** The pet being put together: the question, then the name as typed. */
 export function drawAdopt(fb: FrameBuffer, m: PetModel, view: View): void {
-  drawCaption(fb, m.stage.caption, m.stage.tone);
-  const a = actor(m, view, PET_X, PET_Y - 3);
-  drawPet(fb, m.look, a.x, a.y, a.face, "stand", a.o);
-  if (m.name) {
-    textLines(fb, [m.name], 39, C.White, true);
-  } else {
-    textSmall(fb, "TYPE A NAME", 1, 41, C.Grey);
-    if (view.t % 900 < 450) rect(fb, 45, 41, 1, 5, C.Grey);
-  }
+  const a = actor(m, view, PET_CX, groundOf(m.look));
+  drawShadow(fb, a.cx, a.floor);
+  drawPet(fb, m.look, a.cx, a.ground, a.face, "stand", a.o);
+  // Question and name share the caption's band: the pet starts under it.
+  captionBand(fb, view, 2);
+  const y = drawLines(fb, m, CAPTION_Y);
+  const text = m.name || ADOPT_PROMPT;
+  const w = lineWidth(text, m.name !== "");
+  const x = Math.round(MID - w / 2) - 1;
+  if (m.name) textBold(fb, text, x, y, nameTone(m.look));
+  else textBig(fb, text, x, y, C.Grey);
+  if (view.t % 900 < 450) rect(fb, x + w + 2, y, 2, 7, C.White);
 }
 
-export function drawMenu(fb: FrameBuffer, m: PetModel): void {
+/** The menu: one item at a time, its name on top and its icon big. */
+export function drawMenu(fb: FrameBuffer, m: PetModel, view: View): void {
   const item = MENU[m.menu];
   if (!item) return;
-  textLines(fb, [item.label], 3, C.Yellow, true);
+  drawWord(fb, item.label, MID, 4, C.Yellow);
   const s = PROPS[item.icon];
-  const w = s.w * item.scale;
-  const h = s.h * item.scale;
-  blit(fb, s, Math.round(24 - w / 2), Math.round(27 - h / 2), {
-    scale: item.scale,
-  });
-  textBig(fb, "<", 1, 23, C.Grey);
-  textBig(fb, ">", 42, 23, C.Grey);
-  const x0 = 24 - (MENU.length * 4 - 2) / 2;
+  const bob = Math.round(Math.sin(view.t / 350) * 1.5);
+  drawShadow(fb, MID, 66, 15);
+  drawProp(fb, s, MID - s.w, 43 - s.h + bob, { big: true });
+  const nudge = Math.floor(view.t / 450) % 2;
+  blit(fb, EMOTES.chevron, 2 - nudge, 39, { flipX: true });
+  blit(fb, EMOTES.chevron, 73 + nudge, 39);
+  const x0 = Math.round(MID - (MENU.length * 6 + 3) / 2);
+  let x = x0;
   MENU.forEach((_, i) => {
-    rect(fb, x0 + i * 4, 44, 2, 2, i === m.menu ? C.White : C.Slate);
+    const on = i === m.menu;
+    rect(fb, x, 73, on ? 7 : 3, 3, on ? C.Yellow : C.Slate);
+    x += on ? 10 : 6;
   });
 }
 
-export function drawShake(fb: FrameBuffer, m: PetModel): void {
-  drawCaption(fb, m.stage.caption, m.stage.tone);
-  const rot = Math.floor(m.stateMs / 120) % 4;
-  const cx = 24 + Math.sin(m.stateMs / 90) * 9;
-  const cy = 28 + Math.cos(m.stateMs / 130) * 4;
-  // A quarter turn swaps the box's sides; keep the tumble about its centre.
-  const w = rot % 2 === 1 ? PET_H : PET_W;
-  const h = rot % 2 === 1 ? PET_W : PET_H;
-  drawPet(
-    fb,
-    m.look,
-    Math.round(cx - w / 2),
-    Math.round(cy - h / 2),
-    "shock",
-    "stand",
-    {
-      rot,
-    },
-  );
-}
-
-export function drawSoup(fb: FrameBuffer, m: PetModel, view: View): void {
-  drawCaption(fb, m.stage.caption, m.stage.tone);
-  // The microphone edge is on top once the device is turned over.
-  blit(fb, PROPS.arrow, 8, 8);
-  textLines(fb, ["MIC"], 8, C.Mint, false);
-  blit(fb, PROPS.arrow, 35, 8);
-
-  blit(fb, PROPS.bowl, 6, 27, { scale: 3 });
-  for (let i = 0; i < 3; i++) {
-    if (m.heat <= (2 - i) / 3) continue;
-    const bx = 13 + i * 11;
-    for (let k = 0; k < 10; k++) {
-      const sway = Math.sin(view.t / 150 + k * 0.9 + i) * 1.5;
-      const c = k < 3 ? C.Orange : k < 7 ? C.Grey : C.White;
-      pset(fb, bx + sway, 25 - k, c);
-    }
-  }
-  const w = Math.round(46 * Math.max(0, m.heat));
-  rect(fb, 1, 46, w, 2, m.heat > 0.5 ? C.Red : C.Orange);
-}
-
-export function drawVisit(fb: FrameBuffer, m: PetModel, view: View): void {
-  const st = m.stage;
-  if (st.big) {
-    drawCard(fb, st.big, st.tone);
-    return;
-  }
-  const talking = m.stateMs >= 1800;
-  const hop = Math.floor(view.t / 250) % 2 === 1 ? 1 : 0;
-  drawCaption(fb, st.caption, talking && st.who === 1 ? C.Mint : st.tone);
-
-  const a = actor(m, view, 4, PET_Y);
-  const petTalks = talking && st.who === 0;
-  drawPet(fb, m.look, a.x, a.y - (petTalks ? hop : 0), a.face, "stand", a.o);
-
-  const arrive = Math.min(1, m.stateMs / 1500);
-  const vx = Math.round(SCREEN - (SCREEN - 26) * arrive);
-  const guest = EXAMPLES[m.visitor]?.look ?? m.look;
-  const guestTalks = talking && st.who === 1;
-  drawPet(
-    fb,
-    guest,
-    vx,
-    PET_Y - (guestTalks ? hop : 0),
-    guestTalks ? "happy" : "neutral",
-    arrive < 1 ? "walk" : "stand",
-    { flipX: true, step: Math.floor(view.t / 200) % 2 === 1 },
-  );
-}
-
-export function drawLeaving(fb: FrameBuffer, m: PetModel, view: View): void {
-  const st = m.stage;
-  if (st.big) {
-    drawCard(fb, st.big, st.tone);
-    return;
-  }
-  drawCaption(fb, st.caption, st.tone);
-  drawSub(fb, st.sub);
-  const walked = Math.min(1, Math.max(0, (m.stateMs - 2500) / 4000));
-  const x = Math.round(PET_X + walked * 44);
-  const moving = walked > 0;
-  drawPet(fb, m.look, x, PET_Y, st.face, moving ? "walk" : "stand", {
-    step: moving && Math.floor(view.t / 200) % 2 === 1,
-    bob: !moving && Math.floor(view.t / 600) % 2 === 1,
-  });
-  // Pulled along behind, so it leaves the screen last.
-  blit(fb, PROPS.suitcase, x - 8, PET_Y + PET_H - PROPS.suitcase.h);
-}
-
-export function drawGone(fb: FrameBuffer, m: PetModel, view: View): void {
-  drawCaption(fb, m.stage.caption, m.stage.tone);
-  const x = Math.round(((view.t / 45) % 64) - 8);
-  blit(fb, PROPS.tumbleweed, x, 24, { rot: Math.floor(view.t / 220) % 4 });
-  for (let gx = 1; gx < SCREEN; gx += 2) pset(fb, gx, 32, C.Slate);
-  drawChoice(fb, m);
+/** A battery four times the size of the hud's, empty but for a sliver. */
+function bigBattery(
+  fb: FrameBuffer,
+  x: number,
+  y: number,
+  c: ColorIndex,
+): void {
+  rect(fb, x + 2, y, 32, 20, c);
+  rect(fb, x, y + 2, 36, 16, c);
+  rect(fb, x + 4, y + 4, 28, 12, C.Off);
+  rect(fb, x + 36, y + 6, 4, 8, c);
+  rect(fb, x + 6, y + 6, 3, 8, c);
 }
 
 export function drawDead(fb: FrameBuffer, m: PetModel): void {
   // The screen is off; the outline is the charge-me blink of a dead device.
-  if (m.stateMs % 2000 < 300) drawBattery(fb, 19, 21, C.Red, 0);
+  if (m.stateMs % 2000 >= 300) return;
+  bigBattery(fb, 20, 24, C.Red);
+  blit(fb, EMOTES.plug, 34, 49, { tint: C.Red, scale: 2 });
+}
+
+/** The room after the pet has left: a tumbleweed, and the way back. */
+export function drawGone(fb: FrameBuffer, m: PetModel, view: View): void {
+  const floor = CHOICE_Y - 4;
+  // Where the pet stood: its outline is left, small enough to show whole
+  // between the question and the buttons, as dark as the screen goes.
+  drawMini(fb, m.look, PET_CX, floor, "neutral", "stand", 0, false, C.Night);
+  for (let gx = 1; gx < SCREEN; gx += 3) pset(fb, gx, floor + 1, C.Slate);
+  const weed = PROPS.tumbleweed;
+  const x = Math.round(((view.t / 26) % 112) - 16);
+  const air = Math.abs(Math.sin(view.t / 280));
+  const y = floor - weed.h - Math.round(air * 7);
+  drawShadow(fb, x + 7, floor, 6 - Math.round(air * 2));
+  if (air < 0.35) blit(fb, EMOTES.puff, x - 8, floor - 4);
+  drawProp(fb, weed, x, y, { rot: Math.floor(view.t / 200), edge: false });
+  drawCaption(fb, m, view);
+  drawChoice(fb, m);
 }

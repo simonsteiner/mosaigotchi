@@ -1,6 +1,7 @@
-// The two bitmap fonts and the text helpers built on them: the tables are
-// well formed, wrapping never draws past the screen edge, and a typed name
-// only ever holds characters the screen can show.
+// The bitmap fonts and the text helpers built on them: the tables are well
+// formed, the display font covers what the other two cover, wrapping never
+// draws past the screen edge, and a typed name only ever holds characters
+// the screen can show.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,13 +13,24 @@ import {
   SMALL_GLYPHS,
   SMALL_H,
   SMALL_W,
+  BOLD_GLYPHS,
+  BOLD_W,
   bigRows,
+  boldRows,
   hasGlyph,
   smallRows,
   textWidth,
   wrap,
 } from "./font.ts";
+import {
+  DISPLAY_COLS,
+  DISPLAY_GLYPHS,
+  DISPLAY_H,
+  DISPLAY_W,
+  displayRows,
+} from "./fontDisplay.ts";
 import { EXAMPLES, NAME_MAX, cleanName } from "./looks.ts";
+import { SCREEN } from "./types.ts";
 
 test("both fonts cover the same characters", () => {
   assert.deepEqual(
@@ -48,6 +60,26 @@ test("every small glyph is five rows of three bits", () => {
     assert.equal(rows.length, SMALL_H);
     for (const bits of rows) assert.ok(bits < 1 << SMALL_W, `glyph "${ch}"`);
   }
+});
+
+test("the display font covers the same characters, twelve rows of eight", () => {
+  assert.deepEqual(
+    Object.keys(DISPLAY_GLYPHS).sort(),
+    Object.keys(BIG_GLYPHS).sort(),
+  );
+  const seen = new Map<string, string>();
+  for (const [ch, rows] of Object.entries(DISPLAY_GLYPHS)) {
+    assert.equal(rows.length, DISPLAY_H, `glyph "${ch}"`);
+    for (const bits of rows) assert.ok(bits < 1 << DISPLAY_W, `glyph "${ch}"`);
+    const lit = rows.some((bits) => bits !== 0);
+    assert.equal(lit, ch !== " ", `glyph "${ch}"`);
+    const key = rows.join(",");
+    assert.equal(seen.get(key), undefined, `"${ch}" repeats another glyph`);
+    seen.set(key, ch);
+  }
+  assert.deepEqual(displayRows("€"), displayRows("?"));
+  // A full line of it fits the screen.
+  assert.ok(DISPLAY_COLS * (DISPLAY_W + 1) - 1 <= SCREEN);
 });
 
 test("only the space is blank, and no two letters look alike", () => {
@@ -88,16 +120,54 @@ test("wrap fills each line greedily", () => {
   ]);
 });
 
-test("wrap cuts a word longer than a line instead of overflowing", () => {
-  assert.deepEqual(wrap("OVERTHINKING", 8), ["OVERTHIN", "KING"]);
+test("wrap splits a word longer than a line with a hyphen", () => {
+  assert.deepEqual(wrap("OVERTHINKING", 8), ["OVERTHI-", "NKING"]);
   assert.deepEqual(wrap("A ABCDEFGHIJKLMNOPQ B", 8), [
     "A",
-    "ABCDEFGH",
-    "IJKLMNOP",
-    "Q B",
+    "ABCDEFG-",
+    "HIJKLMN-",
+    "OPQ B",
   ]);
-  for (const line of wrap("ÄÖÜÄÖÜÄÖÜÄÖÜÄ X", 12)) {
-    assert.ok([...line].length <= 12);
+  // A word that just fits is left alone, and nothing is lost in a split.
+  assert.deepEqual(wrap("OVERTHIN", 8), ["OVERTHIN"]);
+  const long = "ÄÖÜÄÖÜÄÖÜÄÖÜÄ";
+  const lines = wrap(long + " X", 12);
+  for (const line of lines) assert.ok([...line].length <= 12);
+  assert.equal(lines.join("").replaceAll("-", "").replace(" X", ""), long);
+  assert.ok(hasGlyph("-"));
+  assert.deepEqual(wrap("ABC", 1), ["A", "B", "C"]);
+});
+
+test("bold glyphs are six bits wide and keep their counters open", () => {
+  for (const ch of Object.keys(BIG_GLYPHS)) {
+    const rows = boldRows(ch);
+    assert.equal(rows.length, BIG_H, ch);
+    for (const bits of rows) assert.ok(bits < 1 << BOLD_W, `glyph "${ch}"`);
+    if (!(ch in BOLD_GLYPHS)) {
+      assert.deepEqual(
+        rows,
+        bigRows(ch).map((b) => (b << 1) | b),
+        ch,
+      );
+    }
+  }
+  for (const [ch, hex] of Object.entries(BOLD_GLYPHS)) {
+    assert.match(hex, /^[0-9A-F]{14}$/, ch);
+    assert.ok(ch in BIG_GLYPHS, ch);
+  }
+  const open = 0b001100;
+  // M and W keep a gap between their stems on five of seven rows, where
+  // the doubled glyph left three rows as solid blocks.
+  for (const ch of "MW") {
+    const gaps = boldRows(ch).filter((bits) => (bits & open) === 0).length;
+    assert.ok(gaps >= 5, `${ch}: ${gaps} open rows`);
+  }
+  // The dots of an umlaut are two, with a gap, over an empty row.
+  for (const ch of "ÄÖÜ") {
+    const [dots, gap] = boldRows(ch);
+    assert.equal(dots, 0b110011, ch);
+    assert.equal(gap, 0, ch);
+    assert.equal(bigRows(ch)[0], 0b01010, ch);
   }
 });
 

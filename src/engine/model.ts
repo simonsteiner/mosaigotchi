@@ -19,6 +19,7 @@ export function clamp(v: number, lo: number, hi: number): number {
 export function defaultStage(): Stage {
   return {
     caption: "",
+    named: false,
     sub: "",
     big: "",
     face: "neutral",
@@ -86,6 +87,15 @@ export function formatAway(ms: number): string {
   if (s < 5400) return `${Math.round(s / 60)} MIN`;
   if (s < 129600) return `${Math.round(s / 3600)} H`;
   return `${Math.round(s / 86400)} D`;
+}
+
+/** The mark a caption opens with when the pet's name is its first line. */
+const NAME_FIRST = "{N} ";
+
+/** Puts a line of dialogue on the stage as its caption. */
+export function setCaption(m: PetModel, text: string): void {
+  m.stage.caption = fill(text, m);
+  m.stage.named = text.startsWith(NAME_FIRST);
 }
 
 /** Fills {N}, {B}, {T} and {V0} to {V3} in a line of dialogue. */

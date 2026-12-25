@@ -4,32 +4,22 @@
 // gives a fresh device rather than a half-restored pet.
 
 import { hasGlyph } from "./font.ts";
-import { cleanName } from "./looks.ts";
+import { LOOK_FIELDS, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import { addStats, clamp, createModel } from "./model.ts";
 import { AWAY_CAP_MS, DECAY_PER_S } from "./tuning.ts";
-import type {
-  ColorIndex,
-  HairStyle,
-  Look,
-  PetModel,
-  PetStats,
-} from "./types.ts";
+import type { Look, PetModel, PetStats } from "./types.ts";
 
-/** Bump when the saved shape changes, and teach restore() the old one. */
-export const SCHEMA = 1;
+/**
+ * Bump when the saved shape changes, and teach restore() the old one.
+ * 2: a look is one string id per field. A save of schema 1 held four
+ * palette numbers, a hair style and three switches; it still loads, and
+ * lookV1() gives its pet the nearest look the new parts can draw.
+ */
+export const SCHEMA = 2;
+const OLD_SCHEMAS: readonly number[] = [1];
 
 const TAKES_MAX = 5;
 const TAKE_CHARS = 40;
-
-const HAIR_STYLES: readonly HairStyle[] = [
-  "none",
-  "curls",
-  "bob",
-  "bun",
-  "buzz",
-  "long",
-  "tuft",
-];
 
 export function serialize(m: PetModel, nowMs: number): string {
   return JSON.stringify({
@@ -71,35 +61,6 @@ function num(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-function colour(v: unknown): ColorIndex | null {
-  const n = num(v);
-  if (n === null || !Number.isInteger(n) || n < 0 || n > 15) return null;
-  return n as ColorIndex;
-}
-
-function readLook(v: unknown): Look | null {
-  if (!isRec(v)) return null;
-  const skin = colour(v.skin);
-  const hair = colour(v.hair);
-  const top = colour(v.top);
-  const legs = colour(v.legs);
-  const hairStyle = HAIR_STYLES.find((h) => h === v.hairStyle);
-  if (skin === null || hair === null || top === null || legs === null) {
-    return null;
-  }
-  if (!hairStyle) return null;
-  return {
-    skin,
-    hair,
-    top,
-    legs,
-    hairStyle,
-    glasses: v.glasses === true,
-    beard: v.beard === true,
-    ears: v.ears === true,
-  };
-}
-
 function readStats(v: unknown): PetStats | null {
   if (!isRec(v)) return null;
   const fullness = num(v.fullness);
@@ -111,6 +72,103 @@ function readStats(v: unknown): PetStats | null {
     affection: clamp(affection, 0, 100),
     ego: clamp(ego, 0, 100),
   };
+}
+
+/**
+ * The sixteen colours a schema 1 look named by index (off, white, grey,
+ * slate, red, orange, yellow, green, mint, sky, indigo, violet, pink and
+ * three skin tones), as today's ids. Spelled out instead of measured, so
+ * a hue stays the hue its owner picked: mint fur turns green, not blue.
+ */
+const V1_CLOTH: readonly string[] = [
+  "charcoal",
+  "white",
+  "white",
+  "charcoal",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "mint",
+  "blue",
+  "blue",
+  "purple",
+  "pink",
+  "yellow",
+  "orange",
+  "orange",
+];
+const V1_HAIRS: readonly string[] = [
+  "black",
+  "white",
+  "grey",
+  "black",
+  "red",
+  "ginger",
+  "blond",
+  "green",
+  "green",
+  "blue",
+  "blue",
+  "purple",
+  "pink",
+  "blond",
+  "brown",
+  "brown",
+];
+/** Only three of the old colours were skin tones; the rest fall back. */
+const V1_SKIN: Readonly<Record<number, string>> = {
+  13: "s1",
+  14: "s3",
+  15: "s5",
+};
+
+function v1Colour(
+  table: readonly string[],
+  index: unknown,
+): string | undefined {
+  const n = num(index);
+  return n === null ? undefined : table[n];
+}
+
+/**
+ * What an old on or off switch becomes: off is the field's first option
+ * (none); on is `want` when the field offers it, else its first real one.
+ */
+function switched(key: keyof Look, on: unknown, want: string): string {
+  const options = LOOK_FIELDS.find((f) => f.key === key)?.options ?? [];
+  if (on !== true) return options[0]?.id ?? "none";
+  const real = options.filter((o) => o.id !== "none");
+  return (real.find((o) => o.id === want) ?? real[0])?.id ?? "none";
+}
+
+/** Old hair styles that live on under another id. */
+const V1_HAIR: Readonly<Record<string, string>> = { tuft: "crop" };
+
+/**
+ * The look of a schema 1 save in today's ids. Never fails. What the old
+ * look could not say, and any value that maps to nothing, takes the
+ * field's fallback: off where it can be off (no hat, no gear), the plain
+ * look's otherwise.
+ */
+function lookV1(raw: unknown): Look {
+  const old = isRec(raw) ? raw : {};
+  const guess: Rec = {};
+  // Every old pet was a person; cat ears were a switch on that head, and
+  // the head's colour is the cat's coat today.
+  const cat = old.ears === true;
+  guess.species = cat ? "cat" : "human";
+  const style = typeof old.hairStyle === "string" ? old.hairStyle : "";
+  guess.hairStyle = V1_HAIR[style] ?? style;
+  guess.glasses = switched("glasses", old.glasses, "round");
+  guess.facialHair = switched("facialHair", old.beard, "beard");
+  const skin = num(old.skin);
+  guess.skin = skin === null ? undefined : V1_SKIN[skin];
+  const coat = cat ? v1Colour(V1_HAIRS, old.skin) : undefined;
+  guess.hair = coat ?? v1Colour(V1_HAIRS, old.hair);
+  guess.top = v1Colour(V1_CLOTH, old.top);
+  guess.legs = v1Colour(V1_CLOTH, old.legs);
+  return cleanLook(guess) ?? { ...PLAIN_LOOK };
 }
 
 function parse(text: string): unknown {
@@ -133,8 +191,11 @@ export function restore(
   const m = createModel(seed);
   if (!text) return m;
   const raw = parse(text);
-  if (!isRec(raw) || raw.schema !== SCHEMA) return m;
-  const look = readLook(raw.look);
+  if (!isRec(raw)) return m;
+  const schema = num(raw.schema);
+  if (schema === null) return m;
+  if (schema !== SCHEMA && !OLD_SCHEMAS.includes(schema)) return m;
+  const look = schema === SCHEMA ? cleanLook(raw.look) : lookV1(raw.look);
   const stats = readStats(raw.stats);
   const battery = num(raw.battery);
   const savedAt = num(raw.savedAt);

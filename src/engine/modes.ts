@@ -3,11 +3,12 @@
 // in here once per input and once per tick.
 
 import { FEED_LINES, MENU, SCRIPTS, SOUP_LINES } from "./dialogue.ts";
-import { addStats, fill } from "./model.ts";
+import { addStats, setCaption } from "./model.ts";
 import { choose, enter } from "./petFsm.ts";
 import * as T from "./tuning.ts";
 import {
   PetState,
+  SCREEN,
   type Effect,
   type HardwareInputEvent,
   type PetModel,
@@ -25,8 +26,8 @@ function onMenu(m: PetModel, ev: HardwareInputEvent, out: Effect[]): void {
   const n = MENU.length;
   let move = 0;
   if (ev.type === "swipe") move = ev.step;
-  if (ev.type === "tap" && ev.x < 9) move = -1;
-  if (ev.type === "tap" && ev.x > 38) move = 1;
+  if (ev.type === "tap" && ev.x < T.MENU_EDGE) move = -1;
+  if (ev.type === "tap" && ev.x >= SCREEN - T.MENU_EDGE) move = 1;
   if (move !== 0) {
     m.menu = (m.menu + move + n) % n;
     m.timer = 0;
@@ -49,7 +50,11 @@ export function onInput(
       m.cursor = ev.step > 0 ? 1 : 0;
       out.push({ kind: "sfx", id: "blip" });
     } else if (ev.type === "tap") {
-      choose(m, ev.y >= T.CHOICE_Y ? (ev.x < 24 ? 0 : 1) : m.cursor, out);
+      choose(
+        m,
+        ev.y >= T.CHOICE_Y ? (ev.x < SCREEN / 2 ? 0 : 1) : m.cursor,
+        out,
+      );
     }
     return;
   }
@@ -72,7 +77,7 @@ export function onInput(
       if (ev.type === "tap") {
         const free = m.snacks.indexOf(-1);
         if (free >= 0) {
-          m.snacks[free] = 1;
+          m.snacks[free] = T.SNACK_START_Y;
           out.push({ kind: "sfx", id: "whoosh" });
         }
       }
@@ -117,7 +122,7 @@ function feed(m: PetModel, dtMs: number, out: Effect[]): void {
     addStats(m, { fullness: T.SNACK_FULLNESS });
     out.push({ kind: "sfx", id: "crunch" }, { kind: "buzz", pattern: [20] });
     if (m.stats.fullness >= 100) {
-      m.stage.caption = fill(FEED_LINES.balloon, m);
+      setCaption(m, FEED_LINES.balloon);
     }
   }
   m.timer += dtMs;
@@ -146,7 +151,7 @@ function soup(
   if (env.mic >= T.MIC_BLOW) m.heat -= dtMs / T.SOUP_COOL_MS;
   else m.heat = Math.min(1, m.heat + dtMs / 20000);
   const stage = m.heat > 0.66 ? 2 : m.heat > 0.33 ? 1 : 0;
-  m.stage.caption = SOUP_LINES[stage];
+  setCaption(m, SOUP_LINES[stage]);
   if (m.heat <= 0) enter(m, S.SoupDone, out);
   else if (m.timer >= T.SOUP_TIMEOUT_MS) enter(m, S.SoupFail, out);
 }

@@ -4,12 +4,13 @@
 // browser in here: the same function runs in the tests and on the device.
 
 import { SCRIPTS } from "./dialogue.ts";
-import { EXAMPLES, cleanName } from "./looks.ts";
+import { EXAMPLES, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import {
   addStats,
   defaultStage,
   fill,
   moodLine,
+  setCaption,
   variantRows,
 } from "./model.ts";
 import { onInput, update } from "./modes.ts";
@@ -63,7 +64,7 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
     if (!b || b.at > m.stateMs) return;
     m.beat++;
     const st = m.stage;
-    if (b.caption !== undefined) st.caption = fill(b.caption, m);
+    if (b.caption !== undefined) setCaption(m, b.caption);
     if (b.sub !== undefined) st.sub = fill(b.sub, m);
     if (b.big !== undefined) st.big = fill(b.big, m);
     if (b.face) st.face = b.face;
@@ -101,12 +102,12 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
   m.cursor = choice && choice.safe === "no" ? 1 : 0;
   switch (state) {
     case S.Idle:
-      m.stage.caption = fill(moodLine(m), m);
+      setCaption(m, moodLine(m));
       scheduleGag(m);
       out.push({ kind: "save" });
       break;
     case S.Feed:
-      m.snacks = [1, -1, -1];
+      m.snacks = [T.SNACK_START_Y, -1, -1];
       break;
     case S.SoupBlow:
       m.heat = 1;
@@ -140,11 +141,20 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
   fireBeats(m, out);
 }
 
+/**
+ * A look every part of which can be drawn, whoever calls: an id that names
+ * no option falls to off or plain, a thing that is no look at all to the
+ * plain one.
+ */
+function drawable(look: Look): Look {
+  return cleanLook(look) ?? { ...PLAIN_LOOK };
+}
+
 /** Shows a name and look on the adoption screen without committing them. */
 export function preview(m: PetModel, rawName: string, look: Look): void {
   if (m.state !== S.Adopt) return;
   m.name = cleanName(rawName);
-  m.look = { ...look };
+  m.look = drawable(look);
 }
 
 /** Names the pet and moves it in. False when the name has no usable letter. */
@@ -157,7 +167,7 @@ export function adopt(
   const name = cleanName(rawName);
   if (!name) return false;
   m.name = name;
-  m.look = { ...look };
+  m.look = drawable(look);
   m.stats = { ...T.START_STATS };
   m.left = false;
   enter(m, S.Hello, out);
@@ -185,7 +195,11 @@ function pickGag(m: PetModel): PetStateId {
   return S.HotTake;
 }
 
+/** States the battery does not drain in: nobody lives here yet. */
+const NO_DRAIN: ReadonlySet<PetStateId> = new Set([S.Boot, S.Adopt]);
+
 function battery(m: PetModel, scaledMs: number): void {
+  if (!m.plugged && NO_DRAIN.has(m.state)) return;
   const rate = m.plugged ? T.BATTERY_CHARGE_PER_S : -T.BATTERY_DRAIN_PER_S;
   m.battery = Math.min(100, Math.max(0, m.battery + (rate * scaledMs) / 1000));
 }
@@ -206,7 +220,7 @@ function afterBoot(m: PetModel): PetStateId {
 }
 
 function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
-  m.stage.caption = fill(moodLine(m), m);
+  setCaption(m, moodLine(m));
   if (m.battery < T.BATTERY_LOW && !m.plugged) {
     enter(m, S.BatteryLow, out);
     return;

@@ -1,6 +1,13 @@
-// The two bitmap fonts. BIG is 5 x 7 (8 characters per line), SMALL is 3 x 5
-// (12 per line). Each glyph is one hex byte per row for BIG and one hex digit
-// per row for SMALL, most significant bit on the left. "~" is a heart.
+// The two bitmap fonts of running text. BIG is 5 x 7, the caption font: 12
+// characters fit a line of the 80 pixel screen with 4 pixels to spare on
+// each side. SMALL is 3 x 5 (20 per line), for fine print. Each glyph is
+// one hex byte per row for BIG and one hex digit per row for SMALL, most
+// significant bit on the left. "~" is a heart. Bold text is BIG with
+// strokes two wide (boldRows). The 8 x 12 display font of the text cards
+// covers the same characters; it is in fontDisplay.ts.
+
+/** Characters of the 5 x 7 font that go on one line of the screen. */
+export const LINE_COLS = 12;
 
 export const BIG_W = 5;
 export const BIG_H = 7;
@@ -142,6 +149,35 @@ export function smallRows(ch: string): number[] {
   return rows;
 }
 
+/** Columns of a bold glyph: the 5 x 7 glyph with strokes two wide. */
+export const BOLD_W = BIG_W + 1;
+
+/**
+ * Bold glyphs drawn by hand, six bits a row: the ones whose counters or
+ * dots close up when the normal glyph is simply drawn twice.
+ */
+export const BOLD_GLYPHS: Readonly<Record<string, string>> = {
+  M: "333F3F33333333",
+  W: "333333333F3F12",
+  Ä: "33001E333F3333",
+  Ö: "33001E3333331E",
+  Ü: "3300333333331E",
+};
+
+/**
+ * Row bitmasks of a bold glyph, BOLD_W bits wide: the hand-drawn one, or
+ * the normal glyph laid over itself one column to the right.
+ */
+export function boldRows(ch: string): number[] {
+  const hex = BOLD_GLYPHS[ch];
+  if (!hex) return bigRows(ch).map((bits) => (bits << 1) | bits);
+  const rows: number[] = [];
+  for (let i = 0; i < BIG_H; i++) {
+    rows.push(parseInt(hex.slice(i * 2, i * 2 + 2), 16) || 0);
+  }
+  return rows;
+}
+
 /** True when both fonts can draw the character. */
 export function hasGlyph(ch: string): boolean {
   return ch in BIG_GLYPHS && ch in SMALL_GLYPHS;
@@ -154,8 +190,9 @@ export function textWidth(text: string, glyphW: number): number {
 }
 
 /**
- * Greedy word wrap to lines of at most `max` characters. A word longer than
- * a line is cut, so nothing is ever drawn past the screen edge.
+ * Greedy word wrap to lines of at most `max` characters. A word longer
+ * than a line is split with a hyphen, so nothing is ever drawn past the
+ * screen edge and a split still reads as one word.
  */
 export function wrap(text: string, max: number): string[] {
   const lines: string[] = [];
@@ -168,8 +205,9 @@ export function wrap(text: string, max: number): string[] {
         line = "";
       }
       const chars = [...word];
-      lines.push(chars.slice(0, max).join(""));
-      word = chars.slice(max).join("");
+      const cut = max > 1 ? max - 1 : 1;
+      lines.push(chars.slice(0, cut).join("") + (max > 1 ? "-" : ""));
+      word = chars.slice(cut).join("");
     }
     if (!word) continue;
     const joined = line ? line + " " + word : word;

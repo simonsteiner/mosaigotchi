@@ -1,28 +1,46 @@
 ---
 // The workbench beside the device: start any scene, override the needs and
 // the hardware, speed up time, and export the sprites for the firmware.
+// The pet and its needs are always in view; everything else sits in folds
+// that open one by one, so the lab is a short list until it is used.
 // ui/lab.ts wires every control here by its id or data attribute.
 import { C, hexOf } from "../engine/palette.ts";
+import { TAKE_CHARS, TAKES_MAX } from "../ui/takes.ts";
 import { MIC_BLOW } from "../engine/tuning.ts";
 import { PetState } from "../engine/types.ts";
 
 const SCENES = [
-  { label: "Overthinks", state: PetState.Overthink },
-  { label: "Hiccups", state: PetState.Hiccup },
-  { label: "Washed a mug", state: PetState.Chore },
-  { label: "Hot take", state: PetState.HotTake },
-  { label: "Scrolling", state: PetState.Scroll },
-  { label: "Deployed", state: PetState.Deploy },
-  { label: "Found a rock", state: PetState.Gift },
-  { label: "Tells a joke", state: PetState.JokeTell },
-  { label: "Soup", state: PetState.SoupIntro },
-  { label: "Visit", state: PetState.Visit },
-  { label: "Feed", state: PetState.Feed },
-  { label: "Pats", state: PetState.Pat },
-  { label: "Shake", state: PetState.Shake },
-  { label: "Battery low", state: PetState.BatteryLow },
-  { label: "Needs space", state: PetState.SpaceAsk },
-  { label: "Boot", state: PetState.Boot },
+  {
+    label: "The pet starts these",
+    scenes: [
+      { label: "Overthinks", state: PetState.Overthink },
+      { label: "Hiccups", state: PetState.Hiccup },
+      { label: "Washed a mug", state: PetState.Chore },
+      { label: "Hot take", state: PetState.HotTake },
+      { label: "Scrolling", state: PetState.Scroll },
+      { label: "Deployed", state: PetState.Deploy },
+      { label: "Found a rock", state: PetState.Gift },
+      { label: "Tells a joke", state: PetState.JokeTell },
+      { label: "Soup", state: PetState.SoupIntro },
+      { label: "Visit", state: PetState.Visit },
+    ],
+  },
+  {
+    label: "You start these",
+    scenes: [
+      { label: "Feed", state: PetState.Feed },
+      { label: "Pats", state: PetState.Pat },
+      { label: "Shake", state: PetState.Shake },
+      { label: "Needs space", state: PetState.SpaceAsk },
+    ],
+  },
+  {
+    label: "The device",
+    scenes: [
+      { label: "Battery low", state: PetState.BatteryLow },
+      { label: "Boot", state: PetState.Boot },
+    ],
+  },
 ];
 
 // The swatches are the colours of the three meters on the idle screen.
@@ -46,153 +64,188 @@ const SPEEDS = [1, 10, 60];
     </p>
   </header>
 
-  <section class="lab-section" aria-labelledby="lab-scenes">
-    <h3 id="lab-scenes">Scenes</h3>
-    <div class="scenes">
-      {SCENES.map((s) => (
-        <button class="btn" type="button" data-scene={s.state}>
-          {s.label}
-        </button>
+  <div class="lab-pet">
+    <div class="row">
+      <output id="pet-id" class="pet-id" translate="no"></output>
+      <button class="btn" id="change-look" type="button">
+        Change look
+      </button>
+    </div>
+    <div class="needs" role="group" aria-label="Needs">
+      {NEEDS.map((n) => (
+        <div class="slider">
+          <label for={`stat-${n.key}`}>
+            <span class="swatch" style={`background:${n.colour}`} />
+            {n.label}
+          </label>
+          <output id={`stat-${n.key}-out`} for={`stat-${n.key}`}>
+            0
+          </output>
+          <input
+            id={`stat-${n.key}`}
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="0"
+            data-stat={n.key}
+          />
+        </div>
       ))}
     </div>
-  </section>
+  </div>
 
-  <section class="lab-section" aria-labelledby="lab-needs">
-    <h3 id="lab-needs">Needs</h3>
-    {NEEDS.map((n) => (
+  <details class="fold">
+    <summary>Scenes</summary>
+    <div class="fold-body">
+      {SCENES.map((group) => (
+        <div class="pick" role="group" aria-label={group.label}>
+          <p class="pick-label">{group.label}</p>
+          <div class="scenes">
+            {group.scenes.map((s) => (
+              <button class="btn" type="button" data-scene={s.state}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary>Time</summary>
+    <div class="fold-body">
+      <fieldset class="pick">
+        <legend class="pick-label">
+          Speeds up hunger, the battery and how often things happen
+        </legend>
+        <div class="segments">
+          {SPEEDS.map((s) => (
+            <label>
+              <input
+                type="radio"
+                name="time-scale"
+                value={s}
+                checked={s === 1}
+              />
+              <span>{s}x</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary>Hardware</summary>
+    <div class="fold-body">
       <div class="slider">
-        <label for={`stat-${n.key}`}>
-          <span class="swatch" style={`background:${n.colour}`} />
-          {n.label}
-        </label>
-        <output id={`stat-${n.key}-out`} for={`stat-${n.key}`}>
-          0
+        <label for="battery">Battery</label>
+        <output id="battery-out" for="battery">
+          0%
         </output>
-        <input
-          id={`stat-${n.key}`}
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          value="0"
-          data-stat={n.key}
-        />
+        <input id="battery" type="range" min="0" max="100" step="1" value="0" />
       </div>
-    ))}
-  </section>
 
-  <section class="lab-section" aria-labelledby="lab-hardware">
-    <h3 id="lab-hardware">Hardware</h3>
-    <div class="slider">
-      <label for="battery">Battery</label>
-      <output id="battery-out" for="battery">
-        0%
-      </output>
-      <input id="battery" type="range" min="0" max="100" step="1" value="0" />
-    </div>
-
-    <div class="row">
-      <span id="usb-label">USB-C cable</span>
-      <button
-        class="switch"
-        id="usb-switch"
-        type="button"
-        role="switch"
-        aria-checked="false"
-        aria-labelledby="usb-label"
-      >
-        <span class="switch-thumb" aria-hidden="true"></span>
-      </button>
-    </div>
-
-    <div class="stack">
-      <button class="btn" id="mic-enable" type="button">
-        Use the microphone
-      </button>
-      <div
-        class="level"
-        id="mic-meter"
-        role="meter"
-        aria-label="Microphone level"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-        style={`--blow:${MIC_BLOW * 100}%`}
-      >
-        <span class="level-fill"></span>
-        <span class="level-mark" aria-hidden="true"></span>
+      <div class="row">
+        <span id="usb-label">USB-C cable</span>
+        <button
+          class="switch"
+          id="usb-switch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-labelledby="usb-label"
+        >
+          <span class="switch-thumb" aria-hidden="true"></span>
+        </button>
       </div>
-      <p class="hint" id="mic-status" aria-live="polite">
-        Blowing counts past the mark. Without a microphone, hold Blow.
-      </p>
-    </div>
 
-    <div class="stack">
-      <button class="btn" id="motion-enable" type="button">
-        Use the motion sensor
-      </button>
-      <p class="hint" id="motion-status" aria-live="polite">
-        On a phone, shake it for real. Elsewhere, hold Shake.
-      </p>
-    </div>
-
-    <div class="row">
-      <label for="voice">Voice</label>
-      <select id="voice" name="voice">
-        <option value="speech">Speech</option>
-        <option value="babble">Babble</option>
-        <option value="off">Off</option>
-      </select>
-    </div>
-  </section>
-
-  <section class="lab-section">
-    <fieldset class="segmented">
-      <legend>Time</legend>
-      <div class="segments">
-        {SPEEDS.map((s) => (
-          <label>
-            <input type="radio" name="time-scale" value={s} checked={s === 1} />
-            <span>{s}x</span>
-          </label>
-        ))}
+      <div class="stack">
+        <button class="btn" id="mic-enable" type="button">
+          Use the microphone
+        </button>
+        <div
+          class="level"
+          id="mic-meter"
+          role="meter"
+          aria-label="Microphone level"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          style={`--blow:${MIC_BLOW * 100}%`}
+        >
+          <span class="level-fill"></span>
+          <span class="level-mark" aria-hidden="true"></span>
+        </div>
+        <p class="hint" id="mic-status" aria-live="polite">
+          Blowing counts past the mark. Without a microphone, hold Blow.
+        </p>
       </div>
-    </fieldset>
-    <p class="hint">
-      Speeds up hunger, the battery and how often things happen.
-    </p>
-  </section>
 
-  <section class="lab-section" aria-labelledby="lab-takes">
-    <h3 id="lab-takes">
-      <label for="takes">Inside jokes</label>
-    </h3>
-    <textarea
-      id="takes"
-      name="takes"
-      rows="4"
-      spellcheck="false"
-      autocomplete="off"
-      aria-describedby="takes-hint"
-    ></textarea>
-    <p class="hint" id="takes-hint">
-      One per line, up to five. The pet says them as its hot takes.
-      <span id="takes-status" aria-live="polite"></span>
-    </p>
-  </section>
+      <div class="stack">
+        <button class="btn" id="motion-enable" type="button">
+          Use the motion sensor
+        </button>
+        <p class="hint" id="motion-status" aria-live="polite">
+          On a phone, shake it for real. Elsewhere, hold Shake.
+        </p>
+      </div>
 
-  <section class="lab-section" aria-labelledby="lab-firmware">
-    <h3 id="lab-firmware">Firmware</h3>
-    <div class="stack">
-      <button class="btn" id="download-sprites" type="button">
-        Download sprites.h
-      </button>
-      <p class="hint">
-        The palette, both fonts and every sprite as a C header for ESP-IDF.
-      </p>
-      <button class="btn danger" id="factory-reset" type="button">
-        Factory reset
-      </button>
+      <div class="row">
+        <label for="voice">Voice</label>
+        <select id="voice" name="voice">
+          <option value="speech">Speech</option>
+          <option value="babble">Babble</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
     </div>
-  </section>
+  </details>
+
+  <details class="fold">
+    <summary>Inside jokes</summary>
+    <div class="fold-body">
+      <div class="pick">
+        <label class="pick-label" for="takes">
+          The pet says these as its hot takes
+        </label>
+        <textarea
+          id="takes"
+          name="takes"
+          rows="4"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="takes-hint"
+        ></textarea>
+        <p class="hint" id="takes-hint">
+          One per line, up to {TAKES_MAX} lines of {TAKE_CHARS} characters.{" "}
+          <span id="takes-status" aria-live="polite"></span>
+        </p>
+      </div>
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary>Firmware and reset</summary>
+    <div class="fold-body">
+      <div class="stack">
+        <button class="btn" id="download-sprites" type="button">
+          Download sprites.h
+        </button>
+        <p class="hint">
+          The palette, the fonts and every sprite as a C header for ESP-IDF.
+        </p>
+      </div>
+      <div class="stack">
+        <button class="btn danger" id="factory-reset" type="button">
+          Factory reset
+        </button>
+        <p class="hint">
+          Forgets the pet, its inside jokes and every setting in this lab.
+        </p>
+      </div>
+    </div>
+  </details>
 </section>
