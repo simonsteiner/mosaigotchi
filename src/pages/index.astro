@@ -10,6 +10,7 @@ import "../styles/bench.css";
 import "../styles/device.css";
 import "../styles/lab.css";
 import "../styles/creator.css";
+import { DEAD_LINE } from "../app/caption.ts";
 import CreatorForm from "../components/CreatorForm.astro";
 import DeviceBezel from "../components/DeviceBezel.astro";
 import LabDrawer from "../components/LabDrawer.astro";
@@ -171,16 +172,18 @@ const REPO = "https://github.com/simonsteiner/mosaigotchi/blob/main";
               <span id="hand-sound-label">Sound on</span>
             </button>
           </div>
-          <p class="hands-status" id="hands-status" hidden>
-            The battery is empty. Plug in the cable to wake the device.
-          </p>
-          <p class="hint" id="hands-help">
-            Tap the pet, swipe the screen for the menu, rub its head for pats.{" "}
-            <span class="keys-hint">
-              On a keyboard: arrow keys and Enter on the screen, hold P to pat,
-              S to shake and B to blow.
-            </span>
-          </p>
+          <div class="hands-note">
+            <p class="hands-status" id="hands-status" hidden>
+              {DEAD_LINE}
+            </p>
+            <p class="hint" id="hands-help">
+              Tap the pet, swipe the screen for the menu, rub its head for pats.{" "}
+              <span class="keys-hint">
+                On a keyboard: arrow keys and Enter on the screen, hold P to
+                pat, S to shake and B to blow.
+              </span>
+            </p>
+          </div>
         </div>
       </section>
 

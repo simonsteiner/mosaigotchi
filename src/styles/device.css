@@ -236,12 +236,33 @@ body[data-adopted="0"] .bezel {
   transition: box-shadow 150ms ease-out;
 }
 
-.port:disabled {
+.port[aria-disabled="true"] {
   cursor: default;
 }
 
-.port:enabled:hover .port-slot {
+/* Nobody home: the port rests like any control, without its fill. */
+.port[aria-disabled="true"] .port-slot {
+  background: none;
+}
+
+.port:not([aria-disabled="true"]):hover .port-slot {
   box-shadow: 0 0 0 0.3cqw var(--paper-faint);
+}
+
+/* A dead screen says nothing, and the line that does is in the hands
+   strip, which a low window has below its edge: what wakes the device
+   stands out on the device itself, the port and the cable under it.
+   The selector outranks the hover above, which would dim it. */
+.bezel[data-dead] .port .port-slot {
+  box-shadow:
+    0 0 0 0.4cqw var(--label),
+    0 0 2.4cqw 0.4cqw var(--label);
+}
+
+.bezel[data-dead] .cable-body {
+  box-shadow:
+    inset 0 0 0 0.8cqw var(--label),
+    inset 0 -0.6cqw 0 #cfdaec;
 }
 
 .cable {
@@ -339,23 +360,32 @@ body[data-adopted="0"] .bezel {
 
 /* Held while it rests, a hand does not light up: the pet takes nothing. */
 .hand.hold[aria-disabled="true"][aria-pressed="true"] {
-  background: var(--mat);
+  background: none;
   box-shadow: inset 0 0 0 1px var(--control-line);
-  color: var(--paper);
+  color: var(--paper-faint);
 }
 
-/* The screen is dead: the line says why, and the one hand that wakes it
-   stands out. */
-.hands-status {
+/* Under the hands: the hint, or on a dead screen the line that says what
+   wakes it. Both stand in one cell and the hint keeps its box while the
+   line shows, so the strip keeps the height the device's size was worked
+   out with. */
+.hands-note {
+  display: grid;
   margin: 0.625rem 0.25rem 0.25rem;
-  color: var(--label);
-  font-weight: 600;
 }
 
-/* It takes the hint's place, so the strip keeps the height the device's
-   size was worked out with. */
+.hands-note > * {
+  grid-area: 1 / 1;
+}
+
+/* The line is set like the hint, so it never needs more lines than it. */
+.hands-status {
+  color: var(--label);
+  font: 600 var(--step--1) / 1.4 var(--font);
+}
+
 .hands[data-dead] .hint {
-  display: none;
+  visibility: hidden;
 }
 
 .hands[data-dead] #hand-plug {
@@ -367,12 +397,10 @@ body[data-adopted="0"] .bezel {
   display: none;
 }
 
-.hands .hint {
-  margin: 0.625rem 0.25rem 0.25rem;
-}
-
-/* The keys are for a keyboard: said only where a mouse suggests one. */
-@media not ((any-hover: hover) and (any-pointer: fine)) {
+/* The keys are for a keyboard: said only where a mouse suggests one.
+   Written as a negated query of level 3, which a browser at the build's
+   floor (astro.config.mjs) reads; it means the same as not (a and b). */
+@media not all and (any-hover: hover) and (any-pointer: fine) {
   .keys-hint {
     display: none;
   }

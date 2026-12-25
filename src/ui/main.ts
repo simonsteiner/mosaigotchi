@@ -17,8 +17,6 @@ const bezel = byId("bezel", HTMLElement);
 const screen = byId("screen", HTMLElement);
 const port = byId("port", HTMLButtonElement);
 const live = byId("caption-live", HTMLElement);
-/** What the hands strip says about a dead screen; hands.ts shows it. */
-const deadLine = byId("hands-status", HTMLElement).textContent.trim();
 const side = byId("side", HTMLElement);
 const toggle = byId("lab-toggle", HTMLButtonElement);
 const header = byId("top", HTMLElement);
@@ -116,6 +114,7 @@ measureSticky();
 // ---- The device follows the snapshot ----
 
 port.addEventListener("click", () => {
+  if (port.getAttribute("aria-disabled") === "true") return;
   sim.setPlugged(!simStore.getSnapshot().plugged);
 });
 
@@ -129,18 +128,18 @@ function show(s: SimSnapshot): void {
   bezel.dataset.flip = s.flip ? "1" : "0";
   bezel.dataset.plugged = s.plugged ? "1" : "0";
   bezel.dataset.led = led(s);
-  // CSS shows the screen as pressable only while a tap would be taken.
+  // CSS shows the screen as pressable only while a tap or a rub would be
+  // taken.
   bezel.dataset.accepts = s.accepts;
+  // A dead screen says nothing: the cable under the port stands out.
+  bezel.toggleAttribute("data-dead", s.state === PetState.Dead);
   // No cable lies ready before somebody lives here.
-  port.disabled = !s.adopted;
+  port.setAttribute("aria-disabled", String(!s.adopted));
   port.setAttribute(
     "aria-label",
     s.plugged ? "Unplug the USB-C cable" : "Plug in the USB-C cable",
   );
-  // A dead screen has no caption: a screen reader hears what wakes it,
-  // through the region that is already there and spoke the last caption.
-  const spoken = s.state === PetState.Dead ? deadLine : s.caption;
-  if (live.textContent !== spoken) live.textContent = spoken;
+  if (live.textContent !== s.caption) live.textContent = s.caption;
 }
 
 simStore.subscribe(show);

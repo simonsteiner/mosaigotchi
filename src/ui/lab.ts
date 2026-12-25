@@ -112,11 +112,17 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
     sim.setVoice(voice.value as VoiceMode);
   });
 
+  // Both sensor buttons rest while the browser asks and once the sensor
+  // is on, with aria-disabled: the focus stays on the button meanwhile.
+  const resting = (b: HTMLButtonElement): boolean =>
+    b.getAttribute("aria-disabled") === "true";
+
   mic.addEventListener("click", async () => {
-    mic.disabled = true;
+    if (resting(mic)) return;
+    mic.setAttribute("aria-disabled", "true");
     mic.textContent = "Asking for the microphone…";
     const ok = await hal.enableMic();
-    mic.disabled = ok;
+    mic.setAttribute("aria-disabled", String(ok));
     mic.textContent = ok ? "Microphone is on" : "Use the microphone";
     micStatus.textContent = ok
       ? "Blow at the device: past the mark, the soup cools."
@@ -124,9 +130,10 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
   });
 
   motion.addEventListener("click", async () => {
-    motion.disabled = true;
+    if (resting(motion)) return;
+    motion.setAttribute("aria-disabled", "true");
     const ok = await hal.enableMotion();
-    motion.disabled = ok;
+    motion.setAttribute("aria-disabled", String(ok));
     motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
     motionStatus.textContent = ok
       ? "Shake the phone and the pet feels it."
