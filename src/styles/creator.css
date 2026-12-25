@@ -122,16 +122,47 @@
   color: var(--paper);
 }
 
-.pick-note {
+.pick-note,
+.fold-note {
   margin-left: 0.375rem;
   color: var(--paper-faint);
 }
 
-/* A colour that shows nowhere on this look steps back, but still works:
-   the hat colour can be picked before the hat. Text controls keep their
-   contrast; the note beside the label says it for them. */
-.pick[data-idle] .chips {
+/* How many of a fold's fields show nowhere on this look, said on the
+   closed fold already. */
+.fold-note {
+  font: 400 var(--step--1) / 1.2 var(--font);
+}
+
+/* An option that changes nothing on this look steps back, but still
+   works: the hat colour can be picked before the hat. ui/lookForm.ts
+   marks each such option, and the field when all of its options are. A
+   colour dims; a text control keeps its contrast and swaps its fill for
+   a dashed edge, and the note beside the label says it in words. */
+.chip[data-idle] {
   opacity: 0.55;
+}
+
+.pill[data-idle] input:not(:checked) + span {
+  background: none;
+  box-shadow: none;
+  color: var(--paper-dim);
+}
+
+/* The dashed edge is an outline, and so is the focus ring: the ring wins. */
+.pill[data-idle] input:not(:checked, :focus-visible) + span {
+  outline: 1px dashed var(--control-line);
+  outline-offset: -1px;
+}
+
+/* It still works, so it still answers the pointer. */
+.pill[data-idle]:hover input:not(:checked) + span {
+  background: var(--mat);
+}
+
+.pick[data-idle] select {
+  border-style: dashed;
+  color: var(--paper-dim);
 }
 
 /* A row of colours breaks into even lines (twelve as six and six, seven

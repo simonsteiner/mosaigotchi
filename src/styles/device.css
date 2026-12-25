@@ -23,8 +23,9 @@ body[data-adopted="0"] .device-slot {
   width: min(35rem, 100%, max(17rem, (100dvh - var(--chrome-h)) / 1.05));
 }
 
-/* Stacked over a panel, the device shares the window with it: compact,
-   and a little smaller yet under the lab, whose header stays with it. */
+/* Stacked over a panel and sticking to the top (bench.css says when), the
+   device shares the window with it: compact, and a little smaller yet
+   under the lab, whose header stays with it. */
 @media (max-width: 56.24rem) and (min-height: 30rem) {
   body:is([data-adopted="0"], [data-creator="1"]) .device-slot {
     width: min(35rem, 100%, max(11rem, 38dvh));
@@ -43,6 +44,12 @@ body[data-adopted="0"] .device-slot {
 
     .bezel[data-flip="1"] {
       translate: none;
+    }
+
+    /* The port hangs no further down than the mat goes under the device
+       here, or it would take taps meant for the panel below. */
+    .port {
+      --hang: min(2.75rem - var(--reach), 5cqw + 0.75rem);
     }
 
     .cable {
@@ -134,6 +141,13 @@ body[data-adopted="0"] .bezel {
   scroll-margin-top: 5rem;
 }
 
+/* A hand only where a tap or a rub is taken (ui/main.ts writes what the
+   pet takes right now): not on the adoption screen, a dead screen or a
+   scene that plays to its end. */
+.bezel:not([data-accepts~="tap"], [data-accepts~="rub"]) .screen {
+  cursor: default;
+}
+
 .screen:focus-visible {
   outline-offset: 0.9cqw;
 }
@@ -188,15 +202,20 @@ body[data-adopted="0"] .bezel {
   box-shadow: 0 0 1.8cqw #3ddc84;
 }
 
-/* The hit area is a thumb wide and hangs below the edge, so it never eats
-   taps meant for the bottom rows of the screen. */
+/* The hit area is a thumb wide and tall, and hangs below the edge: it
+   reaches no further up than the bezel is thick (7.14cqw), on the
+   smallest device too, so it never eats taps meant for the bottom rows of
+   the screen. */
 .port {
+  /* How far it reaches up over the bezel, and how far it hangs below. */
+  --reach: min(1.25rem, 6.5cqw);
+  --hang: calc(2.75rem - var(--reach));
   position: absolute;
   left: 50%;
-  bottom: -1.5rem;
+  bottom: calc(-1 * var(--hang));
   translate: -50% 0;
   width: max(4.5rem, 22cqw);
-  height: 2.75rem;
+  height: calc(var(--hang) + var(--reach));
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
@@ -207,7 +226,7 @@ body[data-adopted="0"] .bezel {
 .port-slot {
   position: absolute;
   left: 50%;
-  bottom: calc(1.5rem + 0.9cqw);
+  bottom: calc(var(--hang) + 0.9cqw);
   translate: -50% 0;
   width: 15cqw;
   height: 1.5cqw;
@@ -217,12 +236,33 @@ body[data-adopted="0"] .bezel {
   transition: box-shadow 150ms ease-out;
 }
 
-.port:disabled {
+.port[aria-disabled="true"] {
   cursor: default;
 }
 
-.port:enabled:hover .port-slot {
+/* Nobody home: the port rests like any control, without its fill. */
+.port[aria-disabled="true"] .port-slot {
+  background: none;
+}
+
+.port:not([aria-disabled="true"]):hover .port-slot {
   box-shadow: 0 0 0 0.3cqw var(--paper-faint);
+}
+
+/* A dead screen says nothing, and the line that does is in the hands
+   strip, which a low window has below its edge: what wakes the device
+   stands out on the device itself, the port and the cable under it.
+   The selector outranks the hover above, which would dim it. */
+.bezel[data-dead] .port .port-slot {
+  box-shadow:
+    0 0 0 0.4cqw var(--label),
+    0 0 2.4cqw 0.4cqw var(--label);
+}
+
+.bezel[data-dead] .cable-body {
+  box-shadow:
+    inset 0 0 0 0.8cqw var(--label),
+    inset 0 -0.6cqw 0 #cfdaec;
 }
 
 .cable {
@@ -281,9 +321,12 @@ body[data-adopted="0"] .bezel {
   position: relative;
   width: min(35rem, 100%);
   padding: 0.5rem;
+  /* The grid asks how wide the strip is, not the window: beside a panel
+     the strip is as narrow as the device's column. */
+  container-type: inline-size;
 }
 
-/* Eight hands: one row, or two rows of four on a phone. */
+/* Eight hands: one row, or two rows of four in a narrow strip. */
 .hands-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -315,23 +358,55 @@ body[data-adopted="0"] .bezel {
   color: var(--ink);
 }
 
+/* Held while it rests, a hand does not light up: the pet takes nothing. */
+.hand.hold[aria-disabled="true"][aria-pressed="true"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--control-line);
+  color: var(--paper-faint);
+}
+
+/* Under the hands: the hint, or on a dead screen the line that says what
+   wakes it. Both stand in one cell and the hint keeps its box while the
+   line shows, so the strip keeps the height the device's size was worked
+   out with. */
+.hands-note {
+  display: grid;
+  margin: 0.625rem 0.25rem 0.25rem;
+}
+
+.hands-note > * {
+  grid-area: 1 / 1;
+}
+
+/* The line is set like the hint, so it never needs more lines than it. */
+.hands-status {
+  color: var(--label);
+  font: 600 var(--step--1) / 1.4 var(--font);
+}
+
+.hands[data-dead] .hint {
+  visibility: hidden;
+}
+
+.hands[data-dead] #hand-plug {
+  box-shadow: inset 0 0 0 2px var(--label);
+}
+
 #hand-sound[aria-pressed="true"] .sound-off,
 #hand-sound[aria-pressed="false"] .sound-on {
   display: none;
 }
 
-.hands .hint {
-  margin: 0.625rem 0.25rem 0.25rem;
-}
-
-/* The keys are for a keyboard: said only where a mouse suggests one. */
-@media not ((any-hover: hover) and (any-pointer: fine)) {
+/* The keys are for a keyboard: said only where a mouse suggests one.
+   Written as a negated query of level 3, which a browser at the build's
+   floor (astro.config.mjs) reads; it means the same as not (a and b). */
+@media not all and (any-hover: hover) and (any-pointer: fine) {
   .keys-hint {
     display: none;
   }
 }
 
-@media (max-width: 30rem) {
+@container (max-width: 28rem) {
   .hands-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

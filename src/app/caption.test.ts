@@ -15,7 +15,7 @@ import {
   type PetModel,
   type PetStateId,
 } from "../engine/types.ts";
-import { captionOf } from "./caption.ts";
+import { DEAD_LINE, captionOf } from "./caption.ts";
 
 const STILL = { mic: 0, shaking: false, timeScale: 1 };
 
@@ -39,6 +39,17 @@ test("a caption and its sub are read as two sentences", () => {
   assert.equal(captionOf(m), "PIP MADE SOUP. IT IS LAVA");
   m.stage.sub = "";
   assert.equal(captionOf(m), "PIP MADE SOUP");
+});
+
+test("a dead screen is read as what wakes it, not as its last caption", () => {
+  const m = petIn(PetState.Idle);
+  m.plugged = false;
+  m.battery = 0;
+  m.stage.caption = "PIP MADE SOUP";
+  step(m, TICK_MS, [], STILL, []);
+  assert.equal(m.state, PetState.Dead);
+  assert.equal(captionOf(m), DEAD_LINE);
+  assert.match(DEAD_LINE, /cable/);
 });
 
 test("a card is read in place of the caption, both its lines", () => {

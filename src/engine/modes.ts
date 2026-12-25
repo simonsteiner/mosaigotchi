@@ -59,11 +59,14 @@ export function onInput(
     return;
   }
   switch (m.state) {
+    // Begging for the cable (BATTERY_LOW), the pet is still awake: it
+    // takes what the idle pet takes, and begs again once that is over.
     case S.Idle:
+    case S.BatteryLow:
     case S.Boop:
     case S.PatEnd:
       if (ev.type === "rub") enter(m, S.Pat, out);
-      else if (m.state !== S.Idle) break;
+      else if (m.state === S.Boop || m.state === S.PatEnd) break;
       else if (ev.type === "tap") enter(m, S.Boop, out);
       else if (ev.type === "swipe") {
         out.push({ kind: "sfx", id: "select" });

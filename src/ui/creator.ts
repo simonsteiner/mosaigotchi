@@ -8,7 +8,7 @@ import { lookKey } from "../app/lookTrial.ts";
 import { EXAMPLES, NAME_MAX, randomLook, type Look } from "../engine/looks.ts";
 import { PetState } from "../engine/types.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import {
   readLook,
   showIdle,
@@ -119,8 +119,9 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
       else if (borrowed || name.value === "") name.value = pick(NAMES) ?? "";
     }
     showValues(form, look);
-    // Which fields make no difference takes a few dozen drawings: after
-    // the frame, and once for a burst of changes.
+    // Which options make no difference takes a drawing for every option
+    // of every field, about a hundred: after the frame, and once for a
+    // burst of changes.
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => showIdle(form, look), 60);
   }
@@ -212,6 +213,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
   }
 
   change.addEventListener("click", () => {
+    if (resting(change)) return;
     editing = true;
     document.body.dataset.creator = "1";
     setCopy();
@@ -281,11 +283,18 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
       sync();
     }
     before = s.state;
-    // Nobody home, nobody to restyle: not from the lab, and not any more
-    // when the pet walks out while it is trying things on.
-    const nobody = !s.adopted || s.state === PetState.Gone;
-    if (nobody) close(false);
-    change.disabled = nobody;
+    // Nobody to restyle: with nobody home, when the pet walks out while
+    // it is trying things on, and on a dead screen, which shows no pet.
+    // The same answer the lab's scenes get, so the two never disagree.
+    const nobody = s.sceneBlock !== "";
+    if (nobody && editing) {
+      // The form leaves the page under the keyboard: the focus goes to
+      // the button that opened it, which rests but stays.
+      const inside = form.contains(document.activeElement);
+      close(false);
+      if (inside) change.focus();
+    }
+    rest(change, nobody);
     // The look on the device changed without the controls (STYLE in its
     // own menu): the controls follow, so both always show the same try.
     if (editing && s.look !== lookKey(readLook(form))) {

@@ -13,10 +13,14 @@ export const DECAY_PER_S = { fullness: 0.16, affection: 0.11, ego: 0.085 };
 /** Stats of a freshly adopted pet. */
 export const START_STATS = { fullness: 70, affection: 60, ego: 50 };
 
+/** What a device fresh out of the box holds, in percent. */
+export const START_BATTERY = 80;
 /** Percent per second: about 50 minutes on battery, 3 to recharge. */
 export const BATTERY_DRAIN_PER_S = 0.033;
 export const BATTERY_CHARGE_PER_S = 0.55;
 export const BATTERY_LOW = 20;
+/** How long the pet is idle on a low battery before it begs (again). */
+export const BATTERY_NAG_PAUSE_MS = 3000;
 
 /** The first gag comes after MIN ms of idling, plus up to SPREAD more. */
 export const GAG_MIN_MS = 9000;

@@ -47,6 +47,10 @@
      bench's own padding and the credit. Whatever must fit the window
      beside them (the device, the side panel) takes it off 100dvh. */
   --chrome-h: 8.5rem;
+  /* What it has above the bench alone: the header, the bench's top
+     padding and a margin. For a window so low that the credit is under
+     its edge anyway. A new line in the header changes both numbers. */
+  --top-h: 5rem;
 }
 
 /* Narrower than this the credit's two lines no longer share a row. */
@@ -209,9 +213,19 @@ textarea {
   translate: 0 1px;
 }
 
-.btn:disabled,
-.hand:disabled {
-  opacity: 0.55;
+/* Resting for now (aria-disabled): a control that would do nothing this
+   moment stays in the tab order and keeps the focus, so nothing jumps
+   while a scene comes and goes. It gives up its fill and its label
+   steps back, but its edge stays: a control the keyboard still lands on
+   keeps the 3:1 an edge has against the panel. */
+.btn[aria-disabled="true"],
+.hand[aria-disabled="true"],
+.btn[aria-disabled="true"]:hover,
+.hand[aria-disabled="true"]:hover,
+.btn[aria-disabled="true"]:active,
+.hand[aria-disabled="true"]:active {
+  background: none;
+  color: var(--paper-faint);
   cursor: not-allowed;
   translate: none;
 }

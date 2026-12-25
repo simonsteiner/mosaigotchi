@@ -94,7 +94,10 @@ const folds = foldsOf(LOOK_FIELDS);
 
     {folds.map((fold) => (
       <details class="fold">
-        <summary>{fold.label}</summary>
+        <summary>
+          {fold.label}
+          <span class="fold-note" hidden />
+        </summary>
         <div class="fold-body">
           {fold.fields.map((field) => {
             const name = controlName(field.key);

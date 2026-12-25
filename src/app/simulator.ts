@@ -3,6 +3,7 @@
 // a snapshot for the page. It also holds the lab's override actions, since
 // it is the one owner of the model.
 
+import { acceptsOf } from "../engine/accepts.ts";
 import { createView, render } from "../engine/draw/scene.ts";
 import { createFb } from "../engine/fb.ts";
 import { clamp, createModel } from "../engine/model.ts";
@@ -21,10 +22,10 @@ import {
 import type { VoiceMode, WebHal } from "../hal/types.ts";
 import { simStore, type TimeScale } from "../store/simStore.ts";
 import { captionOf } from "./caption.ts";
+import { acceptsKey, canTrigger, sceneBlock } from "./controls.ts";
 import {
   createTrial,
   dropLook,
-  isHome,
   keepLook,
   lookKey,
   toSave,
@@ -47,6 +48,8 @@ function seedNow(): number {
 
 export function createSimulator(hal: WebHal) {
   let m: PetModel = restore(hal.load(), Date.now(), seedNow());
+  // A press of Shake or Blow counts from where the pet takes it.
+  hal.askTakes(() => acceptsOf(m));
   const fb = createFb();
   const view = createView();
   const effects: Effect[] = [];
@@ -88,6 +91,8 @@ export function createSimulator(hal: WebHal) {
       flip: m.flip,
       look: lookKey(m.look),
       caption: captionOf(m),
+      accepts: acceptsKey(m),
+      sceneBlock: sceneBlock(m),
     });
   }
 
@@ -117,8 +122,10 @@ export function createSimulator(hal: WebHal) {
     sincePublish += TICK_MS;
     if (sinceSave >= SAVE_EVERY_MS) save();
     // A new scene shows on the page at once: the creator's preview and the
-    // spoken caption do not wait for the next snapshot.
-    const moved = m.state !== simStore.getSnapshot().state;
+    // spoken caption do not wait for the next snapshot. So does a change
+    // in what the pet takes inside a scene (a full plate while feeding).
+    const snap = simStore.getSnapshot();
+    const moved = m.state !== snap.state || acceptsKey(m) !== snap.accepts;
     if (moved || sincePublish >= PUBLISH_EVERY_MS) publish();
   }
 
@@ -154,10 +161,9 @@ export function createSimulator(hal: WebHal) {
   raf = requestAnimationFrame(frame);
 
   return {
-    /** Starts a scene from the lab. Only BOOT works with nobody home. */
+    /** Starts a scene from the lab, when controls.ts says it can run. */
     trigger(state: PetStateId): void {
-      if (state === PetState.Adopt) return;
-      if (state !== PetState.Boot && !isHome(m)) return;
+      if (!canTrigger(m, state)) return;
       hal.stopSound();
       if (state === PetState.Boot) m.awayMs = 0;
       if (state === PetState.BatteryLow) {
@@ -211,11 +217,12 @@ export function createSimulator(hal: WebHal) {
     },
     /**
      * Puts another look on the pet that lives here, for as long as the
-     * creator is open: its needs and its scene go on untouched. Nothing is
-     * saved until keepLook().
+     * creator is open: its needs and its scene go on untouched, except
+     * that the device's menu closes (lookTrial.ts). The look is not saved
+     * until keepLook().
      */
     tryLook(look: Look): void {
-      if (tryLook(m, trial, look)) publish();
+      act((out) => tryLook(m, trial, look, out));
     },
     /**
      * Makes the look on the device the pet's own. An empty name keeps the

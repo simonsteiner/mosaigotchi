@@ -2,6 +2,7 @@
 // every readout follows the store. A slider follows the pet too, except
 // while a pointer holds it, so decay never pulls it out from under a thumb.
 
+import { sceneRuns, type SceneBlock } from "../app/controls.ts";
 import type { Simulator } from "../app/simulator.ts";
 import type { PetStateId, StatKey } from "../engine/types.ts";
 import { buildSpritesHeader } from "../hal/cExporter.ts";
@@ -11,7 +12,7 @@ import {
   type SimSnapshot,
   type TimeScale,
 } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import { takesStatus } from "./takes.ts";
 
 const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
@@ -40,14 +41,33 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function initScenes(sim: Simulator): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "button[data-scene]",
-  )) {
+/** Why the scene buttons rest, as the fold says it. */
+const SCENE_NOTES: Record<SceneBlock, string> = {
+  "": "",
+  nobody: "Nobody lives here: only Boot runs until a pet moves in.",
+  power: "The battery is empty: plug in the cable or raise the battery first.",
+};
+
+function initScenes(sim: Simulator): (s: SimSnapshot) => void {
+  const note = byId("scene-note", HTMLElement);
+  const buttons = [
+    ...document.querySelectorAll<HTMLButtonElement>("button[data-scene]"),
+  ];
+  for (const button of buttons) {
     button.addEventListener("click", () => {
       sim.trigger(button.dataset.scene as PetStateId);
     });
   }
+  // A scene that cannot run rests, and the note says what it waits for.
+  return (s) => {
+    for (const button of buttons) {
+      const runs = sceneRuns(s.sceneBlock, button.dataset.scene as PetStateId);
+      rest(button, !runs);
+    }
+    note.hidden = s.sceneBlock === "";
+    const text = SCENE_NOTES[s.sceneBlock];
+    if (note.textContent !== text) note.textContent = text;
+  };
 }
 
 function initNeeds(sim: Simulator): (s: SimSnapshot) => void {
@@ -92,11 +112,14 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
     sim.setVoice(voice.value as VoiceMode);
   });
 
+  // Both sensor buttons rest while the browser asks and once the sensor
+  // is on: the focus stays on the button meanwhile.
   mic.addEventListener("click", async () => {
-    mic.disabled = true;
+    if (resting(mic)) return;
+    rest(mic, true);
     mic.textContent = "Asking for the microphone…";
     const ok = await hal.enableMic();
-    mic.disabled = ok;
+    rest(mic, ok);
     mic.textContent = ok ? "Microphone is on" : "Use the microphone";
     micStatus.textContent = ok
       ? "Blow at the device: past the mark, the soup cools."
@@ -104,9 +127,10 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
   });
 
   motion.addEventListener("click", async () => {
-    motion.disabled = true;
+    if (resting(motion)) return;
+    rest(motion, true);
     const ok = await hal.enableMotion();
-    motion.disabled = ok;
+    rest(motion, ok);
     motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
     motionStatus.textContent = ok
       ? "Shake the phone and the pet feels it."
@@ -204,7 +228,7 @@ export function initLab(
   const showHardware = initHardware(sim, hal);
   const showTime = initTime(sim);
   const clearTakes = initTakes(sim);
-  initScenes(sim);
+  const showScenes = initScenes(sim);
   initFirmware(sim, () => {
     clearTakes();
     // The next owner finds the lab as a first launch has it.
@@ -216,6 +240,7 @@ export function initLab(
     stateId.textContent = s.state;
     petId.textContent = s.name;
     showNeeds(s);
+    showScenes(s);
     showHardware(s);
     showTime(s);
   }

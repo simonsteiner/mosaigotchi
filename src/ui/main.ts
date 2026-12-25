@@ -5,10 +5,11 @@
 // (set here), data-lab (set here) and data-creator (set by creator.ts).
 
 import { createSimulator } from "../app/simulator.ts";
+import { PetState } from "../engine/types.ts";
 import { createWebHal } from "../hal/webHal.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
 import { initCreator } from "./creator.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import { initHands } from "./hands.ts";
 import { initLab } from "./lab.ts";
 
@@ -21,7 +22,6 @@ const toggle = byId("lab-toggle", HTMLButtonElement);
 const header = byId("top", HTMLElement);
 const stage = byId("stage", HTMLElement);
 const slot = byId("device-slot", HTMLElement);
-const stacked = window.matchMedia("(max-width: 56.24rem)");
 
 const hal = createWebHal({
   screen,
@@ -98,9 +98,11 @@ new MutationObserver(() => {
   if (now === shown) return;
   shown = now;
   // Another panel starts at its top, wherever the last one was left: the
-  // side column where it scrolls on its own, the page where it is stacked.
+  // side column where it scrolls on its own, and the page, which scrolls
+  // when it is stacked and in any window too low for the device, so the
+  // device is back in view for what the panel changes on it.
   side.scrollTop = 0;
-  if (stacked.matches) window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }).observe(document.body, {
   attributes: true,
   attributeFilter: ["data-adopted", "data-creator", "data-lab"],
@@ -112,6 +114,7 @@ measureSticky();
 // ---- The device follows the snapshot ----
 
 port.addEventListener("click", () => {
+  if (resting(port)) return;
   sim.setPlugged(!simStore.getSnapshot().plugged);
 });
 
@@ -125,8 +128,13 @@ function show(s: SimSnapshot): void {
   bezel.dataset.flip = s.flip ? "1" : "0";
   bezel.dataset.plugged = s.plugged ? "1" : "0";
   bezel.dataset.led = led(s);
+  // CSS shows the screen as pressable only while a tap or a rub would be
+  // taken.
+  bezel.dataset.accepts = s.accepts;
+  // A dead screen says nothing: the cable under the port stands out.
+  bezel.toggleAttribute("data-dead", s.state === PetState.Dead);
   // No cable lies ready before somebody lives here.
-  port.disabled = !s.adopted;
+  rest(port, !s.adopted);
   port.setAttribute(
     "aria-label",
     s.plugged ? "Unplug the USB-C cable" : "Plug in the USB-C cable",

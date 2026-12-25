@@ -5,7 +5,13 @@
 // model, so the rule is tested without a page.
 
 import { LOOK_FIELDS, cleanLook, cleanName } from "../engine/looks.ts";
-import { PetState, type Look, type PetModel } from "../engine/types.ts";
+import { enter } from "../engine/petFsm.ts";
+import {
+  PetState,
+  type Effect,
+  type Look,
+  type PetModel,
+} from "../engine/types.ts";
 
 /** The pet's real look while another is tried on; null when none is. */
 export interface LookTrial {
@@ -28,13 +34,23 @@ export function isHome(m: PetModel): boolean {
 
 /**
  * Puts `look` on the pet for as long as the try lasts: its needs and its
- * scene go on untouched. False, and nothing changed, with nobody home or a
- * look the engine does not know.
+ * scene go on untouched. One exception: the device's own menu, which
+ * would wait there for seconds with no pet to be seen, closes when the
+ * try starts and whenever a try changes the look. STYLE in that menu
+ * stays the owner's to use: picking it is no try. False, and nothing
+ * changed, with nobody home or a look the engine does not know.
  */
-export function tryLook(m: PetModel, trial: LookTrial, look: Look): boolean {
+export function tryLook(
+  m: PetModel,
+  trial: LookTrial,
+  look: Look,
+  out: Effect[],
+): boolean {
   if (!isHome(m)) return false;
   const clean = cleanLook(look);
   if (!clean) return false;
+  const shows = !trial.kept || lookKey(clean) !== lookKey(m.look);
+  if (shows && m.state === PetState.Menu) enter(m, PetState.Idle, out);
   trial.kept ??= m.look;
   m.look = clean;
   return true;

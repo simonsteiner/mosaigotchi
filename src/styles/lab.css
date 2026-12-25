@@ -125,6 +125,13 @@ select {
   letter-spacing: 0.06em;
 }
 
+/* The note on why the scenes rest. Its region is always there, so a
+   screen reader hears the note arrive. Empty, it steps out of the fold's
+   grid, where it would hold a row and that row's gap. */
+.scene-status:has([hidden]) {
+  position: absolute;
+}
+
 .scenes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
