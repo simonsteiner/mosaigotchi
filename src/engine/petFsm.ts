@@ -174,6 +174,10 @@ export function adopt(
   m.look = drawable(look);
   m.stats = { ...T.START_STATS };
   m.left = false;
+  // The adoption screen has raised the battery already; a pet that moves
+  // in before it is up (the creator shows during the boot card) has not
+  // been through it.
+  m.battery = Math.max(m.battery, T.START_BATTERY);
   enter(m, S.Hello, out);
   out.push({ kind: "save" });
   return true;
@@ -227,9 +231,11 @@ function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
   setCaption(m, moodLine(m));
   // It begs once it has been idle for a moment: a pet that was just
   // patted or fed on a low battery does not sound the alarm at every touch.
-  const low = m.battery < T.BATTERY_LOW && !m.plugged;
-  if (low && m.stateMs >= T.BATTERY_NAG_PAUSE_MS) {
-    enter(m, S.BatteryLow, out);
+  // No gag starts on a low battery. Its clock runs in scaled time, so at
+  // the lab's faster speeds one would always be due before the pause,
+  // which is real time, and the pet would never beg at all.
+  if (m.battery < T.BATTERY_LOW && !m.plugged) {
+    if (m.stateMs >= T.BATTERY_NAG_PAUSE_MS) enter(m, S.BatteryLow, out);
     return;
   }
   m.idleMs += scaledMs;

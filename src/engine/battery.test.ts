@@ -68,6 +68,24 @@ test("a save with nobody home and a flat battery boots to a charged device", () 
   assert.notEqual(stateOf(m), S.BatteryLow);
 });
 
+test("a pet that moves in while the boot card is still up gets a charge too", () => {
+  // The creator is on the page from the first frame: Move in can come
+  // before the adoption screen, which is where the battery is raised.
+  for (const battery of [0, 8]) {
+    const old = createModel(1);
+    old.battery = battery;
+    const m = restore(serialize(old, 0), 1000, 2);
+    run(m, SCRIPTS[S.Boot].ms / 2);
+    assert.equal(stateOf(m), S.Boot);
+
+    assert.equal(adopt(m, "MIRA", LOOK, []), true);
+    assert.ok(m.battery >= T.START_BATTERY, `from ${battery}`);
+    run(m, 20000);
+    assert.notEqual(stateOf(m), S.Dead);
+    assert.notEqual(stateOf(m), S.BatteryLow);
+  }
+});
+
 test("the next pet does not move in on what the last one left of the battery", () => {
   const m = pet(3);
   enter(m, S.Gone, []);
@@ -101,6 +119,22 @@ function begging(): PetModel {
 
 const alarms = (out: Effect[]): number =>
   out.filter((e) => e.kind === "sfx" && e.id === "alarm").length;
+
+test("it begs at every speed of the lab's clock, and no gag gets in first", () => {
+  for (const timeScale of [1, 10, 60]) {
+    const m = pet(19);
+    // The gag clock runs in scaled time: at 10x and 60x a gag is due
+    // well before the pause, which is real time, is over.
+    enter(m, S.Idle, []);
+    const env = { mic: 0, shaking: false, timeScale };
+    const seen = new Set<PetStateId>();
+    for (let t = 0; t < T.BATTERY_NAG_PAUSE_MS + 500; t += T.TICK_MS) {
+      step(m, T.TICK_MS, [], env, []);
+      seen.add(m.state);
+    }
+    assert.deepEqual([...seen], [S.Idle, S.BatteryLow], `at ${timeScale}x`);
+  }
+});
 
 test("a dead device wakes as soon as its battery holds a charge", () => {
   const m = pet(0);
