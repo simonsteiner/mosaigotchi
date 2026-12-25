@@ -5,6 +5,13 @@
 import type { Effect, HardwareInputEvent } from "../engine/types.ts";
 import { createAudio } from "./audio.ts";
 import { createDisplay, snapDevice } from "./display.ts";
+import {
+  BLOW_PRESS_MS,
+  SHAKE_PRESS_MS,
+  createLatch,
+  createPatHold,
+  typesText,
+} from "./holds.ts";
 import { createMic } from "./mic.ts";
 import { createMotion } from "./motion.ts";
 import { PAT_AT, RUB_EVERY_MS, createPointer } from "./pointer.ts";
@@ -27,16 +34,6 @@ export interface WebHalElements {
   slot: HTMLElement;
 }
 
-function typing(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
 export function createWebHal(els: WebHalElements): WebHal {
   const audio = createAudio();
   const voice = createVoice(audio);
@@ -46,39 +43,37 @@ export function createWebHal(els: WebHalElements): WebHal {
   const stopSnap = snapDevice(els.slot, els.device);
   const display = createDisplay(els.canvas, els.glow);
   let queue: HardwareInputEvent[] = [];
-  let shakeHeld = false;
-  let blowHeld = false;
-  let patHeld = false;
-  let lastPat = -RUB_EVERY_MS;
+  const shake = createLatch(SHAKE_PRESS_MS);
+  const blow = createLatch(BLOW_PRESS_MS);
+  const pat = createPatHold(RUB_EVERY_MS);
   let buzzTimer: ReturnType<typeof setTimeout> | undefined;
 
   const stopPointer = createPointer(els.screen, (ev) => queue.push(ev));
 
+  function hold(key: string, on: boolean): void {
+    if (key === "s") shake.set(on, performance.now());
+    else if (key === "b") blow.set(on, performance.now());
+    else if (key === "p") pat.set(on);
+  }
+
   // P, S and B stand in for patting the pet, shaking the device and
-  // blowing on it, as long as the owner is not typing a name.
+  // blowing on it, wherever the focus is, as long as the letter is not
+  // being typed into a field.
   function onKey(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-    const down = e.type === "keydown";
-    const key = e.key.toLowerCase();
-    if (key === "s") shakeHeld = down;
-    else if (key === "b") blowHeld = down;
-    else if (key === "p") patHeld = down;
+    // Autofill and extensions send key events that carry no key.
+    const key = (e.key ?? "").toLowerCase();
+    // A key let go is let go, wherever the focus went while it was down.
+    if (e.type === "keyup") return hold(key, false);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLElement && typesText(e.target)) return;
+    hold(key, true);
   }
 
   // A key released while another window has focus never reports its keyup.
   function onBlur(): void {
-    shakeHeld = false;
-    blowHeld = false;
-    patHeld = false;
-  }
-
-  // A held pat is a hand that keeps rubbing: one rub now and one every
-  // RUB_EVERY_MS, as a finger on the screen gives.
-  function pat(): void {
-    const now = performance.now();
-    if (!patHeld || now - lastPat < RUB_EVERY_MS) return;
-    lastPat = now;
-    queue.push({ type: "rub", x: PAT_AT.x, y: PAT_AT.y });
+    shake.drop();
+    blow.drop();
+    pat.drop();
   }
 
   window.addEventListener("keydown", onKey);
@@ -126,15 +121,17 @@ export function createWebHal(els: WebHalElements): WebHal {
 
   return {
     pollInputs() {
-      pat();
+      if (pat.due(performance.now())) {
+        queue.push({ type: "rub", x: PAT_AT.x, y: PAT_AT.y });
+      }
       const events = queue;
       queue = [];
       return events;
     },
     sensors() {
       return {
-        mic: blowHeld ? 1 : mic.level(),
-        shaking: shakeHeld || motion.shaking(),
+        mic: blow.on(performance.now()) ? 1 : mic.level(),
+        shaking: shake.on(performance.now()) || motion.shaking(),
       };
     },
     present: display.present,
@@ -161,13 +158,13 @@ export function createWebHal(els: WebHalElements): WebHal {
       queue.push({ type: "usb", plugged });
     },
     holdShake(on) {
-      shakeHeld = on;
+      shake.set(on, performance.now());
     },
     holdBlow(on) {
-      blowHeld = on;
+      blow.set(on, performance.now());
     },
     holdPat(on) {
-      patHeld = on;
+      pat.set(on);
     },
     enableMic() {
       // The analyser hangs off the audio context, which a tap must start.
