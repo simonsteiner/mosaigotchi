@@ -2,7 +2,7 @@
 
 A clingy pocket partner for the ESP-Mosaico: a virtual pet you name, feed and put up with, drawn on a chunky pixel matrix. This repo is its web simulator and concept prototype.
 
-The device is a small square gadget: a matte black shell, a 480 x 480 AMOLED touch screen, a microphone, a motion sensor, a USB-C port. You name the pet on first launch, pick a look, and it moves in. It gets hungry, wants pats, tells jokes it wrote itself, cooks soup that you have to blow on, and nags you when the battery runs low.
+The device is a small square gadget: a matte black shell, a 480 x 480 AMOLED touch screen, a microphone, a motion sensor, a USB-C port. On first launch you name the pet and build its look in the creator, and it moves in. It gets hungry, wants pats, tells jokes it wrote itself, cooks soup that you have to blow on, and nags you when the battery runs low.
 
 ## Credit
 
@@ -19,7 +19,7 @@ npm test           # the engine tests (node --test)
 npm run typecheck  # astro check
 npm run lint       # oxlint and prettier --check
 npm run build      # the static site, into dist/
-npm run shot       # contact sheets of the scenes, into shots/
+npm run shot       # contact sheets of every scene and the starter pets, into shots/
 ```
 
 ## Play
@@ -27,22 +27,37 @@ npm run shot       # contact sheets of the scenes, into shots/
 | You do | On the page | The pet |
 |---|---|---|
 | Tap the screen | Click, or Enter on the focused screen | Gets booped; in a menu or a choice, picks |
-| Swipe | Drag sideways, or the arrow keys | Opens the menu: feed, joke, soup, visit, space |
-| Rub the top third | Drag back and forth across the top | Gets pats |
+| Swipe | Drag sideways, or the arrow keys | Opens the menu: feed, joke, soup, visit, style, space |
+| Rub its head | Drag back and forth over the head, or stroke it slowly, or hold P, or the Pat button | Gets pats |
 | Shake the device | Hold S, or the Shake button | Tumbles, then sees stars |
 | Blow at the microphone | Hold B, or the Blow button | Cools the soup |
 | Plug in USB-C | The cable under the device | Stops complaining about the battery |
 
-Left alone, the pet starts things on its own. The lab drawer starts any scene on demand, sets the three needs and the battery, speeds time up (1x, 10x, 60x), takes your own inside jokes for the "has a take" gag, switches the real microphone and motion sensor on, and downloads `sprites.h`.
+Left alone, the pet starts things on its own. The lab (the Lab button, or a link ending in `#lab`) starts any scene on demand, sets the three needs and the battery, speeds time up (1x, 10x, 60x), takes your own inside jokes for the "has a take" gag, switches the real microphone and motion sensor on, and downloads `sprites.h`.
+
+## Make your pet
+
+The creator opens on first launch and again from the lab's "Change look". Every change shows on the device at once. (STYLE in the device's own menu is smaller: it puts the pet in the next colour of top.)
+
+- **Ten starter pets** to take as they are or to start from: eight humans, a cat and a plant, between them six skin tones, locs, puffs, braids, a buzz cut, a hijab, a turban, a kippah, a beanie, glasses, a hearing aid, a cochlear implant, a wheelchair, a prosthetic leg and four builds.
+- **Mix your own:** species, six skin tones, 12 hair styles in 12 colours, facial hair, four eye shapes, seven iris colours, skin marks, seven kinds of headwear, glasses, hearing devices, earrings, four builds, seven outfits, three kinds of leg wear, and a wheelchair or a prosthesis. Every part goes with every other, on every species. A field that changes nothing on the look as it stands (a hat colour without a hat) is dimmed.
+- **Shuffle** rolls a random look.
+
+No option is tied to a gender, and no label says who a part is for.
 
 ## How it is built
 
-- `src/engine/` is the pet: a pure state machine, the scripts with every line and its timing, the sprites, two bitmap fonts and a 16 colour palette, drawn into a 48 x 48 framebuffer. No DOM, no clock, no randomness of its own, so each module maps onto a C file for the firmware.
-- `src/hal/` is the hardware layer for the browser: the canvas that shows the framebuffer as lit pixels, touch gestures, the microphone, the motion sensor, sound, speech, vibration, storage, and the exporter that writes the art out as an ESP-IDF ready C header.
-- `src/store/` and `src/app/` run the 24 ticks a second loop and publish a snapshot the page reads, so the page never re-renders per frame.
-- `src/components/` and `src/pages/` are the Astro shell: the device, the adoption form, the lab drawer.
+- `src/engine/` is the pet: a pure state machine, the scripts with every line and its timing, the art, three bitmap fonts and a 32 colour palette, drawn into an 80 x 80 framebuffer. No DOM, no clock, no randomness of its own, so each module maps onto a C file for the firmware.
+  - `parts/` holds the pet's art as ASCII, one character per pixel: heads, hair, headwear, faces, torsos, outfits, limbs, the wheelchair, the cat and the plant. `parts/heads.ts` and `parts/bodies.ts` are the registries that turn a look into a stack of parts; `looks.ts` has the table of fields the creator is generated from, and the starter pets.
+  - `draw/` composes a frame: `pet.ts` stacks a look into one sticker with a soft tinted edge, `closeup.ts` cuts the chest-up bust and the zoomed face, `stage.ts` and `scene.ts` lay out a state, `hud.ts` draws captions, meters and buttons, and `card.ts`, `prop.ts`, `play.ts`, `visit.ts`, `special.ts` and `extras.ts` draw the scenes that need more than a pet and a caption.
+  - `props.ts` and `emotes.ts` are everything that is not the pet; `font.ts` and `fontDisplay.ts` are the fonts.
+- `src/hal/` is the hardware layer for the browser: the canvas that shows the framebuffer as lit pixels (a 5 px dot and a 1 px gap per cell, 480 px in all), touch gestures, the microphone, the motion sensor, sound, speech, vibration, storage, and the exporter that writes the art out as an ESP-IDF ready C header.
+- `src/store/` and `src/app/` run the 24 ticks a second loop and publish a snapshot the page reads, so the page never re-renders per frame. `src/app/` also holds the rule for trying a look on (`lookTrial.ts`), the text a screen reader hears for the screen (`caption.ts`), and the link preview picture, drawn from the engine's own frame when the site is built (`ogImage.ts`, served as `/og.png`).
+- `src/components/`, `src/pages/` and `src/ui/` are the Astro shell and its scripts: the device, the creator, the lab drawer.
 
 The copy lives in `src/engine/dialogue.ts` and `src/engine/gags.ts`. `src/engine/dialogue.test.ts` fails when a line does not fit the screen.
+
+Why the art looks the way it does, which directions were tried, and what is still open: [docs/art-direction.md](docs/art-direction.md). How to add a part, an option or a line: [AGENTS.md](AGENTS.md).
 
 ## Deploy
 

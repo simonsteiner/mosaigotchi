@@ -1,6 +1,6 @@
 # Mosaigotchi
 
-A virtual pet in the "needy pocket partner" genre: a web simulator of a 48 x 48 pixel matrix device (ESP-Mosaico class), built so the pet logic ports to C. A static Astro site on Cloudflare Pages. `README.md` says how to play it and how it is laid out.
+A virtual pet in the "needy pocket partner" genre: a web simulator of a small square pixel device (ESP-Mosaico class, 480 x 480 AMOLED shown as an 80 x 80 grid), built so the pet logic ports to C. A static Astro site on Cloudflare Pages. `README.md` says how to play it and how it is laid out; `docs/art-direction.md` says why the art looks the way it does and what is still open.
 
 ## Commands
 
@@ -15,7 +15,8 @@ node --experimental-strip-types --test src/engine/petFsm.test.ts  # run one test
 npm run lint  # oxlint and prettier --check, as in the pre-commit hook
 npx rumdl check .  # Markdown lint, as CI runs it
 npm run format  # prettier --write
-npm run shot  # contact sheets of the scenes into shots/, to look at the pixel art
+npm run shot  # contact sheets into shots/: sheet-NN.png for every state, cast-NN.png for the starter pets
+npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 ```
 
 ## Conventions
@@ -31,11 +32,42 @@ npm run shot  # contact sheets of the scenes into shots/, to look at the pixel a
 ### Copy and art
 
 - **Every line the pet shows or says is in `dialogue.ts` or `gags.ts`**, as timed beats; pacing numbers are in `tuning.ts`. Scene code never holds a string.
-- **A line has to fit the screen.** What follows `{N}` in a caption fits one line of 12 characters, a sub is at most 12, a choice label at most 5, a word on a big card at most 8. `dialogue.test.ts` checks every script with the longest name; run it after any copy change.
+- **A line has to fit the screen.** `dialogue.test.ts` checks every script with the longest name (8 characters); run it after any copy change. The limits:
+  - Caption: two lines of 12. A caption that opens with `{N}` shows the name as its own bold line, so the rest fits one line of 12.
+  - Sub (the band under the pet): one line of 12. Choice label: 5, under a question of one line. Menu label: 8, in the display font, with an icon of at most 26 x 22.
+  - Big card (`A|B`): `A` goes in the display font when every word has at most 8 characters, on four lines at most, with `B` under it on two lines of 12. A longer word drops the whole card to the caption font, six lines of 12 in all.
+  - Soup lines: one line of 12.
+  - Speech bubble on a visit: words of at most 9, three lines of 9.
+  - Lines a scene adds on its own are constants beside the scripts: `ADOPT_PROMPT` (12) in `dialogue.ts`, `HICCUP_LINE` (4, drawn as a sub) in `gags.ts`.
+- **The caption owns the top of the screen, the sub the bottom.** A caption stands on a band cleared to black (two lines: rows 0 to 16); nothing of the pet and no particle shows in it. The sub stands on its own band of ten rows, which covers the pet's feet while it shows. `standOf` in `draw/stage.ts` places a standing pet from the top of its picture, right under a caption of two lines: up to 63 rows tall it stands whole, a taller one moves down until its shoes leave the screen (ground row 86 at most) and what is still too tall is cut by the band. `caption.test.ts` holds this; `docs/art-direction.md` has what it costs.
 - **A new state needs three things:** its id in `PetState`, its script in `dialogue.ts` or `gags.ts`, and, when it waits for input (`ms: 0`), the rule that leaves it in `modes.ts`. A new gag also gets a weight in `tuning.ts`.
-- **Sprites are ASCII art** in `sprites.ts` (the pet's parts) and `props.ts` (everything else), one character per pixel; the legend is in `sprite.ts`. Rows of one sprite must be equally long.
-- **Only the 16 palette colours.** Text only in characters both fonts have (`font.ts`).
-- **The content stays original.** The genre was inspired by a reel; its character, look, name and jokes are not ours to copy. Write new gags, draw new sprites.
+- **Sprites are ASCII art**, one character per pixel; the legend is in `sprite.ts`. The pet's parts are in `src/engine/parts/`, props in `props.ts`, floating emotes and meter icons in `emotes.ts`. Rows of one sprite must be equally long.
+- **Only the 32 palette colours** (`palette.ts`). A part never names a look's colour: it uses a slot (skin, hair, top, legs, accent, gear), each with three letters for rim light, flat fill and shade band, plus the look's line, blush and iris codes and the Shade code that darkens what is under it.
+- **Text only in characters all three fonts have:** 5 x 7 (captions) and 3 x 5 in `font.ts`, 8 x 12 display in `fontDisplay.ts`. `font.test.ts` fails when one font lacks a glyph.
+- **Lettering is flat:** one colour per word, at most one shade band. No colour gradient inside a word.
+- **The content stays original.** The genre was inspired by a reel; its character, look, name and jokes are not ours to copy. Write new gags, draw new sprites. That rules out rainbow or gradient line art, a spiky-haired line figure, hearts arranged around the pet, and a glowing white outline; `docs/art-direction.md` has the full rule.
+
+### The pet's parts
+
+- **A look is a row of option ids** (`Look` in `types.ts`); `LOOK_FIELDS` in `looks.ts` is the table of every field and its options. The creator form, `cleanLook`, `randomLook` and the save format are all generated from that table.
+- **To add a part** (a hair style, a hat, an outfit): draw it in an ASCII module of `src/engine/parts/` and give it an entry (id and label) in the table of `parts/heads.ts` (head side) or `parts/bodies.ts` (body side). Nothing else: the form shows it, a saved look keeps it. A part's constant name is unique across all modules.
+- **To add an art module:** also list it in `PART_MODULES` in `src/hal/artIndex.ts`. `cExporter.test.ts` fails with the file's name until it is there.
+- **To add a colour option:** add a ramp to `SKIN`, `HAIR_COLORS`, `COLORS` or `IRIS` in `palette.ts`, built from the 32 colours.
+- **To add a whole field:** add it to `Look` in `types.ts`, to `LOOK_FIELDS` through its registry, and to `BASE` in `looks.ts`. A save made before the field existed loads with the default, through `cleanLook`.
+- **Every part combines with every other, on every species and build.** `pet.test.ts` draws random looks in every pose; `bodies.test.ts` draws every body in every pose and frame. A new head part is checked against the hats and the hearing devices by looking at a sheet.
+- **Nothing is gender coded.** No option, label or colour says who a part is for (`looks.test.ts` checks the labels). Starter pets have pet names, and their blurbs are about habits, never about how a group looks.
+- **Lying down is not a drawing of its own.** `compose` in `draw/pet.ts` turns the standing body a quarter and puts the head upright at its shoulders, face to the viewer, on `LIE_FLOOR`, which is clear of the sub band. A wheelchair user stays in the chair.
+- **Derived parts are not drawn twice.** `parts/bodyOps.ts` mirrors, moves, recolours and re-cuts drawn parts when `bodies.ts` loads. `sprites.h` exports only the drawn parts, so the firmware ports those four transforms.
+- **The sticker edge is a pale tint of the look** (`PALE` in `palette.ts`, picked in `paintOf`), never white, and is dropped in the close-up.
+- **Look at what you draw.** ASCII cannot be judged as ASCII: run `npm run shot` and open the PNGs, at sheet size and at device size (480 px a screen). Throwaway render scripts go under `experiments/` (git-ignored).
+
+### The page
+
+- **CSS picks the panel beside the device** from three attributes on `body`: `data-adopted`, `data-lab` and `data-creator` (the list is at the end of `bench.css`). Scripts set the attributes and never an element's `display`. `ui/main.ts` scrolls a newly shown panel to its top.
+- **The device sizes itself and never measures the result back.** `snapDevice` in `hal/display.ts` takes the width CSS wishes for (`.device-slot`) and the bezel's share (`--bezel` in `device.css`) and writes `--device-w`, so a screen pixel is a whole number of device pixels. A second run with nothing changed must write nothing: measuring the screen back off the page made a ResizeObserver loop.
+- **What has to fit the window takes `--chrome-h` off `100dvh`** (`global.css`): the header, the bench's padding and the credit, which is two lines on a narrower page. A new line in the header or the footer changes that number.
+- **Look at a phone layout with touch emulated.** The `(pointer: coarse)` rules (chip and button sizes, the hint without keys) do not apply in a narrow desktop window.
+- **A control's edge has 3:1 against what is around it:** `--control-line` on a panel, `--paper-faint` on the mat.
 
 ### Files and tooling
 
@@ -43,5 +75,6 @@ npm run shot  # contact sheets of the scenes into shots/, to look at the pixel a
 - **No em or en dashes** in any file; the hook blocks them. Use the punctuation the sentence needs.
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
 - **Cloudflare Pages through Wrangler only.** Deploy with `wrangler pages deploy` (CI does it, `npm run deploy` by hand). Never run `wrangler deploy`, and never a `cf` command that sets up, builds or deploys: they turn the project into a Worker.
+- **Two licences.** Code is MIT (`LICENSE`); art, writing and tunes are CC BY-NC-SA 4.0 (`LICENSE-ART.md`), which covers the ASCII art modules, the scripts in `dialogue.ts` and `gags.ts`, and the melodies. The page's footer and the README say the same; change all three together.
 - **Tests sit beside the code** as `*.test.ts` and use `node:test` with `node:assert/strict`. Engine tests step the real state machine at `TICK_MS`; they do not mock it.
 - **A public repo names no private one.** Refer to another project of the owner's as "our reference project".
