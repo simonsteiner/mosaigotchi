@@ -139,6 +139,44 @@ test("letting go of the key does not end what the hand still holds", () => {
   assert.equal(hold.due(RUB_EVERY_MS * 2), false);
 });
 
+test("the key alone holds a stand-in, and ends it", () => {
+  const latch = createLatch(SHAKE_PRESS_MS);
+  latch.down("key", 0, true);
+  assert.equal(latch.on(SHAKE_PRESS_MS * 10), true, "held by the key");
+  latch.up("key");
+  assert.equal(latch.on(SHAKE_PRESS_MS * 10 + 1), false);
+
+  const hold = createPatHold(RUB_EVERY_MS);
+  hold.set("key", true);
+  assert.equal(hold.due(0), true, "one rub at once");
+  assert.equal(hold.due(TICK_MS), false);
+  assert.equal(hold.due(RUB_EVERY_MS), true, "and then at a finger's pace");
+  hold.set("key", false);
+  assert.equal(hold.due(RUB_EVERY_MS * 2), false);
+
+  // A tap of the key that is over before the next frame still pats.
+  hold.set("key", true);
+  hold.set("key", false);
+  assert.equal(hold.due(RUB_EVERY_MS * 2 + 1), true);
+  assert.equal(hold.due(RUB_EVERY_MS * 4), false, "one tap, one rub");
+});
+
+test("letting go of the hand does not end what the key still holds", () => {
+  const latch = createLatch(SHAKE_PRESS_MS);
+  latch.down("key", 0, true);
+  latch.down("hand", 1000, true);
+  latch.up("hand");
+  assert.equal(latch.on(5000), true, "the key is still down");
+
+  const hold = createPatHold(RUB_EVERY_MS);
+  hold.set("key", true);
+  assert.equal(hold.due(0), true);
+  hold.set("hand", true);
+  assert.equal(hold.due(TICK_MS), true, "a hand beside the key pats at once");
+  hold.set("hand", false);
+  assert.equal(hold.due(TICK_MS + RUB_EVERY_MS), true, "the key is still down");
+});
+
 const down = (key: string, more: Partial<KeyPress> = {}): KeyPress => ({
   type: "keydown",
   key,
