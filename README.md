@@ -40,7 +40,7 @@ Left alone, the pet starts things on its own. The lab (the Lab button, or a link
 The creator opens on first launch and again from the lab's "Change look". Every change shows on the device at once. (STYLE in the device's own menu is smaller: it puts the pet in the next colour of top.)
 
 - **Ten starter pets** to take as they are or to start from: eight humans, a cat and a plant, between them six skin tones, locs, puffs, braids, a buzz cut, a hijab, a turban, a kippah, a beanie, glasses, a hearing aid, a cochlear implant, a wheelchair, a prosthetic leg and four builds.
-- **Mix your own:** species, six skin tones, 12 hair styles in 12 colours, facial hair, four eye shapes, seven iris colours, skin marks, seven kinds of headwear, glasses, hearing devices, earrings, four builds, seven outfits, three kinds of leg wear, and a wheelchair or a prosthesis. Every part goes with every other, on every species. A field that changes nothing on the look as it stands (a hat colour without a hat) is dimmed.
+- **Mix your own:** species, six skin tones, 12 hair styles in 12 colours, facial hair, four eye shapes, seven iris colours, skin marks, seven kinds of headwear, glasses, hearing devices, earrings, four builds, seven outfits, three kinds of leg wear, and a wheelchair or a prosthesis. Every part goes with every other, on every species. An option that changes nothing on the look as it stands is marked, and so is a field when none of its options does (a hat colour without a hat): a colour dims, a choice gets a dashed edge, and each closed section says how many of its fields are not seen.
 - **Shuffle** rolls a random look.
 
 No option is tied to a gender, and no label says who a part is for.
