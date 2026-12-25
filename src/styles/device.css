@@ -23,8 +23,9 @@ body[data-adopted="0"] .device-slot {
   width: min(35rem, 100%, max(17rem, (100dvh - var(--chrome-h)) / 1.05));
 }
 
-/* Stacked over a panel, the device shares the window with it: compact,
-   and a little smaller yet under the lab, whose header stays with it. */
+/* Stacked over a panel and sticking to the top (bench.css says when), the
+   device shares the window with it: compact, and a little smaller yet
+   under the lab, whose header stays with it. */
 @media (max-width: 56.24rem) and (min-height: 30rem) {
   body:is([data-adopted="0"], [data-creator="1"]) .device-slot {
     width: min(35rem, 100%, max(11rem, 38dvh));
@@ -299,9 +300,12 @@ body[data-adopted="0"] .bezel {
   position: relative;
   width: min(35rem, 100%);
   padding: 0.5rem;
+  /* The grid asks how wide the strip is, not the window: beside a panel
+     the strip is as narrow as the device's column. */
+  container-type: inline-size;
 }
 
-/* Eight hands: one row, or two rows of four on a phone. */
+/* Eight hands: one row, or two rows of four in a narrow strip. */
 .hands-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -374,7 +378,7 @@ body[data-adopted="0"] .bezel {
   }
 }
 
-@media (max-width: 30rem) {
+@container (max-width: 28rem) {
   .hands-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

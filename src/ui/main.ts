@@ -24,7 +24,6 @@ const toggle = byId("lab-toggle", HTMLButtonElement);
 const header = byId("top", HTMLElement);
 const stage = byId("stage", HTMLElement);
 const slot = byId("device-slot", HTMLElement);
-const stacked = window.matchMedia("(max-width: 56.24rem)");
 
 const hal = createWebHal({
   screen,
@@ -101,9 +100,11 @@ new MutationObserver(() => {
   if (now === shown) return;
   shown = now;
   // Another panel starts at its top, wherever the last one was left: the
-  // side column where it scrolls on its own, the page where it is stacked.
+  // side column where it scrolls on its own, and the page, which scrolls
+  // when it is stacked and in any window too low for the device, so the
+  // device is back in view for what the panel changes on it.
   side.scrollTop = 0;
-  if (stacked.matches) window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }).observe(document.body, {
   attributes: true,
   attributeFilter: ["data-adopted", "data-creator", "data-lab"],
