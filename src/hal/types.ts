@@ -22,6 +22,12 @@ export interface HardwareAdapter {
   save(text: string): void;
 }
 
+/** Which of the held sensors the pet takes right now. */
+export interface Takes {
+  readonly shake: boolean;
+  readonly blow: boolean;
+}
+
 /** The browser's adapter, with the stand-ins a desktop needs. */
 export interface WebHal extends HardwareAdapter {
   /** Queues an event from an on-page button. */
@@ -34,6 +40,11 @@ export interface WebHal extends HardwareAdapter {
   holdPat(on: boolean): void;
   /** Stand-in for the microphone: reads as full level while held. */
   holdBlow(on: boolean): void;
+  /**
+   * How the stand-ins ask what the pet takes right now: a press of Shake
+   * or Blow that begins where the pet takes none gets no minimum length.
+   */
+  askTakes(read: () => Takes): void;
   /** Asks for the microphone; false when refused or missing. */
   enableMic(): Promise<boolean>;
   micOn(): boolean;

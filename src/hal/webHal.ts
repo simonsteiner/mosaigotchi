@@ -6,16 +6,16 @@ import type { Effect, HardwareInputEvent } from "../engine/types.ts";
 import { createAudio } from "./audio.ts";
 import { createDisplay, snapDevice } from "./display.ts";
 import {
-  BLOW_PRESS_MS,
-  SHAKE_PRESS_MS,
-  createLatch,
-  createPatHold,
+  createKeyHolds,
+  createStandIns,
   typesText,
+  type Holder,
+  type StandIn,
 } from "./holds.ts";
 import { createMic } from "./mic.ts";
 import { createMotion } from "./motion.ts";
 import { PAT_AT, RUB_EVERY_MS, createPointer } from "./pointer.ts";
-import type { WebHal } from "./types.ts";
+import type { Takes, WebHal } from "./types.ts";
 import { createVoice } from "./voice.ts";
 
 export const SAVE_KEY = "mosaigotchi.save.v1";
@@ -43,37 +43,31 @@ export function createWebHal(els: WebHalElements): WebHal {
   const stopSnap = snapDevice(els.slot, els.device);
   const display = createDisplay(els.canvas, els.glow);
   let queue: HardwareInputEvent[] = [];
-  const shake = createLatch(SHAKE_PRESS_MS);
-  const blow = createLatch(BLOW_PRESS_MS);
-  const pat = createPatHold(RUB_EVERY_MS);
+  // Until the simulator says how to ask, the pet takes nothing, so a
+  // missing wire shows: no click on Shake or Blow would count at all.
+  let takes = (): Takes => ({ shake: false, blow: false });
+  const standIns = createStandIns(RUB_EVERY_MS, () => takes());
+  const keys = createKeyHolds();
   let buzzTimer: ReturnType<typeof setTimeout> | undefined;
 
   const stopPointer = createPointer(els.screen, (ev) => queue.push(ev));
 
-  function hold(key: string, on: boolean): void {
-    if (key === "s") shake.set(on, performance.now());
-    else if (key === "b") blow.set(on, performance.now());
-    else if (key === "p") pat.set(on);
+  function hold(which: StandIn, who: Holder, on: boolean): void {
+    standIns.hold(which, who, on, performance.now());
   }
 
   // P, S and B stand in for patting the pet, shaking the device and
   // blowing on it, wherever the focus is, as long as the letter is not
-  // being typed into a field.
+  // being typed into a field. The rules are in holds.ts.
   function onKey(e: KeyboardEvent): void {
-    // Autofill and extensions send key events that carry no key.
-    const key = (e.key ?? "").toLowerCase();
-    // A key let go is let go, wherever the focus went while it was down.
-    if (e.type === "keyup") return hold(key, false);
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target instanceof HTMLElement && typesText(e.target)) return;
-    hold(key, true);
+    const typing = e.target instanceof HTMLElement && typesText(e.target);
+    for (const [which, on] of keys.read(e, typing)) hold(which, "key", on);
   }
 
   // A key released while another window has focus never reports its keyup.
   function onBlur(): void {
-    shake.drop();
-    blow.drop();
-    pat.drop();
+    keys.drop();
+    standIns.drop();
   }
 
   window.addEventListener("keydown", onKey);
@@ -121,7 +115,7 @@ export function createWebHal(els: WebHalElements): WebHal {
 
   return {
     pollInputs() {
-      if (pat.due(performance.now())) {
+      if (standIns.patDue(performance.now())) {
         queue.push({ type: "rub", x: PAT_AT.x, y: PAT_AT.y });
       }
       const events = queue;
@@ -130,8 +124,8 @@ export function createWebHal(els: WebHalElements): WebHal {
     },
     sensors() {
       return {
-        mic: blow.on(performance.now()) ? 1 : mic.level(),
-        shaking: shake.on(performance.now()) || motion.shaking(),
+        mic: standIns.blowing(performance.now()) ? 1 : mic.level(),
+        shaking: standIns.shaking(performance.now()) || motion.shaking(),
       };
     },
     present: display.present,
@@ -158,13 +152,16 @@ export function createWebHal(els: WebHalElements): WebHal {
       queue.push({ type: "usb", plugged });
     },
     holdShake(on) {
-      shake.set(on, performance.now());
+      hold("shake", "hand", on);
     },
     holdBlow(on) {
-      blow.set(on, performance.now());
+      hold("blow", "hand", on);
     },
     holdPat(on) {
-      pat.set(on);
+      hold("pat", "hand", on);
+    },
+    askTakes(read) {
+      takes = read;
     },
     enableMic() {
       // The analyser hangs off the audio context, which a tap must start.

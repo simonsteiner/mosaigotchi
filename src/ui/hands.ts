@@ -6,13 +6,19 @@
 // keeps the focus, so nothing jumps while a scene comes and goes.
 
 import type { Simulator } from "../app/simulator.ts";
+import type { Accepts } from "../engine/accepts.ts";
 import { PetState } from "../engine/types.ts";
 import type { WebHal } from "../hal/types.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
 import { byId } from "./dom.ts";
 
-/** Makes a button report "held" from press to release, by pointer or key. */
+/**
+ * Makes a button report "held" from press to release, by pointer or key,
+ * and a click that came with neither as one short press.
+ */
 function hold(button: HTMLButtonElement, set: (on: boolean) => void): void {
+  /** A key press is under way: the click it may end in is that press. */
+  let keyed = false;
   function change(on: boolean): void {
     button.setAttribute("aria-pressed", String(on));
     set(on);
@@ -28,12 +34,27 @@ function hold(button: HTMLButtonElement, set: (on: boolean) => void): void {
   button.addEventListener("keydown", (e) => {
     if (e.repeat || (e.key !== " " && e.key !== "Enter")) return;
     e.preventDefault();
+    keyed = true;
     change(true);
   });
   button.addEventListener("keyup", (e) => {
-    if (e.key === " " || e.key === "Enter") change(false);
+    if (e.key !== " " && e.key !== "Enter") return;
+    change(false);
+    // A browser that clicks on the key's release does so before this runs.
+    setTimeout(() => (keyed = false), 0);
   });
-  button.addEventListener("blur", () => change(false));
+  // Assistive technology presses a button with a click alone: no pointer,
+  // no key (detail is 0, as for a key's own click). That is the shortest
+  // press there is, and holds.ts makes it count.
+  button.addEventListener("click", (e) => {
+    if (e.detail !== 0 || keyed) return;
+    change(true);
+    change(false);
+  });
+  button.addEventListener("blur", () => {
+    keyed = false;
+    change(false);
+  });
   // A long press on a phone would open the context menu mid-hold.
   button.addEventListener("contextmenu", (e) => e.preventDefault());
 }
@@ -53,7 +74,7 @@ export function initHands(sim: Simulator, hal: WebHal): void {
   const shake = byId("hand-shake", HTMLButtonElement);
   const blow = byId("hand-blow", HTMLButtonElement);
   /** Each hand with the word acceptsKey() has for what it does. */
-  const takes: readonly [HTMLButtonElement, string][] = [
+  const takes: readonly [HTMLButtonElement, keyof Accepts][] = [
     [prev, "swipe"],
     [next, "swipe"],
     [select, "tap"],

@@ -3,6 +3,7 @@
 // a snapshot for the page. It also holds the lab's override actions, since
 // it is the one owner of the model.
 
+import { acceptsOf } from "../engine/accepts.ts";
 import { createView, render } from "../engine/draw/scene.ts";
 import { createFb } from "../engine/fb.ts";
 import { clamp, createModel } from "../engine/model.ts";
@@ -47,6 +48,8 @@ function seedNow(): number {
 
 export function createSimulator(hal: WebHal) {
   let m: PetModel = restore(hal.load(), Date.now(), seedNow());
+  // A press of Shake or Blow counts from where the pet takes it.
+  hal.askTakes(() => acceptsOf(m));
   const fb = createFb();
   const view = createView();
   const effects: Effect[] = [];
@@ -119,8 +122,10 @@ export function createSimulator(hal: WebHal) {
     sincePublish += TICK_MS;
     if (sinceSave >= SAVE_EVERY_MS) save();
     // A new scene shows on the page at once: the creator's preview and the
-    // spoken caption do not wait for the next snapshot.
-    const moved = m.state !== simStore.getSnapshot().state;
+    // spoken caption do not wait for the next snapshot. So does a change
+    // in what the pet takes inside a scene (a full plate while feeding).
+    const snap = simStore.getSnapshot();
+    const moved = m.state !== snap.state || acceptsKey(m) !== snap.accepts;
     if (moved || sincePublish >= PUBLISH_EVERY_MS) publish();
   }
 
@@ -212,8 +217,9 @@ export function createSimulator(hal: WebHal) {
     },
     /**
      * Puts another look on the pet that lives here, for as long as the
-     * creator is open: its needs and its scene go on untouched. Nothing is
-     * saved until keepLook().
+     * creator is open: its needs and its scene go on untouched, except
+     * that the device's menu closes (lookTrial.ts). The look is not saved
+     * until keepLook().
      */
     tryLook(look: Look): void {
       act((out) => tryLook(m, trial, look, out));
