@@ -1,0 +1,260 @@
+// The things the pet does on its own while idle. Each is a script: timed
+// beats that set the caption, the face, a prop, a spoken line. Tune the
+// comedy here; nothing else needs to change.
+//
+// Limits the screen sets (dialogue.test.ts checks them): what follows {N} in
+// a caption fits one line of 12, a sub is at most 12 characters.
+
+import { C } from "./palette.ts";
+import { PetState, type Script } from "./types.ts";
+
+export const GAG_SCRIPTS = {
+  [PetState.Overthink]: {
+    ms: 5200,
+    variants: [
+      ["YOU SAID 'K'", "You said, K. What does K mean."],
+      ["WHY THE SIGH", "Why did you sigh. Was it me."],
+      ["ARE WE OK?", "Are we okay. Be honest. Actually, do not."],
+      ["YOU TYPED...", "You were typing. Then you stopped."],
+    ],
+    beats: [
+      {
+        at: 0,
+        caption: "{N} OVERTHINKS",
+        face: "down",
+        prop: "bubble",
+        sfx: "blip",
+      },
+      {
+        at: 1800,
+        sub: "{V0}",
+        say: "{V1}",
+        face: "sad",
+        stats: { ego: -2 },
+      },
+    ],
+  },
+  [PetState.Hiccup]: {
+    ms: 9000,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} HAS HICCUPS",
+        sub: "TAP TO SCARE",
+        face: "shock",
+      },
+    ],
+  },
+  [PetState.HiccupCured]: {
+    ms: 3200,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS CURED",
+        sub: "RUDE. THANKS",
+        face: "happy",
+        sfx: "confirm",
+        stats: { affection: 3 },
+      },
+      { at: 700, say: "Rude. Thank you." },
+    ],
+  },
+  [PetState.Chore]: {
+    ms: 8000,
+    next: PetState.ChoreIgnored,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} WASHED 1 MUG",
+        face: "smug",
+        pose: "hold",
+        prop: "mug",
+        fx: "sparkle",
+        sfx: "confirm",
+      },
+      { at: 1500, sub: "PRAISE NOW", say: "I washed one mug. Praise me." },
+    ],
+  },
+  [PetState.ChorePraised]: {
+    ms: 3400,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS A HERO",
+        face: "love",
+        pose: "cheer",
+        fx: "hearts",
+        tune: "win",
+        tone: C.Yellow,
+        stats: { ego: 12 },
+      },
+      { at: 800, sub: "I KNOW", say: "I know." },
+    ],
+  },
+  [PetState.ChoreIgnored]: {
+    ms: 3400,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} SAW THAT",
+        face: "sad",
+        sfx: "deny",
+        stats: { ego: -5 },
+      },
+      { at: 800, sub: "FINE.", say: "Fine." },
+    ],
+  },
+  [PetState.HotTake]: {
+    ms: 5200,
+    variants: [
+      ["SOUP IS JUST WET SALAD"],
+      ["BEDS NEED SEAT BELTS"],
+      ["PIGEONS KNOW THINGS"],
+      ["MONDAY IS A RUMOUR"],
+    ],
+    beats: [
+      {
+        at: 0,
+        caption: "{N} HAS A TAKE",
+        face: "smug",
+        prop: "speech",
+        sfx: "select",
+      },
+      { at: 1400, big: "{V0}", say: "{V0}", tone: C.Yellow },
+    ],
+  },
+  [PetState.Scroll]: {
+    ms: 6500,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS SCROLLING",
+        face: "down",
+        pose: "hold",
+        prop: "phone",
+      },
+      { at: 1600, sub: "5 MORE MIN", say: "Five more minutes." },
+      { at: 4200, sub: "IT IS 3 AM", face: "sleepy", fx: "zzz" },
+    ],
+  },
+  [PetState.Deploy]: {
+    ms: 6500,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} DEPLOYED",
+        face: "happy",
+        pose: "hold",
+        prop: "laptop",
+        sfx: "confirm",
+      },
+      {
+        at: 1500,
+        sub: "ON A FRIDAY",
+        face: "shock",
+        prop: "laptopRed",
+        fx: "sweat",
+        sfx: "alarm",
+        tone: C.Red,
+        buzz: [50, 50, 50],
+      },
+      { at: 3000, say: "It is fine. Probably." },
+      { at: 4200, sub: "IT'S FINE", face: "smug" },
+    ],
+  },
+  [PetState.Gift]: {
+    ms: 6500,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} FOUND A ROCK",
+        face: "love",
+        pose: "hold",
+        prop: "rock",
+        fx: "sparkle",
+        sfx: "heart",
+        stats: { affection: 2 },
+      },
+      {
+        at: 1400,
+        sub: "FOR YOU",
+        say: "I found you a rock. It is the best rock.",
+      },
+      { at: 4000, sub: "BEST ROCK" },
+    ],
+  },
+  [PetState.Adore]: {
+    ms: 4600,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} ADORES YOU",
+        face: "love",
+        fx: "hearts",
+        sfx: "heart",
+        tone: C.Pink,
+        stats: { affection: 1 },
+      },
+      { at: 1200, say: "I adore you. Do not let it go to your head." },
+      { at: 2600, sub: "A NORMAL AMT" },
+    ],
+  },
+  [PetState.Dance]: {
+    ms: 6200,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS DANCING",
+        face: "happy",
+        pose: "dance",
+        fx: "notes",
+        tune: "dance",
+        stats: { ego: 3 },
+      },
+      { at: 2800, sub: "NOBODY ASKED", say: "Nobody asked. You are welcome." },
+    ],
+  },
+  [PetState.Trick]: {
+    ms: 5200,
+    beats: [
+      { at: 0, caption: "{N} DID A FLIP", face: "shock", sfx: "boing" },
+      {
+        at: 1100,
+        sub: "TA-DAA",
+        face: "happy",
+        pose: "cheer",
+        fx: "sparkle",
+        say: "Ta-daa. Please clap.",
+        tone: C.Yellow,
+      },
+      { at: 3000, sub: "PLEASE CLAP" },
+    ],
+  },
+  [PetState.Flirt]: {
+    ms: 5200,
+    beats: [
+      { at: 0, caption: "{N} WINKED", face: "blink", sfx: "heart" },
+      { at: 600, face: "smug" },
+      {
+        at: 1500,
+        sub: "WITH 2 EYES",
+        say: "I winked. With both eyes. It still counts.",
+      },
+      { at: 3400, sub: "STILL COUNTS", face: "happy" },
+    ],
+  },
+  [PetState.PatAsk]: {
+    ms: 8000,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} WANTS PATS",
+        sub: "RUB MY HEAD",
+        face: "sad",
+        sfx: "blip",
+      },
+      { at: 1200, say: "Pat me. This is not a drill." },
+      { at: 6200, sub: "FORGET IT", face: "cry", stats: { affection: -3 } },
+    ],
+  },
+} as const satisfies Partial<Record<string, Script>>;

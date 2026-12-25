@@ -1,0 +1,284 @@
+// The finite state machine. step() advances the pet by one tick from the
+// inputs and sensor readings of that tick, and appends what the hardware
+// should do (speak, beep, buzz, save) to `out`. No clock, no storage and no
+// browser in here: the same function runs in the tests and on the device.
+
+import { SCRIPTS } from "./dialogue.ts";
+import { EXAMPLES, cleanName } from "./looks.ts";
+import {
+  addStats,
+  defaultStage,
+  fill,
+  moodLine,
+  variantRows,
+} from "./model.ts";
+import { onInput, update } from "./modes.ts";
+import { rand, randInt } from "./rng.ts";
+import * as T from "./tuning.ts";
+import {
+  PetState,
+  type Effect,
+  type HardwareInputEvent,
+  type Look,
+  type PetModel,
+  type PetStateId,
+  type SensorFrame,
+} from "./types.ts";
+
+const S = PetState;
+
+/** States the needs do not decay in: nobody is home, or the screen is off. */
+const NO_DECAY: ReadonlySet<PetStateId> = new Set([
+  S.Boot,
+  S.Adopt,
+  S.Dead,
+  S.Leaving,
+  S.Gone,
+]);
+
+/**
+ * States a shake does not interrupt. DIZZY is one of them: a shake that
+ * outlasts SHAKE_MAX_MS would otherwise restart SHAKE on the very next tick
+ * and the dizzy scene would never play.
+ */
+const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
+  S.Boot,
+  S.Adopt,
+  S.Dead,
+  S.Leaving,
+  S.Gone,
+  S.Shake,
+  S.Dizzy,
+  S.SoupBlow,
+  S.SpaceAsk,
+  S.SpaceSure,
+  S.JokeAsk,
+]);
+
+/** Applies every beat whose time has come. */
+export function fireBeats(m: PetModel, out: Effect[]): void {
+  const beats = SCRIPTS[m.state].beats;
+  for (;;) {
+    const b = beats[m.beat];
+    if (!b || b.at > m.stateMs) return;
+    m.beat++;
+    const st = m.stage;
+    if (b.caption !== undefined) st.caption = fill(b.caption, m);
+    if (b.sub !== undefined) st.sub = fill(b.sub, m);
+    if (b.big !== undefined) st.big = fill(b.big, m);
+    if (b.face) st.face = b.face;
+    if (b.pose) st.pose = b.pose;
+    if (b.prop) st.prop = b.prop;
+    if (b.fx) st.fx = b.fx;
+    if (b.tone !== undefined) st.tone = b.tone;
+    if (b.who !== undefined) st.who = b.who;
+    if (b.zoom !== undefined) st.zoom = b.zoom;
+    if (b.stats) addStats(m, b.stats);
+    if (b.say)
+      out.push({ kind: "say", text: fill(b.say, m), pitch: b.pitch ?? 1 });
+    if (b.sfx) out.push({ kind: "sfx", id: b.sfx });
+    if (b.tune) out.push({ kind: "tune", id: b.tune });
+    if (b.buzz) out.push({ kind: "buzz", pattern: b.buzz });
+  }
+}
+
+function scheduleGag(m: PetModel): void {
+  m.idleMs = 0;
+  m.nextGagMs = T.GAG_MIN_MS + rand(m) * T.GAG_SPREAD_MS;
+}
+
+/** Moves to a state: resets the stage, picks a variant, fires beat zero. */
+export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
+  m.state = state;
+  m.stateMs = 0;
+  m.beat = 0;
+  m.timer = 0;
+  m.stage = defaultStage();
+  m.flip = state === S.SoupBlow;
+  const rows = variantRows(m, state);
+  m.variant = rows.length > 0 ? randInt(m, rows.length) : 0;
+  const choice = SCRIPTS[state].choice;
+  m.cursor = choice && choice.safe === "no" ? 1 : 0;
+  switch (state) {
+    case S.Idle:
+      m.stage.caption = fill(moodLine(m), m);
+      scheduleGag(m);
+      out.push({ kind: "save" });
+      break;
+    case S.Feed:
+      m.snacks = [1, -1, -1];
+      break;
+    case S.SoupBlow:
+      m.heat = 1;
+      break;
+    case S.Visit: {
+      let v = randInt(m, EXAMPLES.length);
+      if (EXAMPLES[v]?.look.top === m.look.top) v = (v + 1) % EXAMPLES.length;
+      m.visitor = v;
+      break;
+    }
+    case S.Style: {
+      // The next outfit in the wardrobe, wrapping around.
+      const at = T.OUTFITS.indexOf(m.look.top);
+      m.look.top = T.OUTFITS[(at + 1) % T.OUTFITS.length] ?? m.look.top;
+      out.push({ kind: "save" });
+      break;
+    }
+    case S.Gone:
+      m.left = true;
+      out.push({ kind: "save" });
+      break;
+    case S.Adopt:
+      m.name = "";
+      m.left = false;
+      m.stats = { ...T.START_STATS };
+      out.push({ kind: "save" });
+      break;
+    default:
+      break;
+  }
+  fireBeats(m, out);
+}
+
+/** Shows a name and look on the adoption screen without committing them. */
+export function preview(m: PetModel, rawName: string, look: Look): void {
+  if (m.state !== S.Adopt) return;
+  m.name = cleanName(rawName);
+  m.look = { ...look };
+}
+
+/** Names the pet and moves it in. False when the name has no usable letter. */
+export function adopt(
+  m: PetModel,
+  rawName: string,
+  look: Look,
+  out: Effect[],
+): boolean {
+  const name = cleanName(rawName);
+  if (!name) return false;
+  m.name = name;
+  m.look = { ...look };
+  m.stats = { ...T.START_STATS };
+  m.left = false;
+  enter(m, S.Hello, out);
+  out.push({ kind: "save" });
+  return true;
+}
+
+/** Answers the choice on screen: 0 is the left button. */
+export function choose(m: PetModel, pick: 0 | 1, out: Effect[]): void {
+  const c = SCRIPTS[m.state].choice;
+  if (!c) return;
+  out.push({ kind: "sfx", id: "select" });
+  enter(m, pick === 0 ? c.onYes : c.onNo, out);
+}
+
+function pickGag(m: PetModel): PetStateId {
+  const pool = T.GAGS.filter((g) => g.state !== m.lastGag);
+  let total = 0;
+  for (const g of pool) total += g.weight(m);
+  let roll = rand(m) * total;
+  for (const g of pool) {
+    roll -= g.weight(m);
+    if (roll < 0) return g.state;
+  }
+  return S.HotTake;
+}
+
+function battery(m: PetModel, scaledMs: number): void {
+  const rate = m.plugged ? T.BATTERY_CHARGE_PER_S : -T.BATTERY_DRAIN_PER_S;
+  m.battery = Math.min(100, Math.max(0, m.battery + (rate * scaledMs) / 1000));
+}
+
+function decay(m: PetModel, scaledMs: number): void {
+  const s = scaledMs / 1000;
+  addStats(m, {
+    fullness: -T.DECAY_PER_S.fullness * s,
+    affection: -T.DECAY_PER_S.affection * s,
+    ego: -T.DECAY_PER_S.ego * s,
+  });
+}
+
+function afterBoot(m: PetModel): PetStateId {
+  if (m.left) return S.Gone;
+  if (!m.name) return S.Adopt;
+  return m.awayMs >= T.AWAY_GREET_MS ? S.Return : S.Idle;
+}
+
+function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
+  m.stage.caption = fill(moodLine(m), m);
+  if (m.battery < T.BATTERY_LOW && !m.plugged) {
+    enter(m, S.BatteryLow, out);
+    return;
+  }
+  m.idleMs += scaledMs;
+  if (m.idleMs >= m.nextGagMs) {
+    const gag = pickGag(m);
+    m.lastGag = gag;
+    enter(m, gag, out);
+  }
+}
+
+/** True once the sensor has read a shake for long enough to count. */
+function shaken(m: PetModel, dtMs: number, shaking: boolean): boolean {
+  m.shakeMs = shaking ? m.shakeMs + dtMs : 0;
+  return m.shakeMs >= T.SHAKE_START_MS && !NO_SHAKE.has(m.state);
+}
+
+/** One tick. `dtMs` is real time; decay and the scheduler use it scaled. */
+export function step(
+  m: PetModel,
+  dtMs: number,
+  inputs: readonly HardwareInputEvent[],
+  env: SensorFrame,
+  out: Effect[],
+): void {
+  const scaled = dtMs * env.timeScale;
+  for (const ev of inputs) {
+    if (ev.type === "usb" && ev.plugged !== m.plugged) {
+      m.plugged = ev.plugged;
+      out.push({ kind: "sfx", id: ev.plugged ? "charge" : "blip" });
+      out.push({ kind: "save" });
+    }
+  }
+  battery(m, scaled);
+
+  if (m.state === S.Boot) {
+    m.stateMs += dtMs;
+    fireBeats(m, out);
+    if (m.stateMs >= SCRIPTS[S.Boot].ms) enter(m, afterBoot(m), out);
+    return;
+  }
+  if (m.state === S.Adopt) {
+    m.stateMs += dtMs;
+    return;
+  }
+  if (m.state === S.Dead) {
+    m.stateMs += dtMs;
+    if (m.plugged) {
+      m.battery = Math.max(m.battery, 5);
+      enter(m, m.left ? S.Gone : S.Charged, out);
+    }
+    return;
+  }
+  if (m.battery <= 0 && !m.plugged) {
+    enter(m, S.Dead, out);
+    return;
+  }
+  if (!NO_DECAY.has(m.state)) decay(m, scaled);
+
+  for (const ev of inputs) onInput(m, ev, out);
+  if (shaken(m, dtMs, env.shaking)) enter(m, S.Shake, out);
+
+  m.stateMs += dtMs;
+  fireBeats(m, out);
+  update(m, dtMs, env, out);
+
+  const script = SCRIPTS[m.state];
+  if (script.ms > 0 && m.stateMs >= script.ms) {
+    enter(m, script.next ?? S.Idle, out);
+  } else if (script.choice && m.stateMs >= T.CHOICE_TIMEOUT_MS) {
+    choose(m, script.choice.safe === "yes" ? 0 : 1, out);
+  }
+  if (m.state === S.Idle) idle(m, scaled, out);
+}

@@ -1,0 +1,463 @@
+// Every line the pet shows or says, with its timing: the scripts of the
+// care actions and the bigger modes. The idle gags are in gags.ts; the
+// numbers that pace the simulation are in tuning.ts.
+
+import { GAG_SCRIPTS } from "./gags.ts";
+import { C } from "./palette.ts";
+import {
+  PetState,
+  type PetStateId,
+  type PropId,
+  type Script,
+} from "./types.ts";
+
+const HOLD = { ms: 0, beats: [] } as const satisfies Script;
+
+export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
+  ...GAG_SCRIPTS,
+  [PetState.Boot]: {
+    ms: 1900,
+    beats: [
+      {
+        at: 0,
+        big: "MOSAIGOTCHI|POCKET PARTNER",
+        tune: "boot",
+        tone: C.Yellow,
+      },
+    ],
+  },
+  [PetState.Adopt]: {
+    ms: 0,
+    beats: [{ at: 0, caption: "WHO IS THIS?", tone: C.Yellow }],
+  },
+  [PetState.Hello]: {
+    ms: 4600,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} MOVED IN",
+        face: "happy",
+        pose: "cheer",
+        fx: "hearts",
+        tune: "hello",
+        buzz: [40],
+      },
+      { at: 900, say: "Hello. I live here now." },
+      { at: 2600, sub: "NO TAKEBACKS", pose: "stand" },
+    ],
+  },
+  [PetState.Return]: {
+    ms: 4400,
+    beats: [
+      {
+        at: 0,
+        caption: "YOU WERE GONE",
+        sub: "FOR {T}",
+        face: "sad",
+        sfx: "blip",
+      },
+      { at: 600, say: "You were gone. I counted." },
+      { at: 2400, sub: "I COUNTED", face: "smug" },
+    ],
+  },
+  [PetState.Idle]: HOLD,
+  [PetState.Menu]: HOLD,
+  [PetState.Dead]: HOLD,
+  [PetState.Boop]: {
+    ms: 700,
+    beats: [
+      {
+        at: 0,
+        sub: "BOOP",
+        face: "happy",
+        sfx: "blip",
+        buzz: [15],
+        stats: { affection: 1 },
+      },
+    ],
+  },
+  [PetState.Feed]: {
+    ms: 0,
+    variants: [
+      ["CHEESE", "cheese"],
+      ["COOKIE", "cookie"],
+      ["NOODLES", "noodles"],
+      ["PICKLE", "pickle"],
+    ],
+    beats: [{ at: 0, caption: "{N} GETS {V0}", face: "happy", sfx: "whoosh" }],
+  },
+  [PetState.Pat]: {
+    ms: 0,
+    beats: [
+      {
+        at: 0,
+        caption: "PAT PAT PAT",
+        face: "love",
+        fx: "hearts",
+        tone: C.Pink,
+      },
+    ],
+  },
+  [PetState.PatEnd]: {
+    ms: 2600,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} WAS PATTED",
+        sub: "DON'T STOP",
+        face: "smug",
+        say: "Do not stop.",
+      },
+    ],
+  },
+  [PetState.Style]: {
+    ms: 3200,
+    beats: [
+      {
+        at: 0,
+        caption: "NEW OUTFIT",
+        sub: "TAP FOR MORE",
+        face: "smug",
+        pose: "cheer",
+        fx: "sparkle",
+        sfx: "select",
+      },
+      { at: 1600, sub: "STUNNING", say: "Stunning. I know." },
+    ],
+  },
+  [PetState.JokeTell]: {
+    ms: 7200,
+    next: PetState.JokeAsk,
+    variants: [
+      [
+        "ARE YOU MY CHARGER?",
+        "I PANIC WHEN YOU LEAVE",
+        "Are you my charger?",
+        "Because I panic when you leave.",
+      ],
+      [
+        "KNOCK KNOCK.",
+        "IT'S ME. I LIVE HERE.",
+        "Knock knock.",
+        "It is me. I live here.",
+      ],
+      [
+        "WHY DID I CROSS THE ROAD?",
+        "YOU WERE ON THE OTHER SIDE",
+        "Why did I cross the road?",
+        "You were on the other side.",
+      ],
+    ],
+    beats: [
+      { at: 0, caption: "{N} HAS A JOKE", face: "smug", sfx: "select" },
+      { at: 1400, big: "{V0}", say: "{V2}", tone: C.Sky },
+      { at: 4200, big: "{V1}", say: "{V3}", tone: C.Yellow },
+    ],
+  },
+  [PetState.JokeAsk]: {
+    ms: 0,
+    choice: {
+      yes: "HA HA",
+      no: "NO",
+      onYes: PetState.JokeYes,
+      onNo: PetState.JokeNo,
+      safe: "yes",
+    },
+    beats: [{ at: 0, caption: "DID YOU LAUGH?", face: "happy", sfx: "select" }],
+  },
+  [PetState.JokeYes]: {
+    ms: 4200,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS HILARIOUS",
+        face: "happy",
+        pose: "cheer",
+        fx: "sparkle",
+        tune: "win",
+        tone: C.Yellow,
+        stats: { ego: 20, affection: 5 },
+      },
+      { at: 800, say: "I am hilarious." },
+      { at: 2200, sub: "ON TOUR SOON" },
+    ],
+  },
+  [PetState.JokeNo]: {
+    ms: 5000,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} IS FLOOR NOW",
+        face: "cry",
+        pose: "lie",
+        sfx: "thud",
+        buzz: [80],
+        stats: { ego: -20 },
+      },
+      { at: 900, say: "I am the floor now." },
+      { at: 2600, sub: "IT'S FINE" },
+    ],
+  },
+  [PetState.Shake]: {
+    ms: 0,
+    beats: [
+      {
+        at: 0,
+        caption: "EARTHQUAKE!",
+        face: "shock",
+        sfx: "boing",
+        tone: C.Red,
+      },
+      { at: 300, say: "Not the snacks!", pitch: 1.6 },
+    ],
+  },
+  [PetState.Dizzy]: {
+    ms: 5000,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} SAW THINGS",
+        face: "dizzy",
+        fx: "stars",
+        stats: { fullness: -5 },
+      },
+      { at: 700, say: "I saw my whole life. It was short." },
+      { at: 2800, sub: "LOST A SNACK" },
+    ],
+  },
+  [PetState.SoupIntro]: {
+    ms: 4400,
+    next: PetState.SoupBlow,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} MADE SOUP",
+        face: "happy",
+        pose: "hold",
+        prop: "bowl",
+        fx: "steam",
+        tune: "soup",
+      },
+      { at: 1200, say: "I cooked." },
+      {
+        at: 2600,
+        sub: "IT IS LAVA",
+        face: "shock",
+        sfx: "sizzle",
+        tone: C.Orange,
+      },
+    ],
+  },
+  [PetState.SoupBlow]: {
+    ms: 0,
+    beats: [{ at: 0, caption: "BLOW ON IT", sfx: "select", tone: C.Mint }],
+  },
+  [PetState.SoupDone]: {
+    ms: 4500,
+    beats: [
+      {
+        at: 0,
+        caption: "LUKEWARM!",
+        sub: "PERFECT.",
+        face: "love",
+        pose: "cheer",
+        fx: "confetti",
+        tune: "win",
+        tone: C.Yellow,
+        buzz: [30, 40, 30],
+        stats: { fullness: 30, affection: 10 },
+      },
+      { at: 1200, say: "Lukewarm. Perfect." },
+    ],
+  },
+  [PetState.SoupFail]: {
+    ms: 4500,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} ATE IT HOT",
+        face: "shock",
+        fx: "sweat",
+        sfx: "sizzle",
+        tone: C.Orange,
+        stats: { fullness: 15, ego: -5 },
+      },
+      { at: 900, say: "No regrets. Some regrets." },
+      { at: 2400, sub: "NO REGRETS", face: "cry" },
+    ],
+  },
+  [PetState.Visit]: {
+    ms: 11500,
+    beats: [
+      { at: 0, caption: "DING DONG", face: "shock", tune: "doorbell" },
+      {
+        at: 1800,
+        caption: "WE SHOULD HANG OUT",
+        who: 0,
+        face: "happy",
+        say: "We should hang out.",
+        pitch: 0.8,
+      },
+      { at: 3800, caption: "TOTALLY", who: 1, say: "Totally.", pitch: 1.5 },
+      { at: 5300, caption: "SOON", who: 0, say: "Soon.", pitch: 0.8 },
+      { at: 6600, caption: "SO SOON", who: 1, say: "So soon.", pitch: 1.5 },
+      {
+        at: 8000,
+        big: "PLANS MADE|NOBODY WILL FOLLOW UP",
+        fx: "confetti",
+        tune: "win",
+        tone: C.Yellow,
+        stats: { ego: 10, affection: 5 },
+      },
+    ],
+  },
+  [PetState.BatteryLow]: {
+    ms: 6500,
+    next: PetState.BatteryLow,
+    beats: [
+      {
+        at: 0,
+        caption: "{B}% BATTERY",
+        face: "sad",
+        sfx: "alarm",
+        tone: C.Red,
+        buzz: [60, 60, 60],
+      },
+      { at: 800, sub: "I SEE LIGHT", say: "I see a light. It is U S B C." },
+      { at: 3200, sub: "IT'S USB-C", face: "sleepy" },
+    ],
+  },
+  [PetState.Charged]: {
+    ms: 4000,
+    beats: [
+      {
+        at: 0,
+        caption: "NEVER MIND.",
+        face: "happy",
+        pose: "cheer",
+        prop: "bolt",
+        sfx: "charge",
+        tone: C.Green,
+      },
+      { at: 900, say: "Never mind. I am immortal." },
+      { at: 2000, sub: "I'M IMMORTAL" },
+    ],
+  },
+  [PetState.SpaceAsk]: {
+    ms: 0,
+    choice: {
+      yes: "YES",
+      no: "NO",
+      onYes: PetState.SpaceSure,
+      onNo: PetState.SpaceStay,
+      safe: "no",
+    },
+    beats: [{ at: 0, caption: "NEED SPACE?", face: "shock", sfx: "select" }],
+  },
+  [PetState.SpaceSure]: {
+    ms: 0,
+    choice: {
+      yes: "GO",
+      no: "STAY",
+      onYes: PetState.Leaving,
+      onNo: PetState.SpaceStay,
+      safe: "no",
+    },
+    beats: [
+      {
+        at: 0,
+        caption: "FOR REAL?",
+        face: "cry",
+        zoom: true,
+        sfx: "alarm",
+        say: "For real?",
+        tone: C.Red,
+      },
+    ],
+  },
+  [PetState.SpaceStay]: {
+    ms: 3600,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} KNEW IT",
+        face: "smug",
+        pose: "cheer",
+        fx: "hearts",
+        sfx: "confirm",
+        stats: { affection: 5 },
+      },
+      { at: 900, say: "Knew it." },
+      { at: 1800, sub: "OBVIOUSLY" },
+    ],
+  },
+  [PetState.Leaving]: {
+    ms: 10500,
+    next: PetState.Gone,
+    beats: [
+      {
+        at: 0,
+        caption: "{N} PACKED",
+        face: "sad",
+        pose: "walk",
+        prop: "suitcase",
+        tune: "sad",
+      },
+      { at: 1500, sub: "IT'S FINE", say: "It is fine. I am fine." },
+      {
+        at: 7000,
+        big: "KEEP THE CHARGER|- {N}",
+        say: "Keep the charger.",
+        tone: C.Yellow,
+      },
+    ],
+  },
+  [PetState.Gone]: {
+    ms: 0,
+    choice: {
+      yes: "YES",
+      no: "NO",
+      onYes: PetState.Adopt,
+      onNo: PetState.Gone,
+      safe: "yes",
+    },
+    beats: [{ at: 0, caption: "ADOPT AGAIN?", prop: "tumbleweed" }],
+  },
+};
+
+/** The idle caption for each mood; the FSM picks one from the stats. */
+export const MOODS = {
+  thriving: "{N} IS THRIVING",
+  ok: "{N} IS OK-ISH",
+  hungry: "{N} IS HANGRY",
+  lonely: "{N} FEELS UNSEEN",
+  small: "{N} FEELS SMALL",
+} as const;
+
+/** What the feed scene says once the plate is empty. */
+export const FEED_LINES = {
+  more: "MORE.",
+  nice: "NICE.",
+  full: "SO FULL",
+  balloon: "{N} IS A BALLOON",
+} as const;
+
+/** The soup caption as the bowl cools. */
+export const SOUP_LINES = ["ALMOST...", "KEEP GOING", "BLOW ON IT"] as const;
+
+export interface MenuItem {
+  readonly label: string;
+  readonly icon: Exclude<PropId, "none">;
+  readonly scale: number;
+  readonly go: PetStateId;
+}
+
+/** The on-device menu: swipe to browse, tap to start. */
+export const MENU: readonly MenuItem[] = [
+  { label: "FEED", icon: "cheese", scale: 3, go: PetState.Feed },
+  { label: "JOKE", icon: "speech", scale: 2, go: PetState.JokeTell },
+  { label: "SOUP", icon: "bowl", scale: 2, go: PetState.SoupIntro },
+  { label: "VISIT", icon: "bell", scale: 2, go: PetState.Visit },
+  { label: "STYLE", icon: "shirt", scale: 2, go: PetState.Style },
+  { label: "SPACE", icon: "suitcase", scale: 2, go: PetState.SpaceAsk },
+];
