@@ -2,6 +2,7 @@
   "name": "mosaigotchi",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT AND CC-BY-NC-SA-4.0",
   "type": "module",
   "description": "Mosaigotchi: a clingy pocket partner for the ESP-Mosaico. Web simulator and concept prototype of a virtual pet on a pixel matrix.",
   "scripts": {

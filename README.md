@@ -64,3 +64,10 @@ There is no `public/_redirects`: the site is one page, so it needs no single pag
 - On push: `npm run typecheck`.
 
 Skip them once, in an emergency, with `LEFTHOOK=0 git commit ...`.
+
+## Licence
+
+Two licences, by kind of content:
+
+- **Code:** [MIT](LICENSE).
+- **Art, writing and tunes:** [CC BY-NC-SA 4.0](LICENSE-ART.md). That is the pixel art of the characters and props, every line the pet shows or says, and the melodies. Reuse it non-commercially, share what you make under the same licence, and credit it to "Mosaigotchi" with a link to this repository.
