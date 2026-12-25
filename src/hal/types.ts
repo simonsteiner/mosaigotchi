@@ -45,7 +45,7 @@ export interface WebHal extends HardwareAdapter {
    * or Blow that begins where the pet takes none gets no minimum length.
    */
   askTakes(read: () => Takes): void;
-  /** Asks for the microphone; false when refused or missing. */
+  /** Asks for the microphone; false when refused, missing or not started. */
   enableMic(): Promise<boolean>;
   micOn(): boolean;
   /** Asks for the motion sensor; false when refused or missing. */
