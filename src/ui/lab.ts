@@ -12,7 +12,7 @@ import {
   type SimSnapshot,
   type TimeScale,
 } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import { takesStatus } from "./takes.ts";
 
 const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
@@ -62,7 +62,7 @@ function initScenes(sim: Simulator): (s: SimSnapshot) => void {
   return (s) => {
     for (const button of buttons) {
       const runs = sceneRuns(s.sceneBlock, button.dataset.scene as PetStateId);
-      button.setAttribute("aria-disabled", String(!runs));
+      rest(button, !runs);
     }
     note.hidden = s.sceneBlock === "";
     const text = SCENE_NOTES[s.sceneBlock];
@@ -113,16 +113,13 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
   });
 
   // Both sensor buttons rest while the browser asks and once the sensor
-  // is on, with aria-disabled: the focus stays on the button meanwhile.
-  const resting = (b: HTMLButtonElement): boolean =>
-    b.getAttribute("aria-disabled") === "true";
-
+  // is on: the focus stays on the button meanwhile.
   mic.addEventListener("click", async () => {
     if (resting(mic)) return;
-    mic.setAttribute("aria-disabled", "true");
+    rest(mic, true);
     mic.textContent = "Asking for the microphone…";
     const ok = await hal.enableMic();
-    mic.setAttribute("aria-disabled", String(ok));
+    rest(mic, ok);
     mic.textContent = ok ? "Microphone is on" : "Use the microphone";
     micStatus.textContent = ok
       ? "Blow at the device: past the mark, the soup cools."
@@ -131,9 +128,9 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
 
   motion.addEventListener("click", async () => {
     if (resting(motion)) return;
-    motion.setAttribute("aria-disabled", "true");
+    rest(motion, true);
     const ok = await hal.enableMotion();
-    motion.setAttribute("aria-disabled", String(ok));
+    rest(motion, ok);
     motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
     motionStatus.textContent = ok
       ? "Shake the phone and the pet feels it."

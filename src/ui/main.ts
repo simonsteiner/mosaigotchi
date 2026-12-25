@@ -9,7 +9,7 @@ import { PetState } from "../engine/types.ts";
 import { createWebHal } from "../hal/webHal.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
 import { initCreator } from "./creator.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import { initHands } from "./hands.ts";
 import { initLab } from "./lab.ts";
 
@@ -114,7 +114,7 @@ measureSticky();
 // ---- The device follows the snapshot ----
 
 port.addEventListener("click", () => {
-  if (port.getAttribute("aria-disabled") === "true") return;
+  if (resting(port)) return;
   sim.setPlugged(!simStore.getSnapshot().plugged);
 });
 
@@ -134,7 +134,7 @@ function show(s: SimSnapshot): void {
   // A dead screen says nothing: the cable under the port stands out.
   bezel.toggleAttribute("data-dead", s.state === PetState.Dead);
   // No cable lies ready before somebody lives here.
-  port.setAttribute("aria-disabled", String(!s.adopted));
+  rest(port, !s.adopted);
   port.setAttribute(
     "aria-label",
     s.plugged ? "Unplug the USB-C cable" : "Plug in the USB-C cable",

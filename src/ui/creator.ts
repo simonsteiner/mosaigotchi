@@ -8,7 +8,7 @@ import { lookKey } from "../app/lookTrial.ts";
 import { EXAMPLES, NAME_MAX, randomLook, type Look } from "../engine/looks.ts";
 import { PetState } from "../engine/types.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 import {
   readLook,
   showIdle,
@@ -213,7 +213,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
   }
 
   change.addEventListener("click", () => {
-    if (change.getAttribute("aria-disabled") === "true") return;
+    if (resting(change)) return;
     editing = true;
     document.body.dataset.creator = "1";
     setCopy();
@@ -294,7 +294,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
       close(false);
       if (inside) change.focus();
     }
-    change.setAttribute("aria-disabled", String(nobody));
+    rest(change, nobody);
     // The look on the device changed without the controls (STYLE in its
     // own menu): the controls follow, so both always show the same try.
     if (editing && s.look !== lookKey(readLook(form))) {
