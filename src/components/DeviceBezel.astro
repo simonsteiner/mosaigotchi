@@ -1,0 +1,59 @@
+---
+// The device as it lies on the bench: a matte black square, the screen
+// inset, and on its bottom edge the USB-C port, the microphone and the
+// charge LED. The bezel turns 180 degrees when the engine flips the display
+// (microphone side up); the engine draws the picture flipped too, so it
+// stays upright on the page.
+---
+
+<div class="device">
+  <div class="bezel" id="bezel" data-flip="0" data-plugged="0" data-led="off">
+    <div
+      class="screen"
+      id="screen"
+      tabindex="0"
+      role="application"
+      aria-label="The pet's screen. Tap the pet, use the arrow keys for the menu and Enter to select."
+      aria-describedby="hands-help"
+    >
+      <canvas
+        id="glow"
+        class="glow"
+        width="48"
+        height="48"
+        aria-hidden="true"
+      ></canvas>
+      <canvas
+        id="matrix"
+        class="matrix"
+        width="480"
+        height="480"
+        aria-hidden="true"
+      ></canvas>
+    </div>
+
+    <span class="mic-hole" aria-hidden="true"></span>
+    <span class="led" id="led" aria-hidden="true"></span>
+
+    <button
+      class="port"
+      id="port"
+      type="button"
+      aria-label="Plug in the USB-C cable"
+    >
+      <span class="port-slot" aria-hidden="true"></span>
+    </button>
+
+    <!-- The box starts at the bezel's edge and clips what slides past it, so
+         the plug's metal tip disappears into the port. -->
+    <div class="cable" aria-hidden="true">
+      <div class="cable-plug">
+        <span class="cable-tip"></span>
+        <span class="cable-body"></span>
+        <span class="cable-cord"></span>
+      </div>
+    </div>
+  </div>
+
+  <p class="visually-hidden" id="caption-live" aria-live="polite"></p>
+</div>

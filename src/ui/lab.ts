@@ -1,0 +1,198 @@
+// The lab's wiring: every control overrides something in the simulator, and
+// every readout follows the store. A slider follows the pet too, except
+// while a pointer holds it, so decay never pulls it out from under a thumb.
+
+import type { Simulator } from "../app/simulator.ts";
+import type { PetStateId, StatKey } from "../engine/types.ts";
+import { buildSpritesHeader } from "../hal/cExporter.ts";
+import type { VoiceMode, WebHal } from "../hal/types.ts";
+import {
+  simStore,
+  type SimSnapshot,
+  type TimeScale,
+} from "../store/simStore.ts";
+import { byId } from "./dom.ts";
+
+const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
+/** How long "Really reset?" waits for the second click. */
+const ARM_MS = 3000;
+
+/** A range input that follows `read` unless a pointer is on it. */
+function follow(input: HTMLInputElement): (value: number) => void {
+  let held = false;
+  input.addEventListener("pointerdown", () => (held = true));
+  for (const type of ["pointerup", "pointercancel", "change", "blur"]) {
+    input.addEventListener(type, () => (held = false));
+  }
+  return (value) => {
+    if (!held) input.value = String(value);
+  };
+}
+
+function download(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  // The click only queues the download; give it a moment to read the blob.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function initScenes(sim: Simulator): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "button[data-scene]",
+  )) {
+    button.addEventListener("click", () => {
+      sim.trigger(button.dataset.scene as PetStateId);
+    });
+  }
+}
+
+function initNeeds(sim: Simulator): (s: SimSnapshot) => void {
+  const rows = STATS.map((key) => {
+    const input = byId(`stat-${key}`, HTMLInputElement);
+    input.addEventListener("input", () => {
+      sim.setStat(key, input.valueAsNumber);
+    });
+    return {
+      key,
+      set: follow(input),
+      out: byId(`stat-${key}-out`, HTMLElement),
+    };
+  });
+  return (s) => {
+    for (const row of rows) {
+      row.set(s.stats[row.key]);
+      row.out.textContent = String(s.stats[row.key]);
+    }
+  };
+}
+
+function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
+  const battery = byId("battery", HTMLInputElement);
+  const batteryOut = byId("battery-out", HTMLElement);
+  const usb = byId("usb-switch", HTMLButtonElement);
+  const mic = byId("mic-enable", HTMLButtonElement);
+  const micMeter = byId("mic-meter", HTMLElement);
+  const micStatus = byId("mic-status", HTMLElement);
+  const motion = byId("motion-enable", HTMLButtonElement);
+  const motionStatus = byId("motion-status", HTMLElement);
+  const voice = byId("voice", HTMLSelectElement);
+  const setBattery = follow(battery);
+
+  battery.addEventListener("input", () => {
+    sim.setBattery(battery.valueAsNumber);
+  });
+  usb.addEventListener("click", () => {
+    sim.setPlugged(!simStore.getSnapshot().plugged);
+  });
+  voice.addEventListener("change", () => {
+    sim.setVoice(voice.value as VoiceMode);
+  });
+
+  mic.addEventListener("click", async () => {
+    mic.disabled = true;
+    mic.textContent = "Asking for the microphone…";
+    const ok = await hal.enableMic();
+    mic.disabled = ok;
+    mic.textContent = ok ? "Microphone is on" : "Use the microphone";
+    micStatus.textContent = ok
+      ? "Blow at the device: past the mark, the soup cools."
+      : "The browser did not allow the microphone. Allow it in the site settings, or hold Blow.";
+  });
+
+  motion.addEventListener("click", async () => {
+    motion.disabled = true;
+    const ok = await hal.enableMotion();
+    motion.disabled = ok;
+    motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
+    motionStatus.textContent = ok
+      ? "Shake the phone and the pet feels it."
+      : "No motion sensor answered here. Hold Shake or the S key.";
+  });
+
+  return (s) => {
+    setBattery(s.battery);
+    batteryOut.textContent = `${s.battery}%`;
+    usb.setAttribute("aria-checked", String(s.plugged));
+    const level = Math.round(s.mic * 100);
+    micMeter.style.setProperty("--level", `${level}%`);
+    micMeter.setAttribute("aria-valuenow", String(level));
+    if (voice.value !== s.voice) voice.value = s.voice;
+  };
+}
+
+function initTime(sim: Simulator): void {
+  for (const radio of document.querySelectorAll<HTMLInputElement>(
+    'input[name="time-scale"]',
+  )) {
+    radio.addEventListener("change", () => {
+      if (radio.checked) sim.setTimeScale(Number(radio.value) as TimeScale);
+    });
+  }
+}
+
+function initTakes(sim: Simulator): void {
+  const takes = byId("takes", HTMLTextAreaElement);
+  const status = byId("takes-status", HTMLElement);
+  takes.value = sim.takes().join("\n");
+  takes.addEventListener("input", () => (status.textContent = ""));
+  takes.addEventListener("change", () => {
+    sim.setTakes(takes.value);
+    // Show what the screen can actually say: capitals, five lines at most.
+    const kept = sim.takes();
+    takes.value = kept.join("\n");
+    status.textContent =
+      kept.length === 0
+        ? "Nothing saved; the pet keeps its own takes."
+        : `Saved ${kept.length} of 5.`;
+  });
+}
+
+function initFirmware(sim: Simulator): void {
+  const reset = byId("factory-reset", HTMLButtonElement);
+  let armed: ReturnType<typeof setTimeout> | undefined;
+
+  byId("download-sprites", HTMLButtonElement).addEventListener("click", () => {
+    download("sprites.h", buildSpritesHeader());
+  });
+
+  function disarm(): void {
+    clearTimeout(armed);
+    armed = undefined;
+    delete reset.dataset.armed;
+    reset.textContent = "Factory reset";
+  }
+
+  // Wiping the pet takes two clicks: the first only asks.
+  reset.addEventListener("click", () => {
+    if (armed === undefined) {
+      reset.dataset.armed = "1";
+      reset.textContent = "Really reset?";
+      armed = setTimeout(disarm, ARM_MS);
+      return;
+    }
+    disarm();
+    sim.factoryReset();
+    byId("takes", HTMLTextAreaElement).value = "";
+  });
+}
+
+export function initLab(sim: Simulator, hal: WebHal): void {
+  const stateId = byId("state-id", HTMLElement);
+  const showNeeds = initNeeds(sim);
+  const showHardware = initHardware(sim, hal);
+  initScenes(sim);
+  initTime(sim);
+  initTakes(sim);
+  initFirmware(sim);
+
+  function show(s: SimSnapshot): void {
+    stateId.textContent = s.state;
+    showNeeds(s);
+    showHardware(s);
+  }
+  simStore.subscribe(show);
+  show(simStore.getSnapshot());
+}

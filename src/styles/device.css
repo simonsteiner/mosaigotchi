@@ -1,0 +1,271 @@
+/* The device and what hands do to it. Every length inside the device is in
+   cqw (a hundredth of the device's width), so the bezel, the port and the
+   cable keep their proportions from a phone to a desktop. */
+
+.device {
+  /* Up to a 480 px screen plus the bezel; never taller than the window
+     leaves room for, never smaller than a thumb can hit. */
+  width: min(35rem, 100%, max(17rem, 100dvh - 17.5rem));
+  container-type: inline-size;
+}
+
+.bezel {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 7.14cqw;
+  /* Room below for the cable; it runs under the hands strip. */
+  margin-bottom: 13cqw;
+  border-radius: 10cqw;
+  background: var(--shell);
+  box-shadow:
+    inset 0 0.3cqw 0 rgb(255 255 255 / 0.07),
+    inset 0 -0.7cqw 0.8cqw rgb(0 0 0 / 0.55),
+    0 5cqw 8cqw -3cqw rgb(6 16 40 / 0.7),
+    0 1.2cqw 2.2cqw rgb(6 16 40 / 0.45);
+  /* The page's one authored motion: the device turned microphone side up. */
+  transition: rotate 500ms var(--ease-out);
+}
+
+.bezel[data-flip="1"] {
+  rotate: 180deg;
+}
+
+@keyframes buzz {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -0.35cqw 0.2cqw;
+  }
+  50% {
+    translate: 0.35cqw -0.2cqw;
+  }
+  75% {
+    translate: -0.2cqw -0.3cqw;
+  }
+}
+
+/* Stands in for the vibration motor on a desktop. */
+.bezel[data-buzz="1"] {
+  animation: buzz 120ms linear infinite;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 5cqw;
+  /* Pure black on purpose: an OLED pixel that is off emits nothing. */
+  background: #000;
+  box-shadow: 0 0 0 0.3cqw #0b0d12;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  scroll-margin-top: 5rem;
+}
+
+.screen:focus-visible {
+  outline-offset: 0.9cqw;
+}
+
+.glow,
+.matrix {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The same frame at 48 x 48, blurred: the bloom around lit pixels. */
+.glow {
+  filter: blur(1.7cqw) saturate(1.25);
+  opacity: 0.6;
+}
+
+.mic-hole,
+.led {
+  position: absolute;
+  bottom: 2.9cqw;
+  border-radius: 50%;
+}
+
+.mic-hole {
+  left: calc(50% - 15cqw);
+  width: 1.2cqw;
+  height: 1.2cqw;
+  background: #050609;
+  box-shadow: 0 0 0 0.25cqw #262a34;
+}
+
+.led {
+  left: calc(50% + 14cqw);
+  width: 1.4cqw;
+  height: 1.4cqw;
+  background: #2b2f3a;
+  transition:
+    background-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+.bezel[data-led="charging"] .led {
+  background: #ffb020;
+  box-shadow: 0 0 1.8cqw #ffb020;
+}
+
+.bezel[data-led="full"] .led {
+  background: #3ddc84;
+  box-shadow: 0 0 1.8cqw #3ddc84;
+}
+
+/* The hit area is a thumb wide and hangs below the edge, so it never eats
+   taps meant for the bottom rows of the screen. */
+.port {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5rem;
+  translate: -50% 0;
+  width: max(4.5rem, 22cqw);
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.port-slot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1.5rem + 0.9cqw);
+  translate: -50% 0;
+  width: 15cqw;
+  height: 1.5cqw;
+  border-radius: 0.75cqw;
+  background: #050609;
+  box-shadow: 0 0 0 0.3cqw #2b2f3a;
+  transition: box-shadow 150ms ease-out;
+}
+
+.port:hover .port-slot {
+  box-shadow: 0 0 0 0.3cqw var(--paper-faint);
+}
+
+.cable {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  width: 18cqw;
+  height: 13cqw;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cable-plug {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 2.6cqw;
+  transition: translate 260ms var(--ease-out);
+}
+
+.bezel[data-plugged="1"] .cable-plug {
+  translate: 0 -3.6cqw;
+}
+
+.cable-tip {
+  width: 13cqw;
+  height: 3.6cqw;
+  border-radius: 1.2cqw 1.2cqw 0 0;
+  background: #aebbd2;
+}
+
+.cable-body {
+  width: 18cqw;
+  height: 6.5cqw;
+  border-radius: 1.4cqw;
+  background: var(--paper);
+  box-shadow: inset 0 -0.6cqw 0 #cfdaec;
+}
+
+.cable-cord {
+  width: 4.2cqw;
+  height: 14cqw;
+  background: var(--paper);
+}
+
+/* ---- Hands strip ---- */
+
+.hands {
+  position: relative;
+  width: min(35rem, 100%);
+  padding: 0.5rem;
+}
+
+.hands-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.hand {
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.375rem 0.125rem;
+  font-size: var(--step--1);
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Held, not clicked: no scroll, no selection, no long-press menu. */
+.hand.hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hand.hold[aria-pressed="true"] {
+  background: var(--label);
+  color: var(--ink);
+}
+
+#hand-sound[aria-pressed="true"] .sound-off,
+#hand-sound[aria-pressed="false"] .sound-on {
+  display: none;
+}
+
+.hands .hint {
+  margin: 0.625rem 0.25rem 0.25rem;
+}
+
+@media (max-width: 30rem) {
+  .hands-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The flip swaps at once, and a buzz shows as a ring instead of a
+     jitter, so both still read. */
+  .bezel {
+    transition: none;
+  }
+
+  .bezel[data-buzz="1"] {
+    animation: none;
+    outline: 0.5cqw solid var(--label);
+    outline-offset: 0.8cqw;
+  }
+
+  .cable-plug {
+    transition: none;
+  }
+}

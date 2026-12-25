@@ -1,0 +1,173 @@
+---
+// The one page: the device on the bench, the hands strip under it, and
+// beside it either the adoption form (nobody home yet) or the lab.
+import "@fontsource/barlow-semi-condensed/400.css";
+import "@fontsource/barlow-semi-condensed/500.css";
+import "@fontsource/barlow-semi-condensed/600.css";
+import "../styles/global.css";
+import "../styles/device.css";
+import "../styles/lab.css";
+import AdoptForm from "../components/AdoptForm.astro";
+import DeviceBezel from "../components/DeviceBezel.astro";
+import LabDrawer from "../components/LabDrawer.astro";
+import Wordmark from "../components/Wordmark.astro";
+
+const FAVICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+      '<rect width="32" height="32" rx="7" fill="#15171d"/>' +
+      '<g fill="#ffd43b"><rect x="8" y="9" width="5" height="5" rx="1"/>' +
+      '<rect x="19" y="9" width="5" height="5" rx="1"/>' +
+      '<rect x="11" y="19" width="10" height="4" rx="1"/></g></svg>',
+  );
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mosaigotchi, a clingy pocket partner</title>
+    <meta
+      name="description"
+      content="A web simulator of Mosaigotchi, a needy little partner who lives on a tiny pixel screen: name it, feed it, laugh at its jokes."
+    />
+    <meta name="theme-color" content="#2a569b" />
+    <link rel="icon" href={FAVICON} />
+  </head>
+  <body data-adopted="" data-lab="0">
+    <a class="skip" href="#screen">
+      Skip to the device
+    </a>
+
+    <header class="top">
+      <h1 class="brand" translate="no">
+        <Wordmark />
+      </h1>
+      <p class="tagline">A clingy pocket partner</p>
+      <button
+        class="btn lab-toggle"
+        id="lab-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="lab"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path>
+          <circle cx="15" cy="7" r="2"></circle>
+          <circle cx="9" cy="17" r="2"></circle>
+        </svg>
+        Lab
+      </button>
+    </header>
+
+    <main class="bench">
+      <section class="stage" aria-label="Device">
+        <DeviceBezel />
+
+        <div class="hands panel" id="hands">
+          <div class="hands-grid">
+            <button class="hand" id="hand-prev" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7"></path>
+              </svg>
+              Previous
+            </button>
+            <button class="hand" id="hand-select" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"></circle>
+                <circle class="solid" cx="12" cy="12" r="2.5"></circle>
+              </svg>
+              Select
+            </button>
+            <button class="hand" id="hand-next" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5l7 7-7 7"></path>
+              </svg>
+              Next
+            </button>
+            <button
+              class="hand hold"
+              id="hand-shake"
+              type="button"
+              aria-pressed="false"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="5" width="8" height="14" rx="2"></rect>
+                <path d="M4 9v6M20 9v6"></path>
+              </svg>
+              Shake
+            </button>
+            <button
+              class="hand hold"
+              id="hand-blow"
+              type="button"
+              aria-pressed="false"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5"></path>
+                <path d="M3 12h14.5a2.5 2.5 0 1 1-2.5 2.5"></path>
+                <path d="M3 16h7"></path>
+              </svg>
+              Blow
+            </button>
+            <button class="hand" id="hand-plug" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"></path>
+              </svg>
+              <span id="hand-plug-label">Plug in</span>
+            </button>
+            <button
+              class="hand"
+              id="hand-sound"
+              type="button"
+              aria-pressed="true"
+              aria-label="Sound"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9.5h3l5-4v13l-5-4H4z"></path>
+                <path
+                  class="sound-on"
+                  d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"
+                ></path>
+                <path class="sound-off" d="M16 9.5l5 5M21 9.5l-5 5"></path>
+              </svg>
+              <span id="hand-sound-label">Sound on</span>
+            </button>
+          </div>
+          <p class="hint" id="hands-help">
+            Tap the pet, swipe the screen for the menu, rub its head for pats.
+            On a keyboard: arrow keys and Enter on the screen, hold S to shake
+            and B to blow.
+          </p>
+        </div>
+      </section>
+
+      <aside class="side" id="side">
+        <AdoptForm />
+        <LabDrawer />
+      </aside>
+    </main>
+
+    <footer class="credit">
+      <p>
+        Inspired by BoyfriendGotchi, a reel by Patrick Karpiczenko (
+        <a href="https://www.instagram.com/p/DhUnxnbOjwJ/" rel="noopener">
+          @karpiczenko
+        </a>
+        ). The characters, art and jokes here are Mosaigotchi's own.
+      </p>
+    </footer>
+
+    <noscript>
+      <p class="noscript">
+        The simulator runs in the browser and needs JavaScript.
+      </p>
+    </noscript>
+
+    <script>
+      import "../ui/main.ts";
+    </script>
+  </body>
+</html>

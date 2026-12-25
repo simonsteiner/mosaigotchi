@@ -1,0 +1,46 @@
+---
+// The product name, set in the device's own 5 x 7 bitmap font: one rounded
+// square per lit pixel, the way the matrix shows it. Built at build time
+// from the engine's glyph table, so the page's display type and the
+// screen's can never drift apart.
+import { BIG_H, BIG_W, bigRows } from "../engine/font.ts";
+
+const WORD = "MOSAIGOTCHI";
+const CELL = 10;
+const LIT = 8;
+const squares: { x: number; y: number }[] = [];
+[...WORD].forEach((ch, index) => {
+  bigRows(ch).forEach((bits, row) => {
+    for (let col = 0; col < BIG_W; col++) {
+      if (bits & (1 << (BIG_W - 1 - col))) {
+        squares.push({
+          x: (index * (BIG_W + 1) + col) * CELL + 1,
+          y: row * CELL + 1,
+        });
+      }
+    }
+  });
+});
+const width = (WORD.length * (BIG_W + 1) - 1) * CELL;
+const height = BIG_H * CELL;
+---
+
+<svg
+  class="wordmark"
+  viewBox={`0 0 ${width} ${height}`}
+  role="img"
+  aria-label="Mosaigotchi"
+>
+  {squares.map((s) => (
+    <rect x={s.x} y={s.y} width={LIT} height={LIT} rx="2" />
+  ))}
+</svg>
+
+<style>
+  .wordmark {
+    display: block;
+    height: 1.5rem;
+    width: auto;
+    fill: currentColor;
+  }
+</style>

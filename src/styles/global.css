@@ -1,0 +1,335 @@
+/* Tokens, base type and the browser's own surfaces. The world is a hardware
+   bench: the page ground is the blue of an ESD mat, panels are a deeper cut
+   of the same blue, and the one accent is the yellow of an ESD label. */
+
+:root {
+  color-scheme: dark;
+
+  --mat: #2a569b;
+  --mat-deep: #1c3c72;
+  --mat-line: #3f6fb8;
+  /* The lamp's pool of light on the mat, under the device. */
+  --mat-lamp: #3566b0;
+  --ink: #0d1730;
+  --shell: #15171d;
+  --paper: #eef3fb;
+  --paper-dim: #c8d6ee;
+  /* Placeholders: dimmer than text, still 4.5:1 on a field. */
+  --paper-faint: #9fb6dc;
+  --field: #14305f;
+  --label: #ffd43b;
+  --label-up: #ffe072;
+  --label-down: #f2c21f;
+  --alert: #ffc2b8;
+
+  --font:
+    "Barlow Semi Condensed", "Arial Narrow", system-ui, -apple-system,
+    sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* A fixed scale, ratio 1.2. */
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.44rem;
+
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--mat-line) transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--mat);
+  color: var(--paper);
+  font: 400 var(--step-0) / 1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--label);
+  accent-color: var(--label);
+}
+
+::selection {
+  background: var(--label);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+p,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+
+h2 {
+  font: 600 var(--step-2) / 1.15 var(--font);
+  text-wrap: balance;
+}
+
+h3,
+legend {
+  font: 600 var(--step-1) / 1.2 var(--font);
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+  background: var(--label);
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 0.15em;
+}
+
+.skip:focus-visible {
+  top: 0.5rem;
+}
+
+/* ---- Layout ---- */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0.5rem clamp(1rem, 3vw, 2rem);
+}
+
+.tagline {
+  color: var(--paper-dim);
+}
+
+.lab-toggle {
+  margin-left: auto;
+}
+
+.credit {
+  padding: 0.75rem clamp(1rem, 3vw, 2rem) 1.25rem;
+  color: var(--paper-dim);
+  font-size: 0.875rem;
+}
+
+.credit a {
+  color: var(--paper);
+  text-underline-offset: 0.2em;
+}
+
+.bench {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  padding: 0.5rem clamp(1rem, 3vw, 2rem) 2rem;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  /* The one gradient on the page: lamp light pooling under the device. */
+  background: radial-gradient(
+    ellipse 58% 52% at 50% 36%,
+    var(--mat-lamp) 0%,
+    rgb(53 102 176 / 0) 100%
+  );
+}
+
+.side {
+  min-width: 0;
+}
+
+@media (min-width: 56.25rem) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+  }
+
+  body[data-adopted="1"][data-lab="0"] .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The lab scrolls on its own, so the device never leaves the view. */
+  .side {
+    position: sticky;
+    top: 1rem;
+    /* The window less the header and the bench's own padding. */
+    max-height: calc(100dvh - 6.25rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--radius-panel);
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 26rem) {
+  .tagline {
+    display: none;
+  }
+}
+
+/* Nobody home yet: the adoption form stands where the lab will be, and the
+   controls that need a pet stay away. Empty means the script has not said
+   yet, which hides both so neither flashes. */
+body:not([data-adopted="0"]) #adopt,
+body:not([data-adopted="1"]) #lab,
+body:not([data-adopted="1"]) #hands,
+body:not([data-adopted="1"]) #lab-toggle,
+body:not([data-adopted="1"]) .cable,
+body[data-adopted="1"][data-lab="0"] #side {
+  display: none;
+}
+
+/* ---- Panels and controls, shared by the hands strip and the lab ---- */
+
+.panel {
+  padding: 1rem;
+  border-radius: var(--radius-panel);
+  background: var(--mat-deep);
+}
+
+.btn,
+.hand {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--mat);
+  color: var(--paper);
+  font: 500 var(--step-0) / 1.2 var(--font);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.btn:hover,
+.hand:hover {
+  background: var(--mat-line);
+}
+
+.btn:active,
+.hand:active {
+  background: var(--mat-line);
+  translate: 0 1px;
+}
+
+.btn:disabled,
+.hand:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  translate: none;
+}
+
+/* On the mat itself (the header) a button takes the panel colour. */
+.lab-toggle {
+  background: var(--mat-deep);
+}
+
+.btn.primary {
+  background: var(--label);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: var(--label-up);
+}
+
+.btn.primary:active {
+  background: var(--label-down);
+}
+
+.btn.danger[data-armed="1"] {
+  background: var(--alert);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon .solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+.hint {
+  color: var(--paper-dim);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.noscript {
+  margin: 0 clamp(1rem, 3vw, 2rem) 2rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--label);
+  color: var(--ink);
+  font-weight: 500;
+}

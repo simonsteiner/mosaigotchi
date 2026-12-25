@@ -1,0 +1,198 @@
+---
+// The workbench beside the device: start any scene, override the needs and
+// the hardware, speed up time, and export the sprites for the firmware.
+// ui/lab.ts wires every control here by its id or data attribute.
+import { C, hexOf } from "../engine/palette.ts";
+import { MIC_BLOW } from "../engine/tuning.ts";
+import { PetState } from "../engine/types.ts";
+
+const SCENES = [
+  { label: "Overthinks", state: PetState.Overthink },
+  { label: "Hiccups", state: PetState.Hiccup },
+  { label: "Washed a mug", state: PetState.Chore },
+  { label: "Hot take", state: PetState.HotTake },
+  { label: "Scrolling", state: PetState.Scroll },
+  { label: "Deployed", state: PetState.Deploy },
+  { label: "Found a rock", state: PetState.Gift },
+  { label: "Tells a joke", state: PetState.JokeTell },
+  { label: "Soup", state: PetState.SoupIntro },
+  { label: "Visit", state: PetState.Visit },
+  { label: "Feed", state: PetState.Feed },
+  { label: "Pats", state: PetState.Pat },
+  { label: "Shake", state: PetState.Shake },
+  { label: "Battery low", state: PetState.BatteryLow },
+  { label: "Needs space", state: PetState.SpaceAsk },
+  { label: "Boot", state: PetState.Boot },
+];
+
+// The swatches are the colours of the three meters on the idle screen.
+const NEEDS = [
+  { key: "fullness", label: "Fullness", colour: hexOf(C.Yellow) },
+  { key: "affection", label: "Affection", colour: hexOf(C.Pink) },
+  { key: "ego", label: "Ego", colour: hexOf(C.Sky) },
+];
+
+const SPEEDS = [1, 10, 60];
+---
+
+<section class="lab panel" id="lab" aria-labelledby="lab-title">
+  <header class="lab-head">
+    <h2 id="lab-title">Hardware and concept lab</h2>
+    <p class="state">
+      State
+      <output id="state-id" class="state-id" translate="no">
+        BOOT
+      </output>
+    </p>
+  </header>
+
+  <section class="lab-section" aria-labelledby="lab-scenes">
+    <h3 id="lab-scenes">Scenes</h3>
+    <div class="scenes">
+      {SCENES.map((s) => (
+        <button class="btn" type="button" data-scene={s.state}>
+          {s.label}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="lab-section" aria-labelledby="lab-needs">
+    <h3 id="lab-needs">Needs</h3>
+    {NEEDS.map((n) => (
+      <div class="slider">
+        <label for={`stat-${n.key}`}>
+          <span class="swatch" style={`background:${n.colour}`} />
+          {n.label}
+        </label>
+        <output id={`stat-${n.key}-out`} for={`stat-${n.key}`}>
+          0
+        </output>
+        <input
+          id={`stat-${n.key}`}
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="0"
+          data-stat={n.key}
+        />
+      </div>
+    ))}
+  </section>
+
+  <section class="lab-section" aria-labelledby="lab-hardware">
+    <h3 id="lab-hardware">Hardware</h3>
+    <div class="slider">
+      <label for="battery">Battery</label>
+      <output id="battery-out" for="battery">
+        0%
+      </output>
+      <input id="battery" type="range" min="0" max="100" step="1" value="0" />
+    </div>
+
+    <div class="row">
+      <span id="usb-label">USB-C cable</span>
+      <button
+        class="switch"
+        id="usb-switch"
+        type="button"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="usb-label"
+      >
+        <span class="switch-thumb" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="stack">
+      <button class="btn" id="mic-enable" type="button">
+        Use the microphone
+      </button>
+      <div
+        class="level"
+        id="mic-meter"
+        role="meter"
+        aria-label="Microphone level"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        style={`--blow:${MIC_BLOW * 100}%`}
+      >
+        <span class="level-fill"></span>
+        <span class="level-mark" aria-hidden="true"></span>
+      </div>
+      <p class="hint" id="mic-status" aria-live="polite">
+        Blowing counts past the mark. Without a microphone, hold Blow.
+      </p>
+    </div>
+
+    <div class="stack">
+      <button class="btn" id="motion-enable" type="button">
+        Use the motion sensor
+      </button>
+      <p class="hint" id="motion-status" aria-live="polite">
+        On a phone, shake it for real. Elsewhere, hold Shake.
+      </p>
+    </div>
+
+    <div class="row">
+      <label for="voice">Voice</label>
+      <select id="voice" name="voice">
+        <option value="speech">Speech</option>
+        <option value="babble">Babble</option>
+        <option value="off">Off</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="lab-section">
+    <fieldset class="segmented">
+      <legend>Time</legend>
+      <div class="segments">
+        {SPEEDS.map((s) => (
+          <label>
+            <input type="radio" name="time-scale" value={s} checked={s === 1} />
+            <span>{s}x</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    <p class="hint">
+      Speeds up hunger, the battery and how often things happen.
+    </p>
+  </section>
+
+  <section class="lab-section" aria-labelledby="lab-takes">
+    <h3 id="lab-takes">
+      <label for="takes">Inside jokes</label>
+    </h3>
+    <textarea
+      id="takes"
+      name="takes"
+      rows="4"
+      spellcheck="false"
+      autocomplete="off"
+      aria-describedby="takes-hint"
+    ></textarea>
+    <p class="hint" id="takes-hint">
+      One per line, up to five. The pet says them as its hot takes.
+      <span id="takes-status" aria-live="polite"></span>
+    </p>
+  </section>
+
+  <section class="lab-section" aria-labelledby="lab-firmware">
+    <h3 id="lab-firmware">Firmware</h3>
+    <div class="stack">
+      <button class="btn" id="download-sprites" type="button">
+        Download sprites.h
+      </button>
+      <p class="hint">
+        The palette, both fonts and every sprite as a C header for ESP-IDF.
+      </p>
+      <button class="btn danger" id="factory-reset" type="button">
+        Factory reset
+      </button>
+    </div>
+  </section>
+</section>
