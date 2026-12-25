@@ -125,9 +125,8 @@
 
 /* A wide window, and a low one that is wide enough (a phone on its side):
    stacked, a low window has no room for the device above the panel, and
-   the device would scroll away from the controls that change it. The
-   first stacked rule below holds the opposite of this query; change them
-   together. */
+   the device would scroll away from the controls that change it.
+   Whatever this query does not match is stacked. */
 @media (min-width: 56.25rem), (min-width: 40rem) and (max-height: 29.99rem) {
   /* The device sits in the middle of the height the panel beside it
      takes, and both in the middle of a tall window. The column is as wide
@@ -168,17 +167,17 @@
    window's edge, less the header and a margin. */
 @media (min-width: 40rem) and (max-height: 26rem) {
   .side {
-    max-height: calc(100dvh - 5rem);
+    max-height: calc(100dvh - var(--top-h));
   }
 }
 
 /* ---- Stacked: the panel is below the device ---- */
 
-/* Stacked, the page scrolls, and it is the one the button row asks. */
-@media (max-width: 39.99rem), (max-width: 56.24rem) and (min-height: 30rem) {
-  html {
-    container-type: scroll-state;
-  }
+/* Stacked, the page scrolls, and it is the one the button row asks.
+   Beside, the panel is the nearer container and answers first, so this
+   needs no query that mirrors the one above. */
+html {
+  container-type: scroll-state;
 }
 
 /* Whatever the panel changes shows on the device, so the device stays in

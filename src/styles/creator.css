@@ -155,6 +155,11 @@
   outline-offset: -1px;
 }
 
+/* It still works, so it still answers the pointer. */
+.pill[data-idle]:hover input:not(:checked) + span {
+  background: var(--mat);
+}
+
 .pick[data-idle] select {
   border-style: dashed;
   color: var(--paper-dim);

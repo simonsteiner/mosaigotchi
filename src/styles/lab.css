@@ -126,9 +126,10 @@ select {
 }
 
 /* The note on why the scenes rest. Its region is always there, so a
-   screen reader hears the note arrive; empty, it gives its row's gap back. */
+   screen reader hears the note arrive. Empty, it steps out of the fold's
+   grid, where it would hold a row and that row's gap. */
 .scene-status:has([hidden]) {
-  margin-bottom: -1rem;
+  position: absolute;
 }
 
 .scenes {
