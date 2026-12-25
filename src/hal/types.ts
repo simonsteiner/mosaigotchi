@@ -1,0 +1,47 @@
+// The hardware abstraction layer: the handful of things the engine needs
+// from a device. webHal.ts implements it with browser APIs; the firmware
+// implements the same interface over the touch panel, IMU, I2S microphone,
+// display driver, buzzer and NVS.
+
+import type { Effect, HardwareInputEvent } from "../engine/types.ts";
+
+/** How the pet's lines are voiced. */
+export type VoiceMode = "speech" | "babble" | "off";
+
+export interface HardwareAdapter {
+  /** The input events since the last call. */
+  pollInputs(): HardwareInputEvent[];
+  /** Microphone level (0 to 1) and whether the device is being shaken. */
+  sensors(): { mic: number; shaking: boolean };
+  /** Shows a frame of 48 * 48 palette indices; flip turns it 180 degrees. */
+  present(fb: Uint8Array, flip: boolean): void;
+  /** Speaks, beeps, plays or buzzes; a "save" effect is not for the HAL. */
+  perform(effect: Effect): void;
+  /** The saved pet, or null when there is none. */
+  load(): string | null;
+  save(text: string): void;
+}
+
+/** The browser's adapter, with the stand-ins a desktop needs. */
+export interface WebHal extends HardwareAdapter {
+  /** Queues an event from an on-page button. */
+  pushInput(ev: HardwareInputEvent): void;
+  /** Plugs or unplugs the simulated USB-C cable. */
+  setPlugged(plugged: boolean): void;
+  /** Stand-in for the accelerometer: true while a key or button is held. */
+  holdShake(on: boolean): void;
+  /** Stand-in for the microphone: reads as full level while held. */
+  holdBlow(on: boolean): void;
+  /** Asks for the microphone; false when refused or missing. */
+  enableMic(): Promise<boolean>;
+  micOn(): boolean;
+  /** Asks for the motion sensor; false when refused or missing. */
+  enableMotion(): Promise<boolean>;
+  motionOn(): boolean;
+  setMuted(muted: boolean): void;
+  setVoice(mode: VoiceMode): void;
+  /** Starts audio; browsers allow that only from a user gesture. */
+  unlockAudio(): void;
+  stopSound(): void;
+  dispose(): void;
+}
