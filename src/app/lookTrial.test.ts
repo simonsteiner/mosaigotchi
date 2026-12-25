@@ -185,17 +185,26 @@ test("the adoption screen never saves the name being typed", () => {
   assert.equal(m.name, "NOODLE");
 });
 
-test("a try that starts in the device's menu closes it, so the pet shows", () => {
+test("a try closes the device's menu when it starts and when it changes the pet", () => {
   const m = home();
   const trial = createTrial();
-  enter(m, PetState.Menu, []);
   const out: Effect[] = [];
+  // Change look tries the pet's own look on. The menu closes although
+  // nothing changes yet: the form must not open over a pet nobody sees.
+  enter(m, PetState.Menu, []);
+  assert.ok(tryLook(m, trial, { ...m.look }, out));
+  assert.equal(m.state, PetState.Idle);
+
+  // Later too: the menu opened while the creator is open hides the pet
+  // just the same when another look is picked.
+  enter(m, PetState.Menu, []);
   assert.ok(tryLook(m, trial, OTHER, out));
   assert.equal(m.state, PetState.Idle);
 
-  // Later, the menu is the owner's to use: STYLE there changes the try.
+  // A later try with the look the pet already wears leaves the menu to
+  // the owner: STYLE there changes the try.
   enter(m, PetState.Menu, []);
-  assert.ok(tryLook(m, trial, FIRST, out));
+  assert.ok(tryLook(m, trial, OTHER, out));
   assert.equal(m.state, PetState.Menu);
 });
 

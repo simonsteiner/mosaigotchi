@@ -119,8 +119,9 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
       else if (borrowed || name.value === "") name.value = pick(NAMES) ?? "";
     }
     showValues(form, look);
-    // Which fields make no difference takes a few dozen drawings: after
-    // the frame, and once for a burst of changes.
+    // Which options make no difference takes a drawing for every option
+    // of every field, about a hundred: after the frame, and once for a
+    // burst of changes.
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => showIdle(form, look), 60);
   }
@@ -284,8 +285,8 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
     before = s.state;
     // Nobody to restyle: with nobody home, when the pet walks out while
     // it is trying things on, and on a dead screen, which shows no pet.
-    const nobody =
-      !s.adopted || s.state === PetState.Gone || s.state === PetState.Dead;
+    // The same answer the lab's scenes get, so the two never disagree.
+    const nobody = s.sceneBlock !== "";
     if (nobody && editing) {
       // The form leaves the page under the keyboard: the focus goes to
       // the button that opened it, which rests but stays.
