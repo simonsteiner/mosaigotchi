@@ -216,7 +216,7 @@ export function createSimulator(hal: WebHal) {
      * saved until keepLook().
      */
     tryLook(look: Look): void {
-      if (tryLook(m, trial, look)) publish();
+      act((out) => tryLook(m, trial, look, out));
     },
     /**
      * Makes the look on the device the pet's own. An empty name keeps the

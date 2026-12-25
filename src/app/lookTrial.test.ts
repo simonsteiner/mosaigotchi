@@ -10,7 +10,7 @@ import { createModel } from "../engine/model.ts";
 import { restore, serialize } from "../engine/persist.ts";
 import { adopt, enter, preview, step } from "../engine/petFsm.ts";
 import { TICK_MS } from "../engine/tuning.ts";
-import { PetState, type PetModel } from "../engine/types.ts";
+import { PetState, type Effect, type PetModel } from "../engine/types.ts";
 import {
   createTrial,
   dropLook,
@@ -71,7 +71,7 @@ test("a tried look shows on the pet and leaves the rest of it alone", () => {
   const m = home();
   const trial = createTrial();
   const stats = { ...m.stats };
-  assert.ok(tryLook(m, trial, OTHER));
+  assert.ok(tryLook(m, trial, OTHER, []));
   assert.equal(lookKey(m.look), lookKey(OTHER));
   assert.equal(m.name, "PIP");
   assert.equal(m.state, PetState.Idle);
@@ -81,8 +81,8 @@ test("a tried look shows on the pet and leaves the rest of it alone", () => {
 test("a save while trying holds the look the pet really has", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
-  tryLook(m, trial, EXAMPLES[4]!.look);
+  tryLook(m, trial, OTHER, []);
+  tryLook(m, trial, EXAMPLES[4]!.look, []);
   const back = reloaded(m, trial);
   assert.equal(lookKey(back.look), lookKey(FIRST));
   assert.equal(back.name, "PIP");
@@ -91,13 +91,13 @@ test("a save while trying holds the look the pet really has", () => {
 test("keeping makes the tried look the pet's own, and a name with it", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
+  tryLook(m, trial, OTHER, []);
   assert.ok(keepLook(m, trial, ""));
   assert.equal(trial.kept, null);
   assert.equal(m.name, "PIP");
   assert.equal(lookKey(reloaded(m, trial).look), lookKey(OTHER));
 
-  tryLook(m, trial, FIRST);
+  tryLook(m, trial, FIRST, []);
   assert.ok(keepLook(m, trial, " noodle "));
   assert.equal(m.name, "NOODLE");
   assert.equal(lookKey(reloaded(m, trial).look), lookKey(FIRST));
@@ -106,7 +106,7 @@ test("keeping makes the tried look the pet's own, and a name with it", () => {
 test("a name the screen cannot show keeps nothing", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
+  tryLook(m, trial, OTHER, []);
   assert.equal(keepLook(m, trial, "~~~"), false);
   assert.equal(m.name, "PIP");
   assert.notEqual(trial.kept, null);
@@ -116,7 +116,7 @@ test("a name the screen cannot show keeps nothing", () => {
 test("dropping puts the pet's own look back", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
+  tryLook(m, trial, OTHER, []);
   dropLook(m, trial);
   assert.equal(lookKey(m.look), lookKey(FIRST));
   assert.equal(trial.kept, null);
@@ -128,7 +128,7 @@ test("dropping puts the pet's own look back", () => {
 test("STYLE on the device during a try changes the try, not the pet", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
+  tryLook(m, trial, OTHER, []);
   style(m);
   assert.notEqual(m.look.top, OTHER.top);
   const shown = lookKey(m.look);
@@ -145,7 +145,7 @@ test("STYLE on the device during a try changes the try, not the pet", () => {
 test("dropping after STYLE on the device takes that off too", () => {
   const m = home();
   const trial = createTrial();
-  tryLook(m, trial, OTHER);
+  tryLook(m, trial, OTHER, []);
   style(m);
   dropLook(m, trial);
   assert.equal(lookKey(m.look), lookKey(FIRST));
@@ -155,20 +155,20 @@ test("nobody home, nothing to try on or keep", () => {
   const m = unboxed();
   const trial = createTrial();
   assert.equal(isHome(m), false);
-  assert.equal(tryLook(m, trial, OTHER), false);
+  assert.equal(tryLook(m, trial, OTHER, []), false);
   assert.equal(keepLook(m, trial, "PIP"), false);
   assert.equal(trial.kept, null);
 
   const gone = home();
   gone.left = true;
   assert.equal(isHome(gone), false);
-  assert.equal(tryLook(gone, trial, OTHER), false);
+  assert.equal(tryLook(gone, trial, OTHER, []), false);
 });
 
 test("a look the engine does not know is not tried on", () => {
   const m = home();
   const trial = createTrial();
-  assert.equal(tryLook(m, trial, null as unknown as Look), false);
+  assert.equal(tryLook(m, trial, null as unknown as Look, []), false);
   assert.equal(trial.kept, null);
   assert.equal(lookKey(m.look), lookKey(FIRST));
 });
@@ -183,4 +183,26 @@ test("the adoption screen never saves the name being typed", () => {
   assert.equal(isHome(back), false);
   // The model on the device keeps the name it is showing.
   assert.equal(m.name, "NOODLE");
+});
+
+test("a try that starts in the device's menu closes it, so the pet shows", () => {
+  const m = home();
+  const trial = createTrial();
+  enter(m, PetState.Menu, []);
+  const out: Effect[] = [];
+  assert.ok(tryLook(m, trial, OTHER, out));
+  assert.equal(m.state, PetState.Idle);
+
+  // Later, the menu is the owner's to use: STYLE there changes the try.
+  enter(m, PetState.Menu, []);
+  assert.ok(tryLook(m, trial, FIRST, out));
+  assert.equal(m.state, PetState.Menu);
+});
+
+test("a try leaves every other scene to play on", () => {
+  const m = home();
+  const trial = createTrial();
+  enter(m, PetState.Feed, []);
+  assert.ok(tryLook(m, trial, OTHER, []));
+  assert.equal(m.state, PetState.Feed);
 });

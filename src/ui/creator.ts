@@ -212,6 +212,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
   }
 
   change.addEventListener("click", () => {
+    if (change.getAttribute("aria-disabled") === "true") return;
     editing = true;
     document.body.dataset.creator = "1";
     setCopy();
@@ -281,11 +282,18 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
       sync();
     }
     before = s.state;
-    // Nobody home, nobody to restyle: not from the lab, and not any more
-    // when the pet walks out while it is trying things on.
-    const nobody = !s.adopted || s.state === PetState.Gone;
-    if (nobody) close(false);
-    change.disabled = nobody;
+    // Nobody to restyle: with nobody home, when the pet walks out while
+    // it is trying things on, and on a dead screen, which shows no pet.
+    const nobody =
+      !s.adopted || s.state === PetState.Gone || s.state === PetState.Dead;
+    if (nobody && editing) {
+      // The form leaves the page under the keyboard: the focus goes to
+      // the button that opened it, which rests but stays.
+      const inside = form.contains(document.activeElement);
+      close(false);
+      if (inside) change.focus();
+    }
+    change.setAttribute("aria-disabled", String(nobody));
     // The look on the device changed without the controls (STYLE in its
     // own menu): the controls follow, so both always show the same try.
     if (editing && s.look !== lookKey(readLook(form))) {
