@@ -5,6 +5,7 @@
 // (set here), data-lab (set here) and data-creator (set by creator.ts).
 
 import { createSimulator } from "../app/simulator.ts";
+import { PetState } from "../engine/types.ts";
 import { createWebHal } from "../hal/webHal.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
 import { initCreator } from "./creator.ts";
@@ -16,6 +17,8 @@ const bezel = byId("bezel", HTMLElement);
 const screen = byId("screen", HTMLElement);
 const port = byId("port", HTMLButtonElement);
 const live = byId("caption-live", HTMLElement);
+/** What the hands strip says about a dead screen; hands.ts shows it. */
+const deadLine = byId("hands-status", HTMLElement).textContent.trim();
 const side = byId("side", HTMLElement);
 const toggle = byId("lab-toggle", HTMLButtonElement);
 const header = byId("top", HTMLElement);
@@ -125,13 +128,18 @@ function show(s: SimSnapshot): void {
   bezel.dataset.flip = s.flip ? "1" : "0";
   bezel.dataset.plugged = s.plugged ? "1" : "0";
   bezel.dataset.led = led(s);
+  // CSS shows the screen as pressable only while a tap would be taken.
+  bezel.dataset.accepts = s.accepts;
   // No cable lies ready before somebody lives here.
   port.disabled = !s.adopted;
   port.setAttribute(
     "aria-label",
     s.plugged ? "Unplug the USB-C cable" : "Plug in the USB-C cable",
   );
-  if (live.textContent !== s.caption) live.textContent = s.caption;
+  // A dead screen has no caption: a screen reader hears what wakes it,
+  // through the region that is already there and spoke the last caption.
+  const spoken = s.state === PetState.Dead ? deadLine : s.caption;
+  if (live.textContent !== spoken) live.textContent = spoken;
 }
 
 simStore.subscribe(show);

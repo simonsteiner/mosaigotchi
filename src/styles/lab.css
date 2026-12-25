@@ -125,6 +125,12 @@ select {
   letter-spacing: 0.06em;
 }
 
+/* The note on why the scenes rest. Its region is always there, so a
+   screen reader hears the note arrive; empty, it gives its row's gap back. */
+.scene-status:has([hidden]) {
+  margin-bottom: -1rem;
+}
+
 .scenes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

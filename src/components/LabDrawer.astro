@@ -98,6 +98,9 @@ const SPEEDS = [1, 10, 60];
   <details class="fold">
     <summary>Scenes</summary>
     <div class="fold-body">
+      <div class="scene-status" role="status">
+        <p class="hint" id="scene-note" hidden></p>
+      </div>
       {SCENES.map((group) => (
         <div class="pick" role="group" aria-label={group.label}>
           <p class="pick-label">{group.label}</p>

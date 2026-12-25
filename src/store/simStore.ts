@@ -4,6 +4,7 @@
 // nothing on the page reacts to every frame.
 
 import { PetState, type PetStateId, type PetStats } from "../engine/types.ts";
+import type { SceneBlock } from "../app/controls.ts";
 import type { VoiceMode } from "../hal/types.ts";
 
 export type TimeScale = 1 | 10 | 60;
@@ -31,6 +32,10 @@ export interface SimSnapshot {
   readonly look: string;
   /** What the screen says right now, for the live region. */
   readonly caption: string;
+  /** The touches the pet takes right now, as acceptsKey() writes them. */
+  readonly accepts: string;
+  /** Why the lab cannot start a scene; empty when it can. */
+  readonly sceneBlock: SceneBlock;
 }
 
 export type SimListener = (snapshot: SimSnapshot) => void;
@@ -51,6 +56,8 @@ let snapshot: SimSnapshot = {
   flip: false,
   look: "",
   caption: "",
+  accepts: "",
+  sceneBlock: "nobody",
 };
 
 const listeners = new Set<SimListener>();

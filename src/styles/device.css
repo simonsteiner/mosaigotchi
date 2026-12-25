@@ -134,6 +134,13 @@ body[data-adopted="0"] .bezel {
   scroll-margin-top: 5rem;
 }
 
+/* A hand only where a tap or a rub is taken (ui/main.ts writes what the
+   pet takes right now): not on the adoption screen, a dead screen or a
+   scene that plays to its end. */
+.bezel:not([data-accepts~="tap"], [data-accepts~="rub"]) .screen {
+  cursor: default;
+}
+
 .screen:focus-visible {
   outline-offset: 0.9cqw;
 }
@@ -313,6 +320,31 @@ body[data-adopted="0"] .bezel {
   background: var(--label);
   box-shadow: none;
   color: var(--ink);
+}
+
+/* Held while it rests, a hand does not light up: the pet takes nothing. */
+.hand.hold[aria-disabled="true"][aria-pressed="true"] {
+  background: var(--mat);
+  box-shadow: inset 0 0 0 1px var(--control-line);
+  color: var(--paper);
+}
+
+/* The screen is dead: the line says why, and the one hand that wakes it
+   stands out. */
+.hands-status {
+  margin: 0.625rem 0.25rem 0.25rem;
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* It takes the hint's place, so the strip keeps the height the device's
+   size was worked out with. */
+.hands[data-dead] .hint {
+  display: none;
+}
+
+.hands[data-dead] #hand-plug {
+  box-shadow: inset 0 0 0 2px var(--label);
 }
 
 #hand-sound[aria-pressed="true"] .sound-off,

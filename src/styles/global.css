@@ -209,11 +209,23 @@ textarea {
   translate: 0 1px;
 }
 
+/* Off for good (disabled), or resting for now (aria-disabled): a control
+   that would do nothing this moment stays in the tab order and keeps the
+   focus, so nothing jumps while a scene comes and goes. */
 .btn:disabled,
-.hand:disabled {
+.hand:disabled,
+.btn[aria-disabled="true"],
+.hand[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
   translate: none;
+}
+
+.btn[aria-disabled="true"]:hover,
+.hand[aria-disabled="true"]:hover,
+.btn[aria-disabled="true"]:active,
+.hand[aria-disabled="true"]:active {
+  background: var(--mat);
 }
 
 /* On the mat itself (the header) a button takes the panel colour, and a

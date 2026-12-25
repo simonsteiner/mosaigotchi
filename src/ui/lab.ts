@@ -2,6 +2,7 @@
 // every readout follows the store. A slider follows the pet too, except
 // while a pointer holds it, so decay never pulls it out from under a thumb.
 
+import { sceneRuns, type SceneBlock } from "../app/controls.ts";
 import type { Simulator } from "../app/simulator.ts";
 import type { PetStateId, StatKey } from "../engine/types.ts";
 import { buildSpritesHeader } from "../hal/cExporter.ts";
@@ -40,14 +41,33 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function initScenes(sim: Simulator): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "button[data-scene]",
-  )) {
+/** Why the scene buttons rest, as the fold says it. */
+const SCENE_NOTES: Record<SceneBlock, string> = {
+  "": "",
+  nobody: "Nobody lives here: only Boot runs until a pet moves in.",
+  power: "The battery is empty: plug in the cable or raise the battery first.",
+};
+
+function initScenes(sim: Simulator): (s: SimSnapshot) => void {
+  const note = byId("scene-note", HTMLElement);
+  const buttons = [
+    ...document.querySelectorAll<HTMLButtonElement>("button[data-scene]"),
+  ];
+  for (const button of buttons) {
     button.addEventListener("click", () => {
       sim.trigger(button.dataset.scene as PetStateId);
     });
   }
+  // A scene that cannot run rests, and the note says what it waits for.
+  return (s) => {
+    for (const button of buttons) {
+      const runs = sceneRuns(s.sceneBlock, button.dataset.scene as PetStateId);
+      button.setAttribute("aria-disabled", String(!runs));
+    }
+    note.hidden = s.sceneBlock === "";
+    const text = SCENE_NOTES[s.sceneBlock];
+    if (note.textContent !== text) note.textContent = text;
+  };
 }
 
 function initNeeds(sim: Simulator): (s: SimSnapshot) => void {
@@ -204,7 +224,7 @@ export function initLab(
   const showHardware = initHardware(sim, hal);
   const showTime = initTime(sim);
   const clearTakes = initTakes(sim);
-  initScenes(sim);
+  const showScenes = initScenes(sim);
   initFirmware(sim, () => {
     clearTakes();
     // The next owner finds the lab as a first launch has it.
@@ -216,6 +236,7 @@ export function initLab(
     stateId.textContent = s.state;
     petId.textContent = s.name;
     showNeeds(s);
+    showScenes(s);
     showHardware(s);
     showTime(s);
   }

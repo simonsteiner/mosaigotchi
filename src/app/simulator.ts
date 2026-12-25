@@ -21,10 +21,10 @@ import {
 import type { VoiceMode, WebHal } from "../hal/types.ts";
 import { simStore, type TimeScale } from "../store/simStore.ts";
 import { captionOf } from "./caption.ts";
+import { acceptsKey, canTrigger, sceneBlock } from "./controls.ts";
 import {
   createTrial,
   dropLook,
-  isHome,
   keepLook,
   lookKey,
   toSave,
@@ -88,6 +88,8 @@ export function createSimulator(hal: WebHal) {
       flip: m.flip,
       look: lookKey(m.look),
       caption: captionOf(m),
+      accepts: acceptsKey(m),
+      sceneBlock: sceneBlock(m),
     });
   }
 
@@ -154,10 +156,9 @@ export function createSimulator(hal: WebHal) {
   raf = requestAnimationFrame(frame);
 
   return {
-    /** Starts a scene from the lab. Only BOOT works with nobody home. */
+    /** Starts a scene from the lab, when controls.ts says it can run. */
     trigger(state: PetStateId): void {
-      if (state === PetState.Adopt) return;
-      if (state !== PetState.Boot && !isHome(m)) return;
+      if (!canTrigger(m, state)) return;
       hal.stopSound();
       if (state === PetState.Boot) m.awayMs = 0;
       if (state === PetState.BatteryLow) {
