@@ -64,16 +64,12 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
 /**
  * For every field, the options that would change nothing on the picture
  * of `look` if they were picked now: found by drawing, so it holds for
- * parts and species this file has never heard of. `fields` narrows the
- * question to some of them.
+ * parts and species this file has never heard of.
  */
-export function idleOptions(
-  look: Look,
-  fields: readonly LookField[] = LOOK_FIELDS,
-): Map<string, Set<string>> {
+export function idleOptions(look: Look): Map<string, Set<string>> {
   const idle = new Map<string, Set<string>>();
   const now = petImage(look, "neutral", "stand").img.data;
-  for (const field of fields) {
+  for (const field of LOOK_FIELDS) {
     const unseen = new Set<string>();
     for (const o of field.options) {
       if (o.id === look[field.key]) continue;
@@ -87,27 +83,19 @@ export function idleOptions(
   return idle;
 }
 
-/** The fields every other option of which is in `options`. */
-function wholly(
-  options: Map<string, Set<string>>,
-  fields: readonly LookField[],
-): Set<string> {
+/**
+ * The fields no option of which changes the picture: those every other
+ * option of which is in `options`, the answer of idleOptions().
+ */
+export function idleFieldsOf(options: Map<string, Set<string>>): Set<string> {
   const idle = new Set<string>();
-  for (const field of fields) {
+  for (const field of LOOK_FIELDS) {
     const others = field.options.length - 1;
     if (others > 0 && options.get(field.key)?.size === others) {
       idle.add(field.key);
     }
   }
   return idle;
-}
-
-/** The fields no option of which changes the picture of `look`. */
-export function idleFields(
-  look: Look,
-  fields: readonly LookField[] = LOOK_FIELDS,
-): Set<string> {
-  return wholly(idleOptions(look, fields), fields);
 }
 
 /** What a fold says beside its name when `idle` of its `total` fields are. */
@@ -153,7 +141,7 @@ export function showIdle(form: HTMLFormElement, look: Look): void {
   // shut) is brought in step when it opens: the drawing is not free.
   if (form.getClientRects().length === 0) return;
   const options = idleOptions(look);
-  const idle = wholly(options, LOOK_FIELDS);
+  const idle = idleFieldsOf(options);
   for (const el of form.querySelectorAll<HTMLElement>("[data-field]")) {
     const key = el.dataset.field ?? "";
     const unseen = options.get(key);

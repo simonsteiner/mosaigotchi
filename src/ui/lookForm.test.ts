@@ -11,7 +11,7 @@ import {
   randomLook,
   type Look,
 } from "../engine/looks.ts";
-import { foldNote, idleFields, idleOptions, starterOf } from "./lookForm.ts";
+import { foldNote, idleFieldsOf, idleOptions, starterOf } from "./lookForm.ts";
 
 function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -49,7 +49,7 @@ test("an idle field is one no option of which changes the picture", () => {
     randomLook(2),
   ];
   for (const look of looks) {
-    const idle = idleFields(look);
+    const idle = idleFieldsOf(idleOptions(look));
     const now = petImage(look, "neutral", "stand").img.data;
     for (const field of LOOK_FIELDS) {
       const others = field.options.filter((o) => o.id !== look[field.key]);
@@ -61,7 +61,8 @@ test("an idle field is one no option of which changes the picture", () => {
 
 test("what kind of pet it is always shows", () => {
   for (const ex of EXAMPLES) {
-    assert.equal(idleFields(ex.look).has("species"), false, ex.id);
+    const idle = idleFieldsOf(idleOptions(ex.look));
+    assert.equal(idle.has("species"), false, ex.id);
   }
 });
 
@@ -72,13 +73,19 @@ test("a colour with nothing to colour is idle, and wakes with its part", () => {
   const picks = LOOK_FIELDS.filter((f) => f.kind === "pick");
   let woke = 0;
   for (const ex of EXAMPLES) {
-    const idle = idleFields(ex.look);
+    const idle = idleFieldsOf(idleOptions(ex.look));
     for (const colour of swatches) {
       if (!idle.has(colour.key)) continue;
       const wakes = picks.some((part) =>
         part.options.some((o) => {
           const worn = { ...ex.look, [part.key]: o.id } as Look;
-          return !idleFields(worn, [colour]).has(colour.key);
+          // Some other colour shows on the pet that wears the part.
+          const now = petImage(worn, "neutral", "stand").img.data;
+          return colour.options.some(
+            (c) =>
+              c.id !== worn[colour.key] &&
+              !same(now, drawn(worn, colour.key, c.id)),
+          );
         }),
       );
       if (wakes) woke++;
@@ -110,7 +117,7 @@ test("a single option can rest in a field that otherwise shows", () => {
   // and one that does not (a mark under the hair, say).
   const partly = EXAMPLES.some((ex) => {
     const idle = idleOptions(ex.look);
-    const fields = idleFields(ex.look);
+    const fields = idleFieldsOf(idle);
     return LOOK_FIELDS.some(
       (f) => !fields.has(f.key) && (idle.get(f.key)?.size ?? 0) > 0,
     );
