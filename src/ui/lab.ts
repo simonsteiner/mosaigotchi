@@ -41,6 +41,18 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * A sensor's answer to being asked. One that throws is a no: the button
+ * that asked rests meanwhile, and has to come back whatever happened.
+ */
+async function answer(ask: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await ask();
+  } catch {
+    return false;
+  }
+}
+
 /** Why the scene buttons rest, as the fold says it. */
 const SCENE_NOTES: Record<SceneBlock, string> = {
   "": "",
@@ -118,18 +130,20 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
     if (resting(mic)) return;
     rest(mic, true);
     mic.textContent = "Asking for the microphone…";
-    const ok = await hal.enableMic();
+    const ok = await answer(() => hal.enableMic());
     rest(mic, ok);
     mic.textContent = ok ? "Microphone is on" : "Use the microphone";
+    // A no has more causes than a refusal (no microphone at all, one the
+    // browser allowed and could not start), so the line names none.
     micStatus.textContent = ok
       ? "Blow at the device: past the mark, the soup cools."
-      : "The browser did not allow the microphone. Allow it in the site settings, or hold Blow.";
+      : "The microphone did not start. Hold Blow instead. If the browser blocked it, allow it in the site settings.";
   });
 
   motion.addEventListener("click", async () => {
     if (resting(motion)) return;
     rest(motion, true);
-    const ok = await hal.enableMotion();
+    const ok = await answer(() => hal.enableMotion());
     rest(motion, ok);
     motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
     motionStatus.textContent = ok
