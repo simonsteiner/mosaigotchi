@@ -8,20 +8,27 @@
 import type { Simulator } from "../app/simulator.ts";
 import type { Accepts } from "../engine/accepts.ts";
 import { PetState } from "../engine/types.ts";
+import { createButtonPress, type ButtonEvent } from "../hal/buttonPress.ts";
 import type { WebHal } from "../hal/types.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest } from "./dom.ts";
 
 /**
  * Makes a button report "held" from press to release, by pointer or key,
- * and a click that came with neither as one short press.
+ * and a click that came with neither as one short press. The rules for
+ * the key and the click are createButtonPress in hal/buttonPress.ts.
  */
 function hold(button: HTMLButtonElement, set: (on: boolean) => void): void {
-  /** A key press is under way: the click it may end in is that press. */
-  let keyed = false;
+  const press = createButtonPress();
   function change(on: boolean): void {
     button.setAttribute("aria-pressed", String(on));
     set(on);
+  }
+  /** Applies what the rules make of a key, a click or a blur. */
+  function read(e: ButtonEvent): boolean {
+    const changes = press.read(e);
+    for (const on of changes) change(on);
+    return changes.length > 0;
   }
   button.addEventListener("pointerdown", (e) => {
     // Capture, so a finger that drifts off the button still ends the hold.
@@ -32,29 +39,14 @@ function hold(button: HTMLButtonElement, set: (on: boolean) => void): void {
     button.addEventListener(type, () => change(false));
   }
   button.addEventListener("keydown", (e) => {
-    if (e.repeat || (e.key !== " " && e.key !== "Enter")) return;
-    e.preventDefault();
-    keyed = true;
-    change(true);
+    // The key holds the button: no click of the browser's own on top.
+    if (read(e)) e.preventDefault();
   });
   button.addEventListener("keyup", (e) => {
-    if (e.key !== " " && e.key !== "Enter") return;
-    change(false);
-    // A browser that clicks on the key's release does so before this runs.
-    setTimeout(() => (keyed = false), 0);
+    if (read(e)) setTimeout(press.settle, 0);
   });
-  // Assistive technology presses a button with a click alone: no pointer,
-  // no key (detail is 0, as for a key's own click). That is the shortest
-  // press there is, and holds.ts makes it count.
-  button.addEventListener("click", (e) => {
-    if (e.detail !== 0 || keyed) return;
-    change(true);
-    change(false);
-  });
-  button.addEventListener("blur", () => {
-    keyed = false;
-    change(false);
-  });
+  button.addEventListener("click", read);
+  button.addEventListener("blur", read);
   // A long press on a phone would open the context menu mid-hold.
   button.addEventListener("contextmenu", (e) => e.preventDefault());
 }
@@ -100,7 +92,7 @@ export function initHands(sim: Simulator, hal: WebHal): void {
   function show(s: SimSnapshot): void {
     const accepts = s.accepts.split(" ");
     for (const [button, kind] of takes) {
-      button.setAttribute("aria-disabled", String(!accepts.includes(kind)));
+      rest(button, !accepts.includes(kind));
     }
     // A dead screen says nothing itself: the strip says what wakes it.
     const dead = s.state === PetState.Dead;
