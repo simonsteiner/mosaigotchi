@@ -45,6 +45,12 @@ body[data-adopted="0"] .device-slot {
       translate: none;
     }
 
+    /* The port hangs no further down than the mat goes under the device
+       here, or it would take taps meant for the panel below. */
+    .port {
+      --hang: min(2.75rem - var(--reach), 5cqw + 0.75rem);
+    }
+
     .cable {
       display: none;
     }
@@ -195,15 +201,20 @@ body[data-adopted="0"] .bezel {
   box-shadow: 0 0 1.8cqw #3ddc84;
 }
 
-/* The hit area is a thumb wide and hangs below the edge, so it never eats
-   taps meant for the bottom rows of the screen. */
+/* The hit area is a thumb wide and tall, and hangs below the edge: it
+   reaches no further up than the bezel is thick (7.14cqw), on the
+   smallest device too, so it never eats taps meant for the bottom rows of
+   the screen. */
 .port {
+  /* How far it reaches up over the bezel, and how far it hangs below. */
+  --reach: min(1.25rem, 6.5cqw);
+  --hang: calc(2.75rem - var(--reach));
   position: absolute;
   left: 50%;
-  bottom: -1.5rem;
+  bottom: calc(-1 * var(--hang));
   translate: -50% 0;
   width: max(4.5rem, 22cqw);
-  height: 2.75rem;
+  height: calc(var(--hang) + var(--reach));
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
@@ -214,7 +225,7 @@ body[data-adopted="0"] .bezel {
 .port-slot {
   position: absolute;
   left: 50%;
-  bottom: calc(1.5rem + 0.9cqw);
+  bottom: calc(var(--hang) + 0.9cqw);
   translate: -50% 0;
   width: 15cqw;
   height: 1.5cqw;
