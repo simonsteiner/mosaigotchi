@@ -250,8 +250,10 @@ body[data-adopted="0"] .bezel {
 }
 
 /* A dead screen says nothing, and the line that does is in the hands
-   strip, which a low window has below its edge: what wakes the device
-   stands out on the device itself, the port and the cable under it.
+   strip, which a low window has below its edge (bench.css stands the
+   line beside the device where it can, not in a stacked low window):
+   what wakes the device stands out on the device itself, the port and
+   the cable under it.
    The selector outranks the hover above, which would dim it. */
 .bezel[data-dead] .port .port-slot {
   box-shadow:

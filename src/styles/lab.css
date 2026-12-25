@@ -374,3 +374,20 @@ input[type="range"]:focus-visible {
     transition: none;
   }
 }
+
+/* The dead line at the lab's foot, for a low window beside the device
+   (bench.css says when it shows). It stays at the bottom of the panel
+   while the lab scrolls under it, like the creator's button row, so no
+   control moves when the battery runs out under the slider. */
+.lab .dead-note {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 1rem -1rem -1rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--mat-line);
+  background: var(--mat-deep);
+  color: var(--label);
+  font: 600 var(--step--1) / 1.4 var(--font);
+  text-wrap: balance;
+}

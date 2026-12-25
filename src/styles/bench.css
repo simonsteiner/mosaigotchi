@@ -121,6 +121,13 @@
   text-underline-offset: 0.2em;
 }
 
+/* The line for a dead screen again, twice (the hands strip has the
+   first): on the mat and at the lab's foot. Only a low window beside the
+   device shows one of them, below. */
+.dead-note {
+  display: none;
+}
+
 /* ---- Beside the device ---- */
 
 /* A wide window, and a low one that is wide enough (a phone on its side):
@@ -159,6 +166,61 @@
     scrollbar-width: thin;
     /* The button row asks it whether more of the form is below. */
     container-type: scroll-state;
+  }
+
+  /* ---- A dead screen in a low window ---- */
+
+  /* A dead screen says nothing, and the line that says what wakes it is
+     in the hands strip. Under 32rem of height the strip's line can be
+     under the window's edge: with a device of 17rem it ends 29.3rem down
+     the page, and a device that snaps up (to 18.7rem at a pixel ratio of
+     1.25) takes it to 31.1rem. So here the line stands beside the device
+     instead of in the strip, where its place stays empty: on the mat, or
+     at the foot of the lab when that is open. Either one lies over what
+     is there already and moves nothing: the stage keeps its width, the
+     strip its height, the lab its controls where a hand has them. */
+  @media (max-height: 31.99rem) {
+    .hands-status {
+      display: none;
+    }
+
+    /* The lab's copy; lab.css has its look. */
+    .lab .dead-note {
+      display: block;
+    }
+
+    /* Named, so the note can lie in the same cell. */
+    .stage {
+      grid-area: 1 / 1;
+    }
+
+    /* Nobody beside the device: a label on the mat to its right, about
+       level with its middle. The device is 17rem wide here, give or take
+       what it snaps by, and stands in the middle of the bench. The label
+       stays in the window while the page scrolls. The margin below is
+       the room the hands strip takes (8.0625rem with a hint of two
+       lines) and a gap: scrolled that far, the strip pushes the label
+       out of the window before the two meet. Its own ground, like the strip's: the lamp's
+       light on the mat is too bright for yellow letters. */
+    body[data-adopted="1"][data-lab="0"]:not([data-creator="1"])
+      .bench
+      > .dead-note {
+      display: block;
+      grid-area: 1 / 1;
+      align-self: start;
+      justify-self: start;
+      position: sticky;
+      top: 1rem;
+      margin: 7rem 0 8.5rem calc(50% + 10.25rem);
+      padding: 0.375rem 0.625rem;
+      border-radius: var(--radius-control);
+      background: var(--mat-deep);
+      color: var(--label);
+      font: 600 var(--step--1) / 1.4 var(--font);
+      text-wrap: balance;
+      /* Never in the way of a hand, whatever the fonts do to the strip. */
+      pointer-events: none;
+    }
   }
 }
 
