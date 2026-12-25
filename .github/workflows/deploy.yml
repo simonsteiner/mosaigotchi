@@ -1,0 +1,101 @@
+# Builds the site and deploys it to Cloudflare Pages (project mosaigotchi) once
+# ci has passed on main, or by hand from main.
+#
+# Secrets: CLOUDFLARE_API_TOKEN (Account: Cloudflare Pages edit) and
+# CLOUDFLARE_ACCOUNT_ID.
+name: deploy
+
+on:
+  # Runs only after ci on a push to main: the if below checks the event and
+  # the commit, so a pull request's ci never starts a deploy.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The commit ci tested, not whatever main points at by now.
+  COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  # Decides whether to deploy, outside the deploy concurrency group: a run
+  # that is not going to deploy (ci not passed on main's head yet) fails
+  # here, before it could cancel a deploy that is running.
+  gate:
+    # Only the head of main is deployed. For a workflow_run, github.sha is
+    # main's head when this run starts: when ci passed on an older commit
+    # (merges back to back, or ci finishing out of order), this run is
+    # skipped and production stays on the last deployed commit until ci
+    # passes on a newer head. A manual run builds main's head, and only
+    # main's (started on another branch it would ship that branch as
+    # production), and only once ci has passed on it.
+    # Off until the Pages project and the two secrets exist: set the
+    # repository variable DEPLOY to "on" (README, Deploy) to switch it on.
+    if: >-
+      vars.DEPLOY == 'on' &&
+      ((github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main') ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_sha == github.sha))
+    runs-on: ubuntu-latest
+    permissions:
+      # gh run list, to check ci passed before a manual deploy
+      actions: read
+    steps:
+      - name: Require a passing ci
+        if: github.event_name != 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          passed="$(gh run list -R "$REPO" -w ci -c "$COMMIT_SHA" -s success -L 1 --json databaseId --jq length)"
+          if [ "$passed" != "1" ]; then
+            echo "::error::ci has not passed on $COMMIT_SHA, so it is not deployed"
+            exit 1
+          fi
+
+  deploy:
+    needs: gate
+    # One deploy at a time, and a newer one cancels a running one, which
+    # ships everything the older would. Only runs past the gate get here,
+    # so a cancelling run always deploys. A run cancelled mid-upload creates
+    # no deployment, so the site stays on the last finished one.
+    concurrency:
+      group: deploy
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: https://mosaigotchi.pages.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # no npm cache: a workflow that publishes restores no dependency
+          # cache (zizmor cache-poisoning), and deploys are rare
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      # The Cloudflare token is set on this step alone, so npm ci and the
+      # build, which run third-party code, cannot read it from their
+      # environment. It keeps the token out of the environment only: an
+      # install script could still rewrite node_modules/wrangler.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx wrangler pages deploy dist
+          --project-name mosaigotchi
+          --branch main
+          --commit-hash "$COMMIT_SHA"
