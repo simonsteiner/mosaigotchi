@@ -21,7 +21,7 @@ import {
   type PropId,
   type SpriteFrame,
 } from "../types.ts";
-import { drawCard } from "./card.ts";
+import { cardAge, drawCard } from "./card.ts";
 import { BUST_H, ZOOM_TOP, drawBust, drawZoom } from "./closeup.ts";
 import { drawExtras, hiccups, restOf } from "./extras.ts";
 import {
@@ -216,7 +216,7 @@ export function drawFigure(
   if (m.state === PetState.Idle) return at;
   // A hiccup is spelled out where the sub line stands, clear of any head.
   if (hiccups(m)) drawSub(fb, HICCUP_LINE, view, C.Orange);
-  else drawSub(fb, st.sub, view);
+  else drawSub(fb, st.sub, view, C.Mint, st.pulse);
   return at;
 }
 
@@ -286,7 +286,7 @@ function drawCloseup(fb: FrameBuffer, m: PetModel, view: View): void {
 /** The generic scene. */
 export function drawStage(fb: FrameBuffer, m: PetModel, view: View): void {
   const st = m.stage;
-  if (st.big) drawCard(fb, st.big, st.tone);
+  if (st.big) drawCard(fb, st.big, st.tone, cardAge(m));
   else if (st.zoom) drawCloseup(fb, m, view);
   else if (SCRIPTS[m.state].choice) drawAsk(fb, m, view);
   else drawFigure(fb, m, view);

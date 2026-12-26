@@ -44,6 +44,15 @@ export const CHOICE_Y = 64;
  * between an answer and the scene it causes.
  */
 export const REACTION_MS = 700;
+/** A card builds: it gets its next line this long after the last. */
+export const CARD_LINE_MS = 400;
+/**
+ * The one time everything that blinks keeps: a cycle of PULSE_MS, lit for
+ * the first PULSE_ON_MS of it. A sub that asks for a touch, the low meter,
+ * the battery icon, the breath gusts and the adoption cursor.
+ */
+export const PULSE_MS = 600;
+export const PULSE_ON_MS = 400;
 
 /** A shake counts once the sensor has read true for this long. */
 export const SHAKE_START_MS = 350;

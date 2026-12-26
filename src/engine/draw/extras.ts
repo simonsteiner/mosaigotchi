@@ -7,7 +7,7 @@ import { blit, rect, type FrameBuffer } from "../fb.ts";
 import { C } from "../palette.ts";
 import { PROPS } from "../props.ts";
 import { PetState, SCREEN, type PetModel } from "../types.ts";
-import { CAPTION_ROWS, drawBattery } from "./hud.ts";
+import { CAPTION_ROWS, drawBattery, pulseOn } from "./hud.ts";
 import type { PetAnchors } from "./pet.ts";
 import { drawProp } from "./prop.ts";
 import type { View } from "./view.ts";
@@ -98,7 +98,7 @@ export function drawExtras(
       );
       break;
     case S.BatteryLow:
-      if (view.t % 900 < 600) {
+      if (pulseOn(view)) {
         drawBattery(fb, SCREEN - 22, high + 3, C.White, 1, C.Red);
       }
       break;

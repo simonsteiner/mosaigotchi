@@ -140,6 +140,8 @@ function feed(m: PetModel, dtMs: number, out: Effect[]): void {
     const f = m.stats.fullness;
     m.stage.sub =
       f >= 90 ? FEED_LINES.full : f < 60 ? FEED_LINES.more : FEED_LINES.nice;
+    // Both lines short of full ask for another tap.
+    m.stage.pulse = f < 90;
   }
   if (m.timer > 2800) enter(m, S.Idle, out);
 }

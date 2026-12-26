@@ -24,6 +24,7 @@ import {
   drawCaption,
   drawLines,
   drawMeter,
+  pulseOn,
 } from "./hud.ts";
 import { drawPet, petSticker } from "./pet.ts";
 import { drawProp } from "./prop.ts";
@@ -255,7 +256,7 @@ function drawBreath(fb: FrameBuffer, view: View, blowing: boolean): void {
   const step = Math.floor(view.t / 180) % 4;
   for (let k = 0; k < 3; k++) {
     // Blown on, the gusts run towards the bowl; left alone, they pulse.
-    const on = blowing ? step !== k : view.t % 1000 < 500;
+    const on = blowing ? step !== k : pulseOn(view);
     const c = blowing ? C.Mint : on ? C.Grey : C.Slate;
     const y = 34 + k * 5;
     rect(fb, 2, y, 4 + k * 2, 2, c);

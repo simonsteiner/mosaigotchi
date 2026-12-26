@@ -18,7 +18,13 @@ import {
 } from "../fb.ts";
 import { LINE_COLS, wrap } from "../font.ts";
 import { C, DARKER, PALE, paintOf, rgbOf } from "../palette.ts";
-import { BATTERY_LOW, CHOICE_Y, MOOD_LOW } from "../tuning.ts";
+import {
+  BATTERY_LOW,
+  CHOICE_Y,
+  MOOD_LOW,
+  PULSE_MS,
+  PULSE_ON_MS,
+} from "../tuning.ts";
 import {
   SCREEN,
   type ColorIndex,
@@ -50,6 +56,14 @@ export const BAND_SPEED = 0.075;
 export const BUTTON_H = 14;
 export const BUTTON_W = 37;
 export const BUTTON_X: readonly number[] = [2, MID + 1];
+
+/**
+ * True in the lit part of the pulse. Everything that blinks asks here, so
+ * the whole screen keeps one time.
+ */
+export function pulseOn(view: View): boolean {
+  return view.t % PULSE_MS < PULSE_ON_MS;
+}
 
 /** How bright a palette colour is, 0 to 255. */
 function luma(c: ColorIndex): number {
@@ -145,19 +159,24 @@ export function stepBand(view: View, up: boolean, dtMs: number): void {
   view.band = up ? Math.min(BAND_H, view.band + d) : Math.max(0, view.band - d);
 }
 
-/** The band as far as it has risen, and the sub line once there is room. */
+/**
+ * The band as far as it has risen, and the sub line once there is room.
+ * With `pulse` the line shows in the lit part of the pulse only; the band
+ * stays.
+ */
 export function drawSub(
   fb: FrameBuffer,
   text: string,
   view: View,
   tone: ColorIndex = C.Mint,
+  pulse: boolean = false,
 ): void {
   const rows = Math.round(view.band);
   if (rows <= 0) return;
   const top = SCREEN - rows;
   rect(fb, 0, top, SCREEN, rows, C.Off);
   rect(fb, 0, top, SCREEN, 1, C.Slate);
-  if (!text || rows < BAND_H) return;
+  if (!text || rows < BAND_H || (pulse && !pulseOn(view))) return;
   textBig(fb, text, Math.round(MID - lineWidth(text) / 2), top + 2, tone);
 }
 
@@ -196,7 +215,7 @@ export const METER_Y: readonly number[] = [20, 50];
  * keeps its icon and flashes its last segment.
  */
 export function drawMeters(fb: FrameBuffer, m: PetModel, view: View): void {
-  const on = view.t % 900 >= 300;
+  const on = pulseOn(view);
   const s = m.stats;
   const low = (v: number): boolean => on && v < MOOD_LOW;
   const [lx = 1, rx = 72] = METER_X;
