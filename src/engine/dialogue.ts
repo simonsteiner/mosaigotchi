@@ -245,7 +245,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     ],
   },
   [PetState.SoupIntro]: {
-    ms: 4400,
+    ms: 2500,
     next: PetState.SoupBlow,
     beats: [
       {
@@ -257,9 +257,9 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         fx: "steam",
         tune: "soup",
       },
-      { at: 1200, say: "I cooked." },
+      { at: 500, say: "I cooked." },
       {
-        at: 2600,
+        at: 1300,
         sub: "IT IS LAVA",
         face: "shock",
         sfx: "sizzle",
