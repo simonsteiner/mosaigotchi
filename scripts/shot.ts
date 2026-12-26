@@ -4,7 +4,7 @@
 // A screen is drawn at device size: 6 px a cell, 480 px across. A sheet is
 // four screens wide and three high, so it can be read without zooming; a
 // state fills one row, or two when it has a lot to show, and time runs left
-// to right. Writes shots/<name>.png (a .ppm when ffmpeg is not installed).
+// to right. The gift and the visit get that for each of their variants. Writes shots/<name>.png (a .ppm when ffmpeg is not installed).
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
@@ -60,6 +60,9 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
   S.Leaving,
 ]);
 
+/** States that get rows for every variant: each is a scene of its own. */
+const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([S.Gift, S.Visit]);
+
 /** Exact moments to catch, for a state whose best frame is brief. */
 const MARKS: Partial<Record<PetStateId, number[]>> = {
   [S.Hiccup]: [200, 1150, 1250, 1700, 2250, 2350, 3400, 6000],
@@ -101,6 +104,7 @@ function capture(
   state: PetStateId,
   who?: Example,
   count?: number,
+  variant?: number,
 ): Uint8Array[] {
   const frames: Uint8Array[] = [];
   const fb = createFb();
@@ -123,6 +127,8 @@ function capture(
   if (state === S.Dead) m.battery = 0;
   if (state === S.Idle) m.stats = { fullness: 22, affection: 64, ego: 88 };
   enter(m, state, out);
+  // The engine draws the variant; ask again until it is the one wanted.
+  while (variant !== undefined && m.variant !== variant) enter(m, state, out);
   const view = createView();
   const total = SCRIPTS[state].ms || HOLD_MS[state] || 2400;
   const marks =
@@ -241,9 +247,15 @@ const states =
   wanted.length > 0 ? (wanted as PetStateId[]) : args.length > 0 ? [] : ALL;
 const rows: { label: string; frames: Uint8Array[] }[] = [];
 for (const state of states) {
-  const frames = capture(state);
-  for (let i = 0; i < frames.length; i += PER_ROW) {
-    rows.push({ label: state, frames: frames.slice(i, i + PER_ROW) });
+  const n = EACH_VARIANT.has(state)
+    ? (SCRIPTS[state].variants ?? []).length
+    : 0;
+  for (let v = 0; v < Math.max(1, n); v++) {
+    const frames = capture(state, undefined, undefined, n > 0 ? v : undefined);
+    const label = n > 0 ? `${state} ${v + 1}` : state;
+    for (let i = 0; i < frames.length; i += PER_ROW) {
+      rows.push({ label, frames: frames.slice(i, i + PER_ROW) });
+    }
   }
 }
 writeSheets("sheet", rows);
