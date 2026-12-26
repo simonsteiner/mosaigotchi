@@ -173,12 +173,17 @@
   /* A dead screen says nothing, and the line that says what wakes it is
      in the hands strip. Under 32rem of height the strip's line can be
      under the window's edge: with a device of 17rem it ends 29.3rem down
-     the page, and a device that snaps up (to 18.7rem at a pixel ratio of
-     1.25) takes it to 31.1rem. So here the line stands beside the device
-     instead of in the strip, where its place stays empty: on the mat, or
-     at the foot of the lab when that is open. Either one lies over what
-     is there already and moves nothing: the stage keeps its width, the
-     strip its height, the lab its controls where a hand has them. */
+     the page, and a device that snaps up takes it further (to 31.1rem at
+     a pixel ratio of 1.25, to just under 32rem at 0.9; under 0.9 a snap
+     can take it past that, which stays as it is). So here the line
+     stands beside the device instead of in the strip, where its place
+     stays empty: on the mat, or at the foot of the lab when that is
+     open. Either one lies over what is there already and takes no
+     room: the stage keeps its width, the strip its height, and the lab
+     moves only a control in use that its line would cover
+     (ui/labFoot.ts). A stacked window of this height (up to 56.24rem
+     wide, from 30rem high) is outside this query: there the line stays
+     in the strip, as in a narrow one. */
   @media (max-height: 31.99rem) {
     .hands-status {
       display: none;
@@ -200,8 +205,10 @@
        stays in the window while the page scrolls. The margin below is
        the room the hands strip takes (8.0625rem with a hint of two
        lines) and a gap: scrolled that far, the strip pushes the label
-       out of the window before the two meet. Its own ground, like the strip's: the lamp's
-       light on the mat is too bright for yellow letters. */
+       out of the window before the two meet (under 21.5rem of height
+       that cuts the label's top at the end of the scroll). Its own
+       ground, like the strip's: the lamp's light on the mat is too
+       bright for yellow letters. */
     body[data-adopted="1"][data-lab="0"]:not([data-creator="1"])
       .bench
       > .dead-note {
