@@ -55,10 +55,15 @@ $py -I tools/reel/probe.py 31.0          # one frame's fit, drawn into work/prob
 
 ## Another video
 
-The scripts are general; three files describe this one reel and have to be made again:
+The method is general. Three files describe this one reel and have to be made again:
 
 1. **`shots.tsv`.** Find the cuts (`ffmpeg -i V -vf "select='gte(scene,0)',metadata=print" -f null -` prints a score per frame), look at them with `shotsheet.sh` and `strip.sh`, and write one row per shot: id, start, end, kind (`table`, `hand`, `face`, `render`), and what it shows in your own words.
 2. **`crops.tsv`.** `crop.py` finds the dark case against the table; boxes it gets wrong go in its `BY_EYE`.
 3. **`outline/NN.tsv`,** only for shots `track.py` gets wrong: `keyframe.py NN 0 10 20` draws frames with a ruler, the corners go in the file, `keyframe.py NN --check` draws them back.
 
-`SIDE` in `front.py` is the device's front in cells and `FPS` in `reel.py` the video's frame rate.
+These are this reel's too:
+
+- **The device:** `SIDE` in `front.py` is its front in cells.
+- **The frame rate:** `FPS` in `reel.py`; `shotsheet.sh` reads it from there.
+- **The frame size,** 720 x 1280: `W, H` in `crop.py`, the rows `caption_band` looks at in `reel.py`, the rows `probe.py` prints, and the row of the time label in `strip.sh` and `shotsheet.sh`.
+- **Where the device is small:** `VIEW` in `keyframe.py` zooms in on four shots; any other shot is drawn whole.

@@ -15,7 +15,9 @@ for id in $ids; do
     if [ -f "$here/outline/$id.tsv" ]; then "$py" -I "$here/outline.py" "$id"; else "$py" -I "$here/track.py" "$id"; fi
   fi
   "$py" -I "$here/render.py" "$id"
-  "$py" -I "$here/beats.py" "$id" | head -1
+  # Not through head: a long shot prints more than a pipe holds, and beats.py would die writing to a closed one.
+  said=$("$py" -I "$here/beats.py" "$id")
+  printf '%s\n' "${said%%$'\n'*}"
   ffmpeg -nostdin -v error -y -i "$work/clips/$id-$kind.mp4" -i "$work/rectified/$id-rect.mp4" -i "$work/rectified/$id-cells.mp4" \
     -filter_complex "[0:v]scale=-2:750[a];[a][1:v][2:v]hstack=3[v]" -map "[v]" -map 0:a \
     -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -c:a copy "$work/rectified/$id-compare.mp4"
@@ -26,5 +28,5 @@ for kind in rect cells; do
   ffmpeg -nostdin -v error -y -f concat -safe 0 -i "$work/rectified/$kind.txt" -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k "$work/rectified/all-$kind.mp4"
   rm "$work/rectified/$kind.txt"
 done
-head -1 "$work/rectified/02-bursts.tsv" >"$work/rectified/all-bursts.tsv"
+head -1 "$work/rectified/${ids%%$'\n'*}-bursts.tsv" >"$work/rectified/all-bursts.tsv"
 for id in $ids; do tail -n +2 "$work/rectified/$id-bursts.tsv" >>"$work/rectified/all-bursts.tsv"; done

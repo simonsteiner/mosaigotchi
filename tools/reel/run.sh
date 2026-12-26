@@ -17,10 +17,9 @@ got=$(sha256sum "$work/source/reel.mp4" | cut -d' ' -f1)
 [ "$got" = "$want" ] || echo "note: this is not the file shots.tsv was made from; check the cuts with strip.sh" >&2
 
 py="$work/.venv/bin/python"
-if [ ! -x "$py" ]; then
-  uv venv --python 3.12 "$work/.venv"
-  uv pip install --python "$py" --only-binary :all: -r "$here/requirements.txt"
-fi
+[ -x "$py" ] || uv venv --python 3.12 "$work/.venv"
+# On every run, so that an install that failed half way is repaired by the next one.
+uv pip install --python "$py" --only-binary :all: --require-hashes -r "$here/requirements.txt"
 # The scripts import each other, and run with -I so Python loads nothing from beside the video.
 echo "$here" >"$("$py" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/reel-tools.pth"
 

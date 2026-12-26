@@ -10,6 +10,7 @@ import numpy as np
 
 from reel import HERE, WORK, frames, shots
 
+# The part of the frame to draw (x, y, w, h, zoom) where the device is small; any other shot gets the whole frame.
 VIEW = {"23": (120, 330, 560, 600, 1.25), "29": (0, 250, 720, 900, 1.0), "08": (0, 250, 720, 700, 1.0), "15": (0, 300, 720, 800, 1.0)}
 PER_SHEET = 4
 
@@ -33,8 +34,8 @@ def main(args):
     check = "--check" in args
     args = [a for a in args if a != "--check"]
     shot = next(s for s in shots() if s["id"] == args[0])
-    view = VIEW[args[0]]
     imgs = [img for _, img in frames(shot["f0"], shot["f1"])]
+    view = VIEW.get(args[0]) or (0, 0, imgs[0].shape[1], imgs[0].shape[0], 1.0)
     marks = {}
     if check:
         for line in open(os.path.join(HERE, "outline", f"{args[0]}.tsv")).read().split("\n")[1:]:

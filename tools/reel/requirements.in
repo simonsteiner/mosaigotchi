@@ -1,0 +1,5 @@
+# What the reel tools need. requirements.txt is made from this file, with a hash for every wheel:
+#   uv pip compile --generate-hashes --python-version 3.12 --only-binary :all: --no-header \
+#     tools/reel/requirements.in -o tools/reel/requirements.txt
+numpy==2.5.5
+opencv-python-headless==5.1.0.95

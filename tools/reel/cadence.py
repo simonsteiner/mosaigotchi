@@ -1,7 +1,7 @@
 """cadence.py : does the camera repeat frames, and how often does each screen step?
 
 Part 1: the mean difference between neighbouring frames of the whole reel, at
-quarter size, outside the device. A repeated frame shows as a difference near
+quarter size, over the whole frame. A repeated frame shows as a difference near
 zero; a pattern of repeats would mean the footage was shot at another rate.
 Part 2: per rectified shot, the gaps (in frames) between frames that change.
 """
@@ -30,7 +30,7 @@ print("frames", len(diffs), "median diff", round(float(np.median(diffs)), 2))
 for s in shots():
     d = diffs[s["f0"] + 1 : s["f1"]]
     low = d < max(0.25, 0.25 * np.median(d))
-    print(s["id"], s["kind"], "n", len(d), "median", round(float(np.median(d)), 2), "min", round(float(d.min()), 2), "repeats", int(low.sum()), "at", list(np.nonzero(low)[0][:12] + 1))
+    print(s["id"], s["kind"], "n", len(d), "median", round(float(np.median(d)), 2), "min", round(float(d.min()), 2), "repeats", int(low.sum()), "at", (np.nonzero(low)[0][:12] + 1).tolist())
 
 print()
 for p in sorted(glob.glob(os.path.join(WORK, "rectified", "??-beats.tsv"))):
