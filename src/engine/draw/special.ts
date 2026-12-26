@@ -27,6 +27,7 @@ import {
   drawChoice,
   drawLines,
   nameTone,
+  pulseOn,
 } from "./hud.ts";
 import { drawPet } from "./pet.ts";
 import { drawProp } from "./prop.ts";
@@ -84,7 +85,7 @@ export function drawAdopt(fb: FrameBuffer, m: PetModel, view: View): void {
   const x = Math.round(MID - w / 2) - 1;
   if (m.name) textBold(fb, text, x, y, nameTone(m.look));
   else textBig(fb, text, x, y, C.Grey);
-  if (view.t % 900 < 450) rect(fb, x + w + 2, y, 2, 7, C.White);
+  if (pulseOn(view)) rect(fb, x + w + 2, y, 2, 7, C.White);
 }
 
 /** The menu: one item at a time, its name on top and its icon big. */

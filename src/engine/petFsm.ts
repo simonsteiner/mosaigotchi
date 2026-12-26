@@ -66,8 +66,14 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
     m.beat++;
     const st = m.stage;
     if (b.caption !== undefined) setCaption(m, b.caption);
-    if (b.sub !== undefined) st.sub = fill(b.sub, m);
-    if (b.big !== undefined) st.big = fill(b.big, m);
+    if (b.sub !== undefined) {
+      st.sub = fill(b.sub, m);
+      st.pulse = b.pulse === true;
+    }
+    if (b.big !== undefined) {
+      st.big = fill(b.big, m);
+      st.bigAt = m.stateMs;
+    }
     if (b.face) st.face = b.face;
     if (b.pose) st.pose = b.pose;
     // A prop may be a slot of the variant row: the gift names its own.

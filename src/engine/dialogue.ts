@@ -133,6 +133,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         at: 0,
         caption: "NEW OUTFIT",
         sub: "TAP FOR MORE",
+        pulse: true,
         face: "smug",
         pose: "cheer",
         fx: "sparkle",

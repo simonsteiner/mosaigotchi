@@ -262,6 +262,8 @@ export interface Beat {
    * feet (in a speech bubble while the pet is leaving).
    */
   sub?: string;
+  /** True when this beat's sub asks for a touch: it pulses (PULSE_MS). */
+  pulse?: boolean;
   /**
    * Full-screen text card in the display font; "A|B" sets B below, smaller.
    * "" takes the card down again: one word for some 700 ms in front of a
@@ -319,7 +321,11 @@ export interface Stage {
   /** True when the caption opens with the pet's name ("{N} ..."). */
   named: boolean;
   sub: string;
+  /** True while the sub pulses: the beat that set it asks for a touch. */
+  pulse: boolean;
   big: string;
+  /** The state's clock when the card was set: it builds from there. */
+  bigAt: number;
   face: FaceId;
   pose: PoseId;
   prop: PropId;

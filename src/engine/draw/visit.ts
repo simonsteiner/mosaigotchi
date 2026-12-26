@@ -20,7 +20,7 @@ import {
   type PetModel,
   type PoseId,
 } from "../types.ts";
-import { drawCard } from "./card.ts";
+import { cardAge, drawCard } from "./card.ts";
 import { LINE_STEP, captionBand, drawBubble, drawCaption } from "./hud.ts";
 import { LAYER_H, LAYER_W, drawPet, petSticker, sameLook } from "./pet.ts";
 import { drawProp } from "./prop.ts";
@@ -209,7 +209,7 @@ const TALK_MS = 1800;
 export function drawVisit(fb: FrameBuffer, m: PetModel, view: View): void {
   const st = m.stage;
   if (st.big) {
-    drawCard(fb, st.big, st.tone);
+    drawCard(fb, st.big, st.tone, cardAge(m));
     return;
   }
   const talking = m.stateMs >= TALK_MS;
@@ -273,7 +273,7 @@ const WALK_MS = 4000;
 export function drawLeaving(fb: FrameBuffer, m: PetModel, view: View): void {
   const st = m.stage;
   if (st.big) {
-    drawCard(fb, st.big, st.tone);
+    drawCard(fb, st.big, st.tone, cardAge(m));
     return;
   }
   const ground = groundOf(m.look);
