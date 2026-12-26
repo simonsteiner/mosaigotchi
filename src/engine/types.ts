@@ -202,7 +202,9 @@ export type FxId =
   | "steam"
   | "confetti"
   | "stars"
-  | "notes";
+  | "notes"
+  | "rain"
+  | "glyphs";
 
 export type SfxId =
   | "blip"

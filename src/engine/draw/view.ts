@@ -15,6 +15,8 @@ export interface View {
   /** Where the current scene wants its effects emitted from. */
   ox: number;
   oy: number;
+  /** The row the scene's floor is on: where its rain lands. */
+  floor: number;
   /** Rows the band under the pet has risen so far, 0 to BAND_H (hud.ts). */
   band: number;
   /** Rows the caption's band takes from the top of this frame (hud.ts). */
@@ -32,6 +34,7 @@ export function createView(): View {
     last: "",
     ox: 40,
     oy: 36,
+    floor: 77,
     band: 0,
     cap: 0,
     heat: 1,

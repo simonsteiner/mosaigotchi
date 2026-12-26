@@ -145,6 +145,6 @@ Each step replaces what it supersedes; nothing is layered on top of the old swit
 
 ## Decisions for the owner
 
-- **Lines beside the code.** `LICENSE-ART.md` already says that in a file with both, the text is under the art licence. A `lines.ts` per folder keeps the two kinds of content in separate files anyway. The alternative keeps every line in `dialogue.ts` and `gags.ts`: one place to read the comedy, but an activity is then in two places, and `dialogue.ts` is at 11,000 of its 20,000 bytes.
+- **Lines beside the code.** `LICENSE-ART.md` already says that in a file with both, the text is under the art licence. A `lines.ts` per folder keeps the two kinds of content in separate files anyway. The alternative keeps every line in `dialogue.ts` and `gags.ts`: one place to read the comedy, but an activity is then in two places, and `dialogue.ts` is at 13,000 of its 20,000 bytes.
 - **Scratch numbers or named fields.** Scratch keeps the model and the save format still while activities come and go. Named fields read better in a debugger. The plan takes scratch.
 - **How far to go before the first new activity.** Steps 1 to 3 are enough to add one in a folder. Steps 4 and 5 can follow as activities need them.
