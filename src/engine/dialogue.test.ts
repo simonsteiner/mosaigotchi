@@ -28,7 +28,7 @@ import {
   variantRows,
 } from "./model.ts";
 import { PROPS } from "./props.ts";
-import { GAGS } from "./tuning.ts";
+import { GAGS, REACTION_MS } from "./tuning.ts";
 import {
   PetState,
   type PetModel,
@@ -195,9 +195,15 @@ test("a question above the buttons fits one line", () => {
 });
 
 test("what the pets say on a visit fits a speech bubble", () => {
-  const m = petIn(PetState.Visit, 0);
-  for (const b of SCRIPTS[PetState.Visit].beats) {
-    if (b.caption !== undefined) assertBubble(fill(b.caption, m), "visit");
+  const script = SCRIPTS[PetState.Visit];
+  const rows = script.variants?.length ?? 0;
+  assert.ok(rows >= 3, "the visit has more than one conversation");
+  for (let v = 0; v < rows; v++) {
+    const m = petIn(PetState.Visit, v);
+    for (const b of script.beats) {
+      if (b.caption === undefined) continue;
+      assertBubble(fill(b.caption, m), `visit, row ${v}`);
+    }
   }
 });
 
@@ -223,7 +229,8 @@ test("no placeholder is left unfilled, and nothing spoken is empty", () => {
   eachRun((state, script, m) => {
     for (const b of script.beats) {
       for (const text of [b.caption, b.sub, b.big, b.say]) {
-        if (text === undefined) continue;
+        // An empty card takes down the one that is up (see below).
+        if (text === undefined || (text === "" && b.big === "")) continue;
         const filled = fill(text, m);
         assert.ok(
           filled.trim().length > 0,
@@ -236,6 +243,35 @@ test("no placeholder is left unfilled, and nothing spoken is empty", () => {
       }
     }
   });
+});
+
+test("a card is taken down only while one is up, and only a short one", () => {
+  // The beat between an answer and what it causes: one word fills the
+  // screen, then the scene. `big: ""` is what takes it down again.
+  let reactions = 0;
+  for (const [state, script] of entries) {
+    let up: { at: number; text: string } | null = null;
+    for (const b of script.beats) {
+      if (b.big === undefined) continue;
+      if (b.big !== "") {
+        up = { at: b.at, text: b.big };
+        continue;
+      }
+      assert.ok(up, `${state}: no card is up at ${b.at}`);
+      assert.equal(b.at - up.at, REACTION_MS, state);
+      assert.equal(up.at, 0, `${state}: a reaction opens its scene`);
+      assert.ok(!/[ |{]/.test(up.text), `${state}: "${up.text}" is one word`);
+      assert.ok([...up.text].length <= BIG_COLS, `${state}: "${up.text}"`);
+      // The scene under it starts with the beat that takes the card down.
+      assert.ok(b.caption !== undefined, `${state}: nothing follows the card`);
+      up = null;
+      reactions++;
+    }
+  }
+  assert.ok(reactions >= 1, "no scene opens with a reaction card");
+  // Long enough to read one word, short enough to be a beat.
+  assert.ok(REACTION_MS >= 500 && REACTION_MS <= 900);
+  assert.equal(SCRIPTS[PetState.JokeNo].beats[1]?.big, "");
 });
 
 test("variant rows of one script all have the same number of lines", () => {
@@ -327,6 +363,19 @@ test("every snack on the feed menu has a sprite", () => {
   for (const row of SCRIPTS[PetState.Feed].variants ?? []) {
     assert.ok((row[1] ?? "") in PROPS, `no sprite for ${row[0]}`);
   }
+});
+
+test("a prop that comes from a variant row is a sprite in every row", () => {
+  let slots = 0;
+  eachRun((state, script, m) => {
+    for (const b of script.beats) {
+      if (b.prop === undefined || !b.prop.startsWith("{")) continue;
+      const id = fill(b.prop, m);
+      assert.ok(id in PROPS, `${state}, row ${m.variant}: no sprite "${id}"`);
+      slots++;
+    }
+  });
+  assert.ok(slots >= 3, "the gift picks its prop from its rows");
 });
 
 test("mood, feed and soup lines fit their slots", () => {

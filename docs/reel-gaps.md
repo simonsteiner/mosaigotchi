@@ -15,10 +15,10 @@ Most of what the reel shows has a counterpart of our own.
 | A rub on the head | `PAT`, `PAT_END`, and `PAT_ASK` when it wants one |
 | A question about the pet's own work, with a wrong answer that hurts | `JOKE_TELL`, `JOKE_ASK`, `JOKE_YES`, `JOKE_NO` |
 | A declaration of love | `ADORE` |
-| A present | `GIFT` |
+| A present | `GIFT`: a rock, a sock, a key or a leaf, each with its own lines |
 | A silly show of skill, a dance | `TRICK`, `DANCE` |
 | A bodily mishap | `HICCUP`, which the owner can cure |
-| A second pet comes by | `VISIT` |
+| A second pet comes by | `VISIT`, one of four conversations |
 | Shaking the device | `SHAKE`, `DIZZY` |
 | Blowing at the microphone, with the picture turned mic side up | `SOUP_INTRO`, `SOUP_BLOW` (`flip` in the model), `SOUP_DONE`, `SOUP_FAIL` |
 | The pet at a laptop | `DEPLOY`, and `SCROLL` on the phone |
@@ -26,9 +26,23 @@ Most of what the reel shows has a counterpart of our own.
 | Begging for the cable | `BATTERY_LOW`, `CHARGED`, `DEAD` |
 | A menu | `MENU` |
 | Breaking up, asked twice | `SPACE_ASK`, `SPACE_SURE`, `SPACE_STAY`, `LEAVING` |
+| A second confirmation that cannot be double tapped | `SPACE_SURE` has STAY on the left, where `SPACE_ASK` has YES |
+| A closer face when it asks again | `SPACE_SURE` asks with the face up close (`zoom`), wet eyed |
+| A beat between an answer and what it causes | A reaction card: one word for `REACTION_MS` (700 ms) in front of `JOKE_NO`, `SPACE_STAY`, `LEAVING` and `HICCUP_CURED` |
 | A new pet | `GONE`, `ADOPT`, `HELLO` |
 
 The reel shows nothing like our creator, the wardrobe, the chore that wants praise, the owner's own takes, the welcome back after an absence, or the dead screen.
+
+### Built from the plan
+
+Step 1 of the plan below (script changes: devices 1, 2 and 8, and the variants) was built on 2026-12-27. The plan called it scripts only; it took a little more, and one thing it left open was decided:
+
+- **The gift's prop comes from its variant row.** A beat's `prop` may be a slot of the row (`prop: "{V0}"`); `fireBeats` in `petFsm.ts` fills it and `propId` in `props.ts` turns the name into a prop. Three sprites were drawn for it (sock, key, leaf).
+- **The reaction card's length is `REACTION_MS` in `tuning.ts`,** and the goodbye's walk in `draw/visit.ts` starts that much later, so the scene under the card is the one it was.
+- **The close-up of `SPACE_SURE` is the sad face,** not the smug one the bust had: its wet eyes are drawn at close-up size (`BIG_WET`), and the line it speaks says it is very calm.
+- **A card that answers a touch, and only that.** The four scenes that open on one each follow an answer or a tap of the owner's. A gag the pet starts on its own gets none.
+- **The visit's lines stay as far apart as they were.** A new spoken line cuts the one before it (`say` in `hal/voice.ts`), so the pace of the reel's one word exchanges waits for the greeting of step 9, where the lines are retimed anyway.
+- **`npm run shot` draws every variant** of the gift and the visit, a row of frames each.
 
 ## Concepts to bring
 
@@ -56,12 +70,12 @@ The reel uses each sensor one way. The same patterns turned around give activiti
 | The body betrays the pet's dignity | A cloud that grows behind it | `HICCUP` | The same premise drawn our way, and the family around it: a stomach that growls when fullness is low, a sneeze, a yawn |
 | Love, unasked | A declaration | `ADORE` | Have |
 | It names its own insecurity | A caption | `OVERTHINK`, the mood lines | Have |
-| A grand gesture with a flaw | A present got the wrong way | `GIFT`, one rock | Variants: the script takes rows, the gift does not use them yet |
+| A grand gesture with a flaw | A present got the wrong way | `GIFT`, four finds, each with a flaw of its own | Have |
 | A show of skill nobody asked for | A spin, a dance | `TRICK` (one flip), `DANCE` | Variants of the trick, a spin among them |
-| Two pets who cannot say it | One word each | `VISIT`, one conversation | Variants, as for the gift |
+| Two pets who cannot say it | One word each | `VISIT`, four conversations | Have; the greeting is device 7 |
 | The pet has a job | At a laptop | `DEPLOY`, `SCROLL` | Have |
 | Melodrama about the battery | Dying | `BATTERY_LOW` | Have |
-| Guilt when you leave | A closer face each time | `SPACE_SURE` | The closer face |
+| Guilt when you leave | A closer face each time | `SPACE_SURE`, with the face up close | Have |
 | Vanity | The hair | `STYLE` | With "looks need care" above |
 | A celebration | A cake | Nothing | With the milestones |
 
@@ -76,18 +90,15 @@ The reel's first sentence is its concept: a pet version of a person, made for so
 
 ### Devices
 
-Ten ways of showing a thing that the reel has and we do not.
+Seven ways of showing a thing that the reel has and we do not. The audit counted ten and the numbers are its own: 1 (a second confirmation that cannot be double tapped), 2 (a beat between an answer and what it causes) and 8 (a closer face each time it asks) are built.
 
 | # | Device | In the reel | Ours today | Size |
 |---|---|---|---|---|
-| 1 | A second confirmation that cannot be double tapped | The buttons swap sides from one question to the next | `SPACE_ASK` and `SPACE_SURE` both leave on the left button | Tiny |
-| 2 | A beat between an answer and what it causes | One word fills the screen for 0.6 s, then the scene | The scene starts at once | Tiny |
 | 3 | A card that builds | A card gets a line every 0.5 to 0.67 s | `drawCard` shows it whole; only the boot card builds | Small |
 | 4 | Text that pulses | A word or a line blinks or swaps on a 0.6 s cycle | A caption stands still until the next beat | Small |
 | 5 | Weather | Rain over the whole goodbye, splashing on the floor | A rain cloud beside the head, in two states | Small |
 | 6 | Symbols around a busy pet | Characters float around the laptop | `DEPLOY` has sweat only | Small |
 | 7 | Two pets touch | The guest and the pet reach out and meet, with a flash | They stand apart and hop while they talk | Small to medium |
-| 8 | A closer face each time it asks | The bust, then the face, then closer | Both questions show the bust | Small |
 | 9 | The eyes look aside | The pet glances to the side | Faces look ahead or down | Medium |
 | 10 | What was done still shows | The hair stays as the rub left it | A pat changes the face and nothing else | Large |
 
@@ -108,21 +119,12 @@ The reel is quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.m
 
 - **Blinking:** 600 ms a cycle instead of 900. No text of ours blinks yet; what does is the low meter, the battery icon and the adoption cursor.
 - **The soup's opening:** about 2.5 s to the prompt instead of 4.4.
-- **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time.
+- **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time: the next one cuts it off (`say` in `hal/voice.ts`).
 - **Cards build** a line at a time (device 3).
 
 ## Plan
 
-Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`.
-
-### 1. Script changes only (devices 1, 2 and 8; the variants)
-
-No code, only `dialogue.ts`, `gags.ts` and the tests that pin them.
-
-- **Swap the sides of `SPACE_SURE`.** Its choice becomes `yes: "STAY"` to `SPACE_STAY` and `no: "GO"` to `LEAVING`, with `safe: "yes"`. A double tap on the left of `SPACE_ASK` then lands on staying. The timeout still picks the safe button.
-- **`zoom: true` on `SPACE_SURE`.** `drawCloseup` in `draw/stage.ts` already draws a zoom above the buttons.
-- **A reaction card.** A beat with `big` at 0 and a beat with `big: ""` some 700 ms later, in front of `JOKE_NO` and wherever else a pause helps. `fireBeats` already clears a card that way.
-- **Variants for `GIFT` and `VISIT`.** `Script.variants` and the `{V0}` placeholders exist; a gift's prop needs a variant slot of its own (the feed already pairs a line with a prop).
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Step 1 is built (see "Built from the plan" above); the steps that remain keep their numbers.
 
 ### 2. Cards that build, text that pulses (devices 3 and 4)
 

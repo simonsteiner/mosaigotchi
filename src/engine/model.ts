@@ -98,7 +98,7 @@ export function setCaption(m: PetModel, text: string): void {
   m.stage.named = text.startsWith(NAME_FIRST);
 }
 
-/** Fills {N}, {B}, {T} and {V0} to {V3} in a line of dialogue. */
+/** Fills {N}, {B}, {T} and {V0} to {V9} in a line of dialogue. */
 export function fill(text: string, m: PetModel): string {
   if (!text.includes("{")) return text;
   const row = variantRows(m, m.state)[m.variant] ?? [];

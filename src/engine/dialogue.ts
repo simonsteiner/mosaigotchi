@@ -9,9 +9,14 @@
 // 8. A word on a big card is at most 8, and a card has at most four lines
 // of big words and two smaller lines under them. What the two pets say on a
 // visit goes in speech bubbles: words of at most 9, three lines of 9.
+//
+// A scene that answers a touch may open on a reaction card: one word for
+// REACTION_MS (tuning.ts), then the beat that takes it down (big: "") and starts the
+// scene. That beat sets the tone again, since a card and a caption share it.
 
 import { GAG_SCRIPTS } from "./gags.ts";
 import { C } from "./palette.ts";
+import { REACTION_MS } from "./tuning.ts";
 import {
   PetState,
   type PetStateId,
@@ -194,19 +199,21 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     ],
   },
   [PetState.JokeNo]: {
-    ms: 5000,
+    ms: 5700,
     beats: [
+      { at: 0, big: "OUCH.", tone: C.Sky, stats: { ego: -20 } },
       {
-        at: 0,
+        at: REACTION_MS,
+        big: "",
         caption: "{N} HAS WILTED",
         face: "cry",
         pose: "lie",
         sfx: "thud",
         buzz: [80],
-        stats: { ego: -20 },
+        tone: C.White,
       },
-      { at: 900, say: "I have wilted. Water me with praise." },
-      { at: 2600, sub: "IT'S FINE" },
+      { at: 1600, say: "I have wilted. Water me with praise." },
+      { at: 3300, sub: "IT'S FINE" },
     ],
   },
   [PetState.Shake]: {
@@ -299,22 +306,70 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.Visit]: {
     ms: 11500,
+    // A conversation: four lines in turn, the pet first, each as it stands
+    // in the bubble and as it is spoken, then the card that sums it up.
+    variants: [
+      [
+        "WE SHOULD HANG OUT",
+        "We should hang out.",
+        "TOTALLY",
+        "Totally.",
+        "SOON",
+        "Soon.",
+        "SO SOON",
+        "So soon.",
+        "PLANS MADE|NOBODY WILL FOLLOW UP",
+      ],
+      [
+        "I HAVE NEWS",
+        "I have news.",
+        "ME TOO",
+        "Me too.",
+        "YOU FIRST",
+        "You first.",
+        "NO YOU",
+        "No, you.",
+        "BIG NEWS|STILL A SECRET",
+      ],
+      [
+        "HOW ARE YOU",
+        "How are you?",
+        "FINE. YOU?",
+        "Fine. You?",
+        "FINE. YOU?",
+        "Fine. You?",
+        "FINE.",
+        "Fine.",
+        "CAUGHT UP|NOBODY IS FINE",
+      ],
+      [
+        "COME ON IN",
+        "Come on in.",
+        "I CAN'T STAY",
+        "I can not stay.",
+        "YOU JUST CAME",
+        "You just came.",
+        "IT GOT LATE",
+        "It got late.",
+        "SHORT VISIT|A NEW RECORD",
+      ],
+    ],
     beats: [
       { at: 0, caption: "DING DONG", face: "shock", tune: "doorbell" },
       {
         at: 1800,
-        caption: "WE SHOULD HANG OUT",
+        caption: "{V0}",
         who: 0,
         face: "happy",
-        say: "We should hang out.",
+        say: "{V1}",
         pitch: 0.8,
       },
-      { at: 3800, caption: "TOTALLY", who: 1, say: "Totally.", pitch: 1.5 },
-      { at: 5300, caption: "SOON", who: 0, say: "Soon.", pitch: 0.8 },
-      { at: 6600, caption: "SO SOON", who: 1, say: "So soon.", pitch: 1.5 },
+      { at: 3800, caption: "{V2}", who: 1, say: "{V3}", pitch: 1.5 },
+      { at: 5300, caption: "{V4}", who: 0, say: "{V5}", pitch: 0.8 },
+      { at: 6600, caption: "{V6}", who: 1, say: "{V7}", pitch: 1.5 },
       {
         at: 8000,
-        big: "PLANS MADE|NOBODY WILL FOLLOW UP",
+        big: "{V8}",
         fx: "confetti",
         tune: "win",
         tone: C.Yellow,
@@ -367,18 +422,21 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.SpaceSure]: {
     ms: 0,
+    // The buttons have swapped sides: a double tap on the YES of the first
+    // question lands on STAY. The face comes closer with the question.
     choice: {
-      yes: "GO",
-      no: "STAY",
-      onYes: PetState.Leaving,
-      onNo: PetState.SpaceStay,
-      safe: "no",
+      yes: "STAY",
+      no: "GO",
+      onYes: PetState.SpaceStay,
+      onNo: PetState.Leaving,
+      safe: "yes",
     },
     beats: [
       {
         at: 0,
         caption: "LAST CHANCE",
-        face: "smug",
+        face: "sad",
+        zoom: true,
         sfx: "alarm",
         say: "Last chance. I am very calm about this.",
         tone: C.Orange,
@@ -386,36 +444,41 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     ],
   },
   [PetState.SpaceStay]: {
-    ms: 3600,
+    ms: 4300,
     beats: [
+      { at: 0, big: "PHEW.", tone: C.Mint, stats: { affection: 5 } },
       {
-        at: 0,
+        at: REACTION_MS,
+        big: "",
         caption: "{N} KNEW IT",
         face: "smug",
         pose: "cheer",
         fx: "sparkle",
         sfx: "confirm",
-        stats: { affection: 5 },
+        tone: C.White,
       },
-      { at: 900, say: "Knew it." },
-      { at: 1800, sub: "OBVIOUSLY" },
+      { at: 1600, say: "Knew it." },
+      { at: 2500, sub: "OBVIOUSLY" },
     ],
   },
   [PetState.Leaving]: {
-    ms: 10500,
+    ms: 11200,
     next: PetState.Gone,
     beats: [
+      { at: 0, big: "OH.", tone: C.Sky },
       {
-        at: 0,
+        at: REACTION_MS,
+        big: "",
         caption: "{N} PACKED",
         face: "sad",
         pose: "walk",
         prop: "suitcase",
         tune: "sad",
+        tone: C.White,
       },
-      { at: 1500, sub: "IT'S FINE", say: "It is fine. I am fine." },
+      { at: 2200, sub: "IT'S FINE", say: "It is fine. I am fine." },
       {
-        at: 7000,
+        at: 7700,
         big: "KEEP THE CHARGER|- {N}",
         say: "Keep the charger.",
         tone: C.Yellow,

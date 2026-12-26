@@ -14,6 +14,7 @@ import {
   variantRows,
 } from "./model.ts";
 import { onInput, update } from "./modes.ts";
+import { propId } from "./props.ts";
 import { rand, randInt } from "./rng.ts";
 import * as T from "./tuning.ts";
 import {
@@ -69,7 +70,8 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
     if (b.big !== undefined) st.big = fill(b.big, m);
     if (b.face) st.face = b.face;
     if (b.pose) st.pose = b.pose;
-    if (b.prop) st.prop = b.prop;
+    // A prop may be a slot of the variant row: the gift names its own.
+    if (b.prop) st.prop = propId(fill(b.prop, m));
     if (b.fx) st.fx = b.fx;
     if (b.tone !== undefined) st.tone = b.tone;
     if (b.who !== undefined) st.who = b.who;
