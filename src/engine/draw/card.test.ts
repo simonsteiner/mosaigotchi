@@ -26,8 +26,11 @@ const ENV = { mic: 0, shaking: false, timeScale: 1 };
 /** How long a card stands whole, at the least, before the next beat. */
 const READ_MS = 800;
 const LONG_NAME = "SCHNUGGI";
-/** The longest take the owner can type (persist.ts caps it at 40). */
-const LONG_TAKE = "WWWWWWWWW WWWWWWWWW WWWWWWWWW WWWWWWWWWW";
+/**
+ * A take of the owner's that makes the most lines, five: persist.ts caps
+ * it at 40 characters, and words of seven go one to a line of twelve.
+ */
+const LONG_TAKE = "WWWWWWW WWWWWWW WWWWWWW WWWWWWW WWWWWWWW";
 
 const lit = (fb: FrameBuffer): number =>
   fb.reduce((n, c) => n + (c ? 1 : 0), 0);
@@ -54,7 +57,8 @@ test("a card counts its lines, big and small together", () => {
   // A word too long for the display font: plain lines of twelve.
   assert.equal(cardLines("SOUP IS JUST WET SALAD"), 3);
   assert.equal(cardLines("PIGEONS KNOW THINGS"), 3);
-  assert.equal(cardLines(LONG_TAKE), 4);
+  assert.equal(LONG_TAKE.length, 40);
+  assert.equal(cardLines(LONG_TAKE), 5);
 });
 
 test("a card gets a line every CARD_LINE_MS, and no line moves", () => {
