@@ -30,6 +30,8 @@ Most of what the reel shows has a counterpart of our own.
 | A closer face when it asks again | `SPACE_SURE` asks with the face up close (`zoom`), wet eyed |
 | A beat between an answer and what it causes | A reaction card: one word for `REACTION_MS` (700 ms) in front of `JOKE_NO`, `SPACE_STAY`, `LEAVING` and `HICCUP_CURED` |
 | A card that builds | Every card gets a line each `CARD_LINE_MS` (400 ms): the joke, the take, the visit's and the goodbye's closing cards |
+| Weather | It rains on `LEAVING`, across the whole screen, from the walk to the note; each drop ends in a splash on the floor |
+| Symbols around a busy pet | Marks of our own (two braces, a semicolon, a hash, a tick) come and go beside the head while `DEPLOY` goes well |
 | Text that pulses | A sub that asks for a touch (`pulse` on its beat) shows for 400 ms of every 600: `HICCUP`, `PAT_ASK`, `CHORE`, `STYLE` and the feed's two lines short of full |
 | A new pet | `GONE`, `ADOPT`, `HELLO` |
 
@@ -55,6 +57,17 @@ Step 2 (cards that build and text that pulses: devices 3 and 4) was built on 202
 - **Which subs pulse:** the ones that say what touch the pet waits for, in five states. A sub the pet only says (`I COUNTED`) stands still, and so does the choice, which has its own cursor. `pulse.test.ts` fails when a beat pulses in a state that takes no tap and no rub. The feed sets its sub in `modes.ts`, so it sets the pulse there.
 - **The band stays up while its line is dark,** so the pet's feet do not show and hide with the words.
 - **The dead screen keeps its slow blink** (300 ms of every 2 s): it is a screen asleep, not one that asks.
+
+Step 3 (rain and floating symbols: devices 5 and 6) was built on 2026-12-27. What the plan left to count and to choose:
+
+- **The pool of 48 carries the rain with room to spare.** A drop falls 96 pixels a second and is in the air for 0.8 s; one every 30 ms keeps about 27 particles in use. `particles.test.ts` fails above 40. A heavier rain would need a bigger pool or a slower drop.
+- **The splash costs no particle:** the drop that lands turns into it for one frame (`stepParticles`).
+- **The scene names the floor.** The view has `floor`, the row rain lands on: the ground row by default, and the row the suitcase stands on in the goodbye, where a tall pet's feet are under the screen's edge.
+- **The rain leans left,** against the pet's walk, and starts behind the caption: no drop shows in the caption's band or over the speech bubble.
+- **The rain stops at the note.** The closing card sets `fx: "none"`; the drops in the air still land, so the card's first line comes up in the last of the rain (0.8 s).
+- **The marks take turns at four places,** two on each side of the head, so no two overlap; at random they stacked into a scribble beside the laptop. A place keeps to the screen, since a pet that holds something stands off centre. The pool keeps a count (`turn`) for it.
+- **The marks are five, drawn 5 x 7 at most and tinted** mint, green, sky or yellow. None is a digit or a comparison sign, which is what the reel floats.
+- **The marks stop when the deploy goes red:** the second beat's sweat takes the effect over, as before.
 
 ## Concepts to bring
 
@@ -102,12 +115,10 @@ The reel's first sentence is its concept: a pet version of a person, made for so
 
 ### Devices
 
-Five ways of showing a thing that the reel has and we do not. The audit counted ten and the numbers are its own: 1 (a second confirmation that cannot be double tapped), 2 (a beat between an answer and what it causes), 3 (a card that builds), 4 (text that pulses) and 8 (a closer face each time it asks) are built.
+Three ways of showing a thing that the reel has and we do not. The audit counted ten and the numbers are its own: 1 (a second confirmation that cannot be double tapped), 2 (a beat between an answer and what it causes), 3 (a card that builds), 4 (text that pulses), 5 (weather), 6 (symbols around a busy pet) and 8 (a closer face each time it asks) are built.
 
 | # | Device | In the reel | Ours today | Size |
 |---|---|---|---|---|
-| 5 | Weather | Rain over the whole goodbye, splashing on the floor | A rain cloud beside the head, in two states | Small |
-| 6 | Symbols around a busy pet | Characters float around the laptop | `DEPLOY` has sweat only | Small |
 | 7 | Two pets touch | The guest and the pet reach out and meet, with a flash | They stand apart and hop while they talk | Small to medium |
 | 9 | The eyes look aside | The pet glances to the side | Faces look ahead or down | Medium |
 | 10 | What was done still shows | The hair stays as the rub left it | A pat changes the face and nothing else | Large |
@@ -132,13 +143,7 @@ The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.
 
 ## Plan
 
-Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 and 2 are built (see "Built from the plan" above); the steps that remain keep their numbers.
-
-### 3. Rain and floating symbols (devices 5 and 6)
-
-- **`FxId` gets `"rain"` and `"glyphs"`,** each with a period and a case in `emitOne` in `particles.ts`. Rain falls across the whole width and ends on the floor with a splash of one frame; count what the pool of 48 particles allows first.
-- **The symbols are sprites in `emotes.ts`,** four or five small marks of our own.
-- **Scripts:** `fx: "rain"` on `LEAVING`, `fx: "glyphs"` on the first beat of `DEPLOY`.
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 to 3 are built (see "Built from the plan" above); the steps that remain keep their numbers. Step 4 waits for three decisions of the owner's, listed at the end of [activities.md](activities.md).
 
 ### 4. The engine takes activities
 
