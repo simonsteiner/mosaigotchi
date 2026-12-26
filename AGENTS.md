@@ -44,8 +44,8 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 - **Sprites are ASCII art**, one character per pixel; the legend is in `sprite.ts`. The pet's parts are in `src/engine/parts/`, props in `props.ts`, floating emotes and meter icons in `emotes.ts`. Rows of one sprite must be equally long.
 - **Only the 32 palette colours** (`palette.ts`). A part never names a look's colour: it uses a slot (skin, hair, top, legs, accent, gear), each with three letters for rim light, flat fill and shade band, plus the look's line, blush and iris codes and the Shade code that darkens what is under it.
 - **Text only in characters all three fonts have:** 5 x 7 (captions) and 3 x 5 in `font.ts`, 8 x 12 display in `fontDisplay.ts`. `font.test.ts` fails when one font lacks a glyph.
-- **Lettering is flat:** one colour per word, at most one shade band. No colour gradient inside a word.
-- **The content stays original.** The genre was inspired by a reel; its character, look, name and jokes are not ours to copy. Write new gags, draw new sprites. That rules out rainbow or gradient line art, a spiky-haired line figure, hearts arranged around the pet, and a glowing white outline; `docs/art-direction.md` has the full rule.
+- **Lettering is flat by default:** one colour per word, at most one shade band.
+- **A spiritual successor of the reel.** The reel that started the genre is the reference: its kinds of activity, the premises of its gags, its devices, layouts and pacing (`docs/reel-gaps.md` has the list, `tools/reel/NOTES.md` what was measured). The name, the cast, the lines and the drawings are our own, and the reel's footage stays out of the repo. `docs/art-direction.md` has more.
 
 ### The pet's parts
 
@@ -81,6 +81,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 - **No em or en dashes** in any file; the hook blocks them. Use the punctuation the sentence needs.
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
 - **Cloudflare Pages through Wrangler only.** Deploy with `wrangler pages deploy` (CI does it, `npm run deploy` by hand). Never run `wrangler deploy`, and never a `cf` command that sets up, builds or deploys: they turn the project into a Worker.
+- **The reel tools stand apart from the stack.** `tools/reel/` is Python (OpenCV) and ffmpeg, run through `tools/reel/run.sh`; nothing in the site or the engine depends on it. The footage and every picture made from it go to `experiments/reel/` and are never committed; what we measured is: the shot list, the crop boxes and the marked corners (`shots.tsv`, `crops.tsv`, `outline/`).
 - **Two licences.** Code is MIT (`LICENSE`); art, writing and tunes are CC BY-NC-SA 4.0 (`LICENSE-ART.md`), which covers the ASCII art modules, the scripts in `dialogue.ts` and `gags.ts`, and the melodies. The page's footer and the README say the same; change all three together.
 - **Tests sit beside the code** as `*.test.ts` and use `node:test` with `node:assert/strict`. Engine tests step the real state machine at `TICK_MS`; they do not mock it.
 - **A public repo names no private one.** Refer to another project of the owner's as "our reference project".

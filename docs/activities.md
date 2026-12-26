@@ -1,0 +1,150 @@
+# Activities: an engine that takes more of them
+
+A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Nothing here is built yet.
+
+## What an activity costs today
+
+The soup is four states. It is spread over twelve files:
+
+| File | What went in |
+|---|---|
+| `types.ts` | Four ids in `PetState`, `heat` in `PetModel` |
+| `dialogue.ts` | Four scripts, `SOUP_LINES`, a `MENU` entry |
+| `tuning.ts` | `MIC_BLOW`, `SOUP_COOL_MS`, `SOUP_TIMEOUT_MS`, a weight in `GAGS` |
+| `modes.ts` | `soup()`, a case in `update` |
+| `petFsm.ts` | A case in `enter` (`heat`, `flip`), a line in `NO_SHAKE` |
+| `accepts.ts` | The `blow` rule |
+| `draw/scene.ts` | A case in the switch |
+| `draw/play.ts` | `drawSoup` and its helpers |
+| `draw/extras.ts` | A case in the switch, for the marks over a shocked face |
+| `scripts/shot.ts` | `HOLD_MS`, `TWO_ROWS`, the blowing that the sheet needs |
+| `components/LabDrawer.astro` | A button |
+| `accepts.test.ts` | Holds the blow rule to the engine |
+
+Each of those files holds a switch or a list over states. What one activity is cannot be read in one place, and a forgotten list shows only when a test happens to cover it.
+
+## The idea
+
+The repo already solves this once. A look is a row of option ids, `LOOK_FIELDS` is the one table, and the creator form, `cleanLook`, `randomLook` and the save format are generated from it. Activities get the same treatment: one table, `ACTIVITIES`, and everything that lists states today reads it.
+
+Three parts, each usable without the next.
+
+### 1. A script says what a touch does
+
+Half of `modes.ts` is "in this state, this input goes to that state": a tap cures the hiccups, a tap praises the chore, a rub answers the wish for pats, a tap picks the next outfit. That is data, and `Script` already holds the rest of a state's rules (`ms`, `next`, `choice`).
+
+```ts
+export type Deed =
+  "tap" | "swipe" | "rub" | "blow" | "shake" | "still" | "quiet";
+
+export interface Script {
+  // as today: beats, ms, next, choice, variants
+  /** Where a deed leads: { tap: PetState.HiccupCured }. */
+  readonly on?: Partial<Record<Deed, PetStateId>>;
+  /** A deed that fills a gauge; ms and next stay the way out for nobody. */
+  readonly fill?: Fill;
+}
+
+export interface Fill {
+  readonly by: Deed;
+  /** Time of doing it that fills the gauge, and time it takes to drain. */
+  readonly fullMs: number;
+  readonly drainMs: number;
+  /** Where a full gauge leads: the first row whose time was not passed. */
+  readonly grades: readonly { readonly underMs: number; readonly go: PetStateId }[];
+}
+```
+
+- **One function, `doing(m, deed, inputs, env)`,** says whether the owner does a deed in this tick: a tap event, a mic level over `MIC_BLOW`, a shake that has lasted, a device that lies still. `on`, `fill`, `acceptsOf` and the page's resting controls all ask it.
+- **`acceptsOf` is derived:** a state takes the deeds its script names. The table in `accepts.ts` shrinks to the states with rules of their own, and `accepts.test.ts` keeps holding it to the engine.
+- **`fill` is the soup's loop made general:** a gauge in the model, filled by a deed, drained without it, with a verdict by how long it took. That gives graded endings (see gap "ask, do, verdict" in `reel-gaps.md`) and makes "hold still" and "be quiet" a matter of two new deeds.
+- **`still` and `quiet` are new deeds,** the inverse of `shake` and `blow`: the motion sensor reads no shake, the microphone stays under a level. No new hardware.
+
+With this, `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` have no input rule of their own (the hiccup keeps its tick and its drawing, the style scene its `enter` and its drawing), and "a new state needs three things" in `AGENTS.md` becomes two: its id and its script.
+
+### 2. An activity is one folder
+
+What data cannot say is code, and it lives with the activity.
+
+```ts
+export interface Activity {
+  /** The state it starts in; its other states are reached from there. */
+  readonly entry: PetStateId;
+  readonly scripts: Partial<Record<PetStateId, Script>>;
+  /** How likely the pet starts it on its own; left out, it never does. */
+  readonly gag?: (m: PetModel) => number;
+  /** Its item in the device's menu. */
+  readonly menu?: { readonly label: string; readonly icon: PropId };
+  /** Its button in the lab. */
+  readonly lab?: string;
+  /** States a shake does not interrupt, and states the needs rest in. */
+  readonly calm?: readonly PetStateId[];
+  /** Set up when one of its states is entered. */
+  readonly enter?: (m: PetModel, out: Effect[]) => void;
+  /** Once per tick, after the script's own rules. */
+  readonly tick?: (m: PetModel, dtMs: number, env: SensorFrame, out: Effect[]) => void;
+  /** Its picture; drawStage when left out. */
+  readonly draw?: (fb: FrameBuffer, m: PetModel, view: View) => void;
+  /** The inputs and sensor readings of an owner playing it, at a moment: for the sheets and the tests. */
+  readonly demo?: (state: PetStateId, tMs: number) => Demo;
+}
+```
+
+```text
+src/engine/activities/
+  activity.ts     the Activity type, doing(), the fill loop
+  index.ts        ACTIVITIES, and the lookups by state
+  soup/
+    lines.ts      the scripts: the writing, under the art licence
+    rules.ts      the Activity: numbers, enter, tick
+    draw.ts       drawSoup
+  feed/  pat/  shake/  visit/  space/  joke/ ...
+  gags.ts         the gags that are a script and nothing else
+```
+
+- **Its numbers live in its `rules.ts`.** `tuning.ts` keeps what belongs to the pet as a whole: the tick, decay, battery, the gag pause, the timeouts.
+- **Its memory is a scratch area:** `m.scratch`, four numbers, zeroed by `enter` before the activity's own `enter` sets what it needs. The soup calls slot 0 its heat; the feed keeps its three snacks and its timer there and marks a free snack slot with -1. `heat`, `snacks`, `timer` and `visitor` leave `PetModel`, so a new activity does not change the model or the save format. On the device it is `float scratch[4]`: the heat and a snack's row are fractions.
+- **`PetState` stays one list in `types.ts`.** The firmware wants one enum, `SCRIPTS` wants a total record, and one line per state is cheap. This is the one edit outside the folder.
+- **`ACTIVITIES` is a table of plain structs with function pointers,** which is what it becomes in C. Nothing of it is in the model: no closure is saved.
+
+### 3. Everything else reads the table
+
+| Today | Then |
+|---|---|
+| `SCRIPTS` spelled out in `dialogue.ts` | Merged from every activity's `scripts` |
+| `GAGS` in `tuning.ts` | Every activity with a `gag` |
+| `MENU` in `dialogue.ts` | Every activity with a `menu` |
+| The switch in `draw/scene.ts` | The activity's `draw`, or `drawStage` |
+| The cases in `enter` and `update` | The activity's `enter` and `tick` |
+| `NO_SHAKE`, `NO_DECAY` | The core's own states plus every `calm` |
+| The scene buttons in `LabDrawer.astro` | Every activity with a `lab` |
+| `HOLD_MS`, `TWO_ROWS`, `MARKS` and the inputs in `scripts/shot.ts` | Every activity's `demo` |
+| The switch over states in `draw/extras.ts` | A stage field: a beat says `extra: "bubble"` |
+
+The core keeps what is not an activity: boot, adoption, idle, the menu's own screen, the needs, the battery and the dead screen.
+
+## Tests
+
+The interface is what the tests cross. Four generic tests replace a list of special cases, and a new activity is covered the day it is registered:
+
+- **Every activity ends.** Its `demo` is stepped through the real engine at `TICK_MS`; the pet is idle again within a set time.
+- **Every state is reached** from some entry, by a script's `next`, `on`, `choice` or `fill`.
+- **`acceptsOf` matches the engine** in every state, as `accepts.test.ts` checks now.
+- **Every line fits,** as `dialogue.test.ts` checks now, over the merged scripts.
+
+## Steps
+
+Each step replaces what it supersedes; nothing is layered on top of the old switches. The tests pass after each.
+
+1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` move to data. No behaviour changes.
+2. **`extra` as a stage field.** The switch in `draw/extras.ts` goes.
+3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table.
+4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together.
+5. **The rest move over** one at a time: feed, pat, shake, the visit, space and leaving, the joke, the gags.
+6. **`AGENTS.md`** gets the new rule for adding an activity, and its rule about `dialogue.ts` and `gags.ts` names every `lines.ts` instead.
+
+## Decisions for the owner
+
+- **Lines beside the code.** `LICENSE-ART.md` already says that in a file with both, the text is under the art licence. A `lines.ts` per folder keeps the two kinds of content in separate files anyway. The alternative keeps every line in `dialogue.ts` and `gags.ts`: one place to read the comedy, but an activity is then in two places, and `dialogue.ts` is at 11,000 of its 20,000 bytes.
+- **Scratch numbers or named fields.** Scratch keeps the model and the save format still while activities come and go. Named fields read better in a debugger. The plan takes scratch.
+- **How far to go before the first new activity.** Steps 1 to 3 are enough to add one in a folder. Steps 4 and 5 can follow as activities need them.

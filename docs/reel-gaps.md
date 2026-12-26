@@ -1,0 +1,183 @@
+# What the reel shows that we do not
+
+An audit of the reel that started the genre (see the README's credit) against Mosaigotchi as it stands: what we already have, which concepts are worth bringing over, and a plan for them. Written on 2026-12-26 from a shot by shot reading of the reel: every shot of the device was cut out, straightened and stepped through frame by frame.
+
+Mosaigotchi is a spiritual successor of that reel, and the reel is its reference: its kinds of activity, the premises of its gags, its ways of showing a thing, its layouts and its pacing. The name, the cast, the lines and the drawings are our own ([art-direction.md](art-direction.md) has more). What was read off the reel, shot by shot and with timings, is in [tools/reel/NOTES.md](../tools/reel/NOTES.md).
+
+## What we already have
+
+Most of what the reel shows has a counterpart of our own.
+
+| The reel shows | Ours |
+|---|---|
+| A pet that states its mood | The idle mood line (`MOODS`), `OVERTHINK` |
+| Feeding, with a hunger gauge | `FEED` from the menu, the fullness meter |
+| A rub on the head | `PAT`, `PAT_END`, and `PAT_ASK` when it wants one |
+| A question about the pet's own work, with a wrong answer that hurts | `JOKE_TELL`, `JOKE_ASK`, `JOKE_YES`, `JOKE_NO` |
+| A declaration of love | `ADORE` |
+| A present | `GIFT` |
+| A silly show of skill, a dance | `TRICK`, `DANCE` |
+| A bodily mishap | `HICCUP`, which the owner can cure |
+| A second pet comes by | `VISIT` |
+| Shaking the device | `SHAKE`, `DIZZY` |
+| Blowing at the microphone, with the picture turned mic side up | `SOUP_INTRO`, `SOUP_BLOW` (`flip` in the model), `SOUP_DONE`, `SOUP_FAIL` |
+| The pet at a laptop | `DEPLOY`, and `SCROLL` on the phone |
+| A flirt | `FLIRT` |
+| Begging for the cable | `BATTERY_LOW`, `CHARGED`, `DEAD` |
+| A menu | `MENU` |
+| Breaking up, asked twice | `SPACE_ASK`, `SPACE_SURE`, `SPACE_STAY`, `LEAVING` |
+| A new pet | `GONE`, `ADOPT`, `HELLO` |
+
+The reel shows nothing like our creator, the wardrobe, the chore that wants praise, the owner's own takes, the welcome back after an absence, or the dead screen.
+
+## Concepts to bring
+
+Having a counterpart is not the same as having the concept. Read by layer, the reel has more to give than its single scenes.
+
+### Activity patterns
+
+| Pattern | In the reel | Ours | Bring |
+|---|---|---|---|
+| Ask, do, verdict | The pet asks for an action, words report progress while it is done, a card grades the result | The soup passes or fails; a pat has no verdict | Yes, as the standard shape of an activity, with grades |
+| Show where on the device | Arrows point at the microphone, and turn with the picture | The picture turns; nothing points at the mic, the port or the sensor | Yes: a hint for each deed |
+| Looks need care | The pet's hair is wrong and a rub fixes it | Nothing about the look ever needs the owner | Yes, with our own cause: a shake leaves the hair a mess, a rub tidies it |
+| Made for you, finish it | The pet makes a thing and the owner completes it with a sensor | The soup | Yes, as a family: more things made, each finished by another deed |
+| Judge the pet's work | A question where honesty hurts | The joke | Yes, as a family: a tune it wrote (the tunes exist), a drawing |
+| A status check on demand | A line that sums up how the pet is; one menu icon looks like a chart | The meters on the idle screen | Yes, small: one scene that says how it is in a sentence |
+| The arc | Break up in three questions, a new pet, a pledge | Two questions, a new pet | The pledge, and the escalation |
+| An occasion | A cake | Nothing knows how long the pet has lived here | Yes: milestones in days together |
+
+The reel uses each sensor one way. The same patterns turned around give activities it does not have: hold the device still while the pet balances something, stay quiet while it sleeps. [activities.md](activities.md) plans both as deeds of the engine.
+
+### Gag premises
+
+| Premise | The reel's gag | Ours | Bring |
+|---|---|---|---|
+| The body betrays the pet's dignity | A cloud that grows behind it | `HICCUP` | The same premise drawn our way, and the family around it: a stomach that growls when fullness is low, a sneeze, a yawn |
+| Love, unasked | A declaration | `ADORE` | Have |
+| It names its own insecurity | A caption | `OVERTHINK`, the mood lines | Have |
+| A grand gesture with a flaw | A present got the wrong way | `GIFT`, one rock | Variants: the script takes rows, the gift does not use them yet |
+| A show of skill nobody asked for | A spin, a dance | `TRICK` (one flip), `DANCE` | Variants of the trick, a spin among them |
+| Two pets who cannot say it | One word each | `VISIT`, one conversation | Variants, as for the gift |
+| The pet has a job | At a laptop | `DEPLOY`, `SCROLL` | Have |
+| Melodrama about the battery | Dying | `BATTERY_LOW` | Have |
+| Guilt when you leave | A closer face each time | `SPACE_SURE` | The closer face |
+| Vanity | The hair | `STYLE` | With "looks need care" above |
+| A celebration | A cake | Nothing | With the milestones |
+
+Every premise is taken. What makes each gag ours is the drawing and the line, not a different subject.
+
+### The gift
+
+The reel's first sentence is its concept: a pet version of a person, made for somebody. We have the half that builds it (the creator, and the owner's own lines for one gag). We lack the half that gives it:
+
+- **More places for the maker's own words:** the pet's works for the joke, the friend's name on a visit, a favourite snack. Today only "has a take" reads `takes`.
+- **A link that carries the pet:** its name, look and lines in the address, so the page opens on that pet for the person it was made for. The site is static, so the link is the whole delivery.
+
+### Devices
+
+Ten ways of showing a thing that the reel has and we do not.
+
+| # | Device | In the reel | Ours today | Size |
+|---|---|---|---|---|
+| 1 | A second confirmation that cannot be double tapped | The buttons swap sides from one question to the next | `SPACE_ASK` and `SPACE_SURE` both leave on the left button | Tiny |
+| 2 | A beat between an answer and what it causes | One word fills the screen for 0.6 s, then the scene | The scene starts at once | Tiny |
+| 3 | A card that builds | A card gets a line every 0.5 to 0.67 s | `drawCard` shows it whole; only the boot card builds | Small |
+| 4 | Text that pulses | A word or a line blinks or swaps on a 0.6 s cycle | A caption stands still until the next beat | Small |
+| 5 | Weather | Rain over the whole goodbye, splashing on the floor | A rain cloud beside the head, in two states | Small |
+| 6 | Symbols around a busy pet | Characters float around the laptop | `DEPLOY` has sweat only | Small |
+| 7 | Two pets touch | The guest and the pet reach out and meet, with a flash | They stand apart and hop while they talk | Small to medium |
+| 8 | A closer face each time it asks | The bust, then the face, then closer | Both questions show the bust | Small |
+| 9 | The eyes look aside | The pet glances to the side | Faces look ahead or down | Medium |
+| 10 | What was done still shows | The hair stays as the rub left it | A pat changes the face and nothing else | Large |
+
+### Layouts
+
+Four screens the reel lays out differently. Each is worth a sheet before a decision, since each changes a screen we have.
+
+| Layout | In the reel | Ours | Bring |
+|---|---|---|---|
+| A bare idle screen | The pet and nothing else | The mood line and four meters, always | Try: meters only while a need is low or just after a touch |
+| The pet stays in the menu | Every item at once, around the pet, tapped directly | One item at a time, the pet gone | Try: six small icons around a pet that looks at the one under the cursor |
+| A choice that fills the screen | Two halves, yes and no | Two buttons under a bust | For the decisions that matter: the pledge |
+| Something circles the pet | A heart on a ring path | Hearts rise in a stream beside the head | Use it where it says more than the stream |
+
+### Pacing
+
+The reel is quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Take its pace where nothing of ours needs the time:
+
+- **Blinking:** 600 ms a cycle instead of 900. No text of ours blinks yet; what does is the low meter, the battery icon and the adoption cursor.
+- **The soup's opening:** about 2.5 s to the prompt instead of 4.4.
+- **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time.
+- **Cards build** a line at a time (device 3).
+
+## Plan
+
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`.
+
+### 1. Script changes only (devices 1, 2 and 8; the variants)
+
+No code, only `dialogue.ts`, `gags.ts` and the tests that pin them.
+
+- **Swap the sides of `SPACE_SURE`.** Its choice becomes `yes: "STAY"` to `SPACE_STAY` and `no: "GO"` to `LEAVING`, with `safe: "yes"`. A double tap on the left of `SPACE_ASK` then lands on staying. The timeout still picks the safe button.
+- **`zoom: true` on `SPACE_SURE`.** `drawCloseup` in `draw/stage.ts` already draws a zoom above the buttons.
+- **A reaction card.** A beat with `big` at 0 and a beat with `big: ""` some 700 ms later, in front of `JOKE_NO` and wherever else a pause helps. `fireBeats` already clears a card that way.
+- **Variants for `GIFT` and `VISIT`.** `Script.variants` and the `{V0}` placeholders exist; a gift's prop needs a variant slot of its own (the feed already pairs a line with a prop).
+
+### 2. Cards that build, text that pulses (devices 3 and 4)
+
+- **`Stage` gets `bigAt`:** the state's clock when the card was set. `fireBeats` in `petFsm.ts` writes it, `defaultStage` in `model.ts` starts it at 0.
+- **`drawCard` in `draw/card.ts` takes the card's age** and shows `1 + floor(age / CARD_LINE_MS)` lines. The layout is worked out for the whole card first, so no line moves when the next arrives.
+- **`CARD_LINE_MS` goes in `tuning.ts`,** 350 to 450 ms to start with. A new `card.test.ts` fails if a card is not complete 800 ms before the next beat.
+- **A beat gets `pulse?: boolean`.** `drawSub` in `draw/hud.ts` then shows the sub for two thirds of a 600 ms cycle, the reel's rhythm, and the low meter, the battery icon and the adoption cursor move from 900 ms to the same. It is for subs that ask for a touch.
+
+### 3. Rain and floating symbols (devices 5 and 6)
+
+- **`FxId` gets `"rain"` and `"glyphs"`,** each with a period and a case in `emitOne` in `particles.ts`. Rain falls across the whole width and ends on the floor with a splash of one frame; count what the pool of 48 particles allows first.
+- **The symbols are sprites in `emotes.ts`,** four or five small marks of our own.
+- **Scripts:** `fx: "rain"` on `LEAVING`, `fx: "glyphs"` on the first beat of `DEPLOY`.
+
+### 4. The engine takes activities
+
+Steps 1 to 3 of [activities.md](activities.md): what a touch does becomes part of a script, an activity becomes one folder, and the menu, the gag pool, the lab and the sheets read one table. No behaviour changes. Everything below is then a folder.
+
+### 5. Ask, do, verdict (the soup first)
+
+- **`fill` with grades** (step 4 of `activities.md`): the soup ends in one of three verdicts by how long the blowing took, each with its own line.
+- **A hint for each deed:** a small arrow at the microphone's edge while the pet waits for breath, the plug at the port's edge while it begs, a hand where it wants a rub (that one exists). They turn with the picture.
+
+### 6. Activities of our own
+
+Each is a folder with its lines, its rules and its picture.
+
+- **Tidy.** A shake leaves the hair a mess (device 10): the model gets a countdown, and `compose` in `draw/pet.ts` uses a mussed version of the look's hair, derived when the parts load, so no style is drawn twice. The pet asks to be tidied; a rub fills the gauge. Under headwear the hat sits a pixel aside instead. Draw two styles first and look at them at device size: a shifted row can read as a glitch.
+- **Hold still.** The pet balances something; the deed is `still`. A shake ends it the way a shake would.
+- **Quiet.** The pet finally sleeps; the deed is `quiet`, and noise wakes it.
+- **How is it.** A menu item that answers in one sentence built from the needs, with the face to match.
+- **The body family.** A growl below a fullness, a sneeze, a yawn: gags with one prompt each.
+
+### 7. The arc and the calendar
+
+- **A pledge:** a new state with a choice between `GONE` and `ADOPT`; no is the safe button. Decide first whether the very first launch asks it too.
+- **Days together:** the model gets `ageMs`, counted while the page runs and raised by `awayMs` on return. A milestone gag reads it. The engine still takes no date.
+
+### 8. The gift
+
+- **More slots for the maker's words,** beside `takes`, each cleaned and capped like `cleanTakes`.
+- **A link:** name, look and lines in the address, read once on first launch and then saved like any pet. The look already saves as a row of ids. Everything in it is text a stranger wrote: it goes through `cleanName`, `cleanLook` and the line cleaners, and is shown before it is adopted.
+
+### 9. The visit and the eyes (devices 7 and 9)
+
+- **A greeting of our own** between the arrival and the talking, in the poses the small figures already have, with a spark between them. The lines move up by the time it takes; the reel's pets answer each other about twice as fast as ours.
+- **A glance** is the look's own eyes with the iris moved one pixel: a transform, not a drawing. `FaceId` gets `"left"` and `"right"`. All four eye shapes and the zoom have to take it.
+
+### 10. Layouts and pace
+
+- **The pace** is numbers in `tuning.ts`, the scripts and the draw code; it can go with any step that touches the scene.
+- **The layouts** are drawn on a sheet first, one at a time: the bare idle screen, then the menu with the pet in it. Each changes `caption.test.ts` or the menu's rules in `modes.ts`, so each is its own pull request.
+
+## What the reel cannot tell us
+
+- **Sound and vibration.** The track was not analysed; only the narration is known, from the subtitles.
+- **Anything longer than a shot.** The longest is 5.5 s. How often the pet acts on its own, how fast needs fall and what a timeout does are not in it.
+- **Whether a shot was retimed in the edit.** The timings in `tools/reel/NOTES.md` are what the reel shows, good to a frame.

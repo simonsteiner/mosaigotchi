@@ -2,7 +2,7 @@
 // A fixed pool, so the device never allocates while drawing, and its own
 // tiny random generator, so effects never disturb the pet's seed (and its
 // tests). Effects are sparse on purpose and stay out of the caption's band:
-// hearts rise in one thin stream beside the head, never in a ring round it.
+// hearts rise in one thin stream beside the head.
 
 import { EMOTES } from "./emotes.ts";
 import { blit, rect, type FrameBuffer } from "./fb.ts";
