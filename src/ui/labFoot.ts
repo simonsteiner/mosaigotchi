@@ -35,6 +35,25 @@ export function scrollToClear(
   return Math.min(Math.ceil(under + CLEAR_GAP), room);
 }
 
+/**
+ * Calls `again` in each of the next `frames` frames for as long as `still`
+ * holds: the first frame in which it does not ends the run. `frame` is the
+ * browser's requestAnimationFrame, or the queue a test steps by hand.
+ */
+export function inFrames(
+  frames: number,
+  still: () => boolean,
+  again: () => void,
+  frame: (run: () => void) => unknown,
+): void {
+  if (frames < 1) return;
+  frame(() => {
+    if (!still()) return;
+    again();
+    inFrames(frames - 1, still, again, frame);
+  });
+}
+
 /** What a hand can be on: a press elsewhere in the lab is on no control. */
 const CONTROLS = "input, select, textarea, button, summary";
 
@@ -89,34 +108,35 @@ export function initLabFoot(lab: HTMLElement, panel: HTMLElement): void {
     window.addEventListener(type, () => (pressed = null));
   }
   document.addEventListener("keydown", () => (byKey = true), true);
-  // A wheel is no key either: what it scrolls under the line stays there.
+  // A wheel after the focus is no key either: what it scrolls under the
+  // line stays there.
   document.addEventListener("wheel", () => (byKey = false), {
     capture: true,
     passive: true,
   });
-
-  // Firefox brings a text field's caret into view one frame after the
-  // focus came to it. A keyboard that has moved on by then (Tab held
-  // down, a slow frame) finds the panel scrolled back to the field it
-  // left, and the control it is on under the line. So that control is
-  // looked at again in each of the next frames, before they are painted,
-  // for as long as the keyboard stays on it.
-  function settle(control: Element, frames: number): void {
-    requestAnimationFrame(() => {
-      if (!byKey || document.activeElement !== control) return;
-      clear(control);
-      if (frames > 1) settle(control, frames - 1);
-    });
-  }
 
   // The panel's scroll padding keeps a control the keyboard reaches clear
   // of the line, except a tall one: a browser brings a text field's caret
   // into view, not its box. A pointer's focus is left alone, so nothing
   // moves away from under a click.
   lab.addEventListener("focusin", (event) => {
-    if (!byKey || !(event.target instanceof Element)) return;
-    clear(event.target);
-    settle(event.target, SETTLE_FRAMES);
+    const control = event.target;
+    if (!byKey || !(control instanceof Element)) return;
+    clear(control);
+    // Firefox brings a text field's caret into view one frame after the
+    // focus came to it. A keyboard that has moved on by then (Tab held
+    // down, a slow frame) finds the panel scrolled back to the field it
+    // left, and the control it is on under the line. So that control is
+    // looked at again in each of the next frames, before they are painted,
+    // for as long as the keyboard stays on it. A scroll that is still
+    // running when the focus arrives (a wheel or Home just before the Tab)
+    // cannot be told from the browser's own, and is pulled back as well.
+    inFrames(
+      SETTLE_FRAMES,
+      () => byKey && document.activeElement === control,
+      () => clear(control),
+      (run) => requestAnimationFrame(run),
+    );
   });
 
   // Runs before the frame is painted in which the line first shows.
