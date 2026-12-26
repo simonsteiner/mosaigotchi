@@ -12,6 +12,7 @@ import {
   type SimSnapshot,
   type TimeScale,
 } from "../store/simStore.ts";
+import { answer } from "./ask.ts";
 import { byId, rest, resting } from "./dom.ts";
 import { takesStatus } from "./takes.ts";
 
@@ -39,18 +40,6 @@ function download(name: string, text: string): void {
   link.click();
   // The click only queues the download; give it a moment to read the blob.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/**
- * A sensor's answer to being asked. One that throws is a no: the button
- * that asked rests meanwhile, and has to come back whatever happened.
- */
-async function answer(ask: () => Promise<boolean>): Promise<boolean> {
-  try {
-    return await ask();
-  } catch {
-    return false;
-  }
 }
 
 /** Why the scene buttons rest, as the fold says it. */
