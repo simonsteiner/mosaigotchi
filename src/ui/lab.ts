@@ -14,6 +14,7 @@ import {
 } from "../store/simStore.ts";
 import { answer } from "./ask.ts";
 import { byId, rest, resting } from "./dom.ts";
+import { initLabFoot } from "./labFoot.ts";
 import { takesStatus } from "./takes.ts";
 
 const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
@@ -232,6 +233,7 @@ export function initLab(
   const showTime = initTime(sim);
   const clearTakes = initTakes(sim);
   const showScenes = initScenes(sim);
+  initLabFoot(lab, byId("side", HTMLElement));
   initFirmware(sim, () => {
     clearTakes();
     // The next owner finds the lab as a first launch has it.
