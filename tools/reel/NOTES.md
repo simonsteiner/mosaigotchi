@@ -51,7 +51,7 @@ Only what happens inside one shot belongs to the device; a shot's length is the 
 | The next screen after a press | about 0.3 to 0.65 s after the finger lands; the moment of contact is hard to see | 11, 30 |
 | The fastest steps of the screen | 67 ms apart on a still camera, 67 to 100 ms elsewhere | 18, 06, 13 |
 
-Against ours, on 2026-12-26: nothing argues for a change to `tuning.ts`. The reel is quicker in the scripts and the draw code: our visit lines are 1.3 to 2.0 s apart, our blinking text cycles in 0.9 to 1.0 s, our soup takes 4.4 s to its prompt, and our cards land whole.
+Against ours, on 2026-12-26: nothing argues for a change to `tuning.ts`. The reel is quicker in the scripts and the draw code: our visit lines are 1.3 to 2.0 s apart, what blinks on our screen (the low meter, the battery icon, the adoption cursor, the breath gusts) cycles in 0.9 to 1.0 s, our soup takes 4.4 s to its prompt, and our cards land whole.
 
 ## What could not be read
 

@@ -81,7 +81,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 - **No em or en dashes** in any file; the hook blocks them. Use the punctuation the sentence needs.
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
 - **Cloudflare Pages through Wrangler only.** Deploy with `wrangler pages deploy` (CI does it, `npm run deploy` by hand). Never run `wrangler deploy`, and never a `cf` command that sets up, builds or deploys: they turn the project into a Worker.
-- **The reel tools stand apart from the stack.** `tools/reel/` is Python (OpenCV) and ffmpeg, run through `tools/reel/run.sh`; nothing in the site or the engine depends on it. What it makes from the reel goes to `experiments/reel/` and is never committed.
+- **The reel tools stand apart from the stack.** `tools/reel/` is Python (OpenCV) and ffmpeg, run through `tools/reel/run.sh`; nothing in the site or the engine depends on it. The footage and every picture made from it go to `experiments/reel/` and are never committed; what we measured is: the shot list, the crop boxes and the marked corners (`shots.tsv`, `crops.tsv`, `outline/`).
 - **Two licences.** Code is MIT (`LICENSE`); art, writing and tunes are CC BY-NC-SA 4.0 (`LICENSE-ART.md`), which covers the ASCII art modules, the scripts in `dialogue.ts` and `gags.ts`, and the melodies. The page's footer and the README say the same; change all three together.
 - **Tests sit beside the code** as `*.test.ts` and use `node:test` with `node:assert/strict`. Engine tests step the real state machine at `TICK_MS`; they do not mock it.
 - **A public repo names no private one.** Refer to another project of the owner's as "our reference project".

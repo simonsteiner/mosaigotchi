@@ -39,7 +39,7 @@ Two of three judges put B first (inclusion and device); the craft judge preferre
 - **It solves the hardest problem structurally.** The screen is black. Black hair, a dark beard and the deepest skin tone have to read on it as well as blond hair on light skin. A sticker edge does that for every look at once, instead of look by look.
 - **It is a pet with a body.** The gags need a floor, a walk, a hand that holds something, a wheelchair that is a real chair. B had the biggest body and the only poses.
 - **It is one set.** Every look and every scene on B's sheet belonged together. C broke into three scales with three styles.
-- **It can be ours.** A is a well made generic chibi; B's sticker cut is a signature, as long as it stays away from the reel's glowing line (see below).
+- **It can be ours.** A is a well made generic chibi; B's sticker cut is a signature, as long as its edge is not a glowing white line (see below).
 
 What B lacked was exactly what A and C were good at, so the decision was B with grafts.
 

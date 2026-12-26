@@ -106,7 +106,7 @@ Four screens the reel lays out differently. Each is worth a sheet before a decis
 
 The reel is quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Take its pace where nothing of ours needs the time:
 
-- **Blinking text:** 600 ms a cycle instead of 900.
+- **Blinking:** 600 ms a cycle instead of 900. No text of ours blinks yet; what does is the low meter, the battery icon and the adoption cursor.
 - **The soup's opening:** about 2.5 s to the prompt instead of 4.4.
 - **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time.
 - **Cards build** a line at a time (device 3).
@@ -129,7 +129,7 @@ No code, only `dialogue.ts`, `gags.ts` and the tests that pin them.
 - **`Stage` gets `bigAt`:** the state's clock when the card was set. `fireBeats` in `petFsm.ts` writes it, `defaultStage` in `model.ts` starts it at 0.
 - **`drawCard` in `draw/card.ts` takes the card's age** and shows `1 + floor(age / CARD_LINE_MS)` lines. The layout is worked out for the whole card first, so no line moves when the next arrives.
 - **`CARD_LINE_MS` goes in `tuning.ts`,** 350 to 450 ms to start with. A new `card.test.ts` fails if a card is not complete 800 ms before the next beat.
-- **A beat gets `pulse?: boolean`.** `drawSub` in `draw/hud.ts` then shows the sub for two thirds of a 900 ms cycle, the rhythm the low meter has. It is for subs that ask for a touch.
+- **A beat gets `pulse?: boolean`.** `drawSub` in `draw/hud.ts` then shows the sub for two thirds of a 600 ms cycle, the reel's rhythm, and the low meter, the battery icon and the adoption cursor move from 900 ms to the same. It is for subs that ask for a touch.
 
 ### 3. Rain and floating symbols (devices 5 and 6)
 

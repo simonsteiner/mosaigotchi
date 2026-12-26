@@ -4,7 +4,7 @@ A design for adding activities (a game, a care action, a gag with a touch in it)
 
 ## What an activity costs today
 
-The soup is four states. It is spread over eleven files:
+The soup is four states. It is spread over twelve files:
 
 | File | What went in |
 |---|---|
@@ -16,6 +16,7 @@ The soup is four states. It is spread over eleven files:
 | `accepts.ts` | The `blow` rule |
 | `draw/scene.ts` | A case in the switch |
 | `draw/play.ts` | `drawSoup` and its helpers |
+| `draw/extras.ts` | A case in the switch, for the marks over a shocked face |
 | `scripts/shot.ts` | `HOLD_MS`, `TWO_ROWS`, the blowing that the sheet needs |
 | `components/LabDrawer.astro` | A button |
 | `accepts.test.ts` | Holds the blow rule to the engine |
@@ -59,7 +60,7 @@ export interface Fill {
 - **`fill` is the soup's loop made general:** a gauge in the model, filled by a deed, drained without it, with a verdict by how long it took. That gives graded endings (see gap "ask, do, verdict" in `reel-gaps.md`) and makes "hold still" and "be quiet" a matter of two new deeds.
 - **`still` and `quiet` are new deeds,** the inverse of `shake` and `blow`: the motion sensor reads no shake, the microphone stays under a level. No new hardware.
 
-With this, `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` have no code of their own, and "a new state needs three things" in `AGENTS.md` becomes two: its id and its script.
+With this, `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` have no input rule of their own (the hiccup keeps its tick and its drawing, the style scene its `enter` and its drawing), and "a new state needs three things" in `AGENTS.md` becomes two: its id and its script.
 
 ### 2. An activity is one folder
 
@@ -102,7 +103,7 @@ src/engine/activities/
 ```
 
 - **Its numbers live in its `rules.ts`.** `tuning.ts` keeps what belongs to the pet as a whole: the tick, decay, battery, the gag pause, the timeouts.
-- **Its memory is a scratch area:** `m.scratch`, four numbers, zeroed by `enter`. The soup calls slot 0 its heat. `heat`, `snacks`, `timer` and `visitor` leave `PetModel`, so a new activity does not change the model or the save format. On the device it is `int32_t scratch[4]`.
+- **Its memory is a scratch area:** `m.scratch`, four numbers, zeroed by `enter` before the activity's own `enter` sets what it needs. The soup calls slot 0 its heat; the feed keeps its three snacks and its timer there and marks a free snack slot with -1. `heat`, `snacks`, `timer` and `visitor` leave `PetModel`, so a new activity does not change the model or the save format. On the device it is `float scratch[4]`: the heat and a snack's row are fractions.
 - **`PetState` stays one list in `types.ts`.** The firmware wants one enum, `SCRIPTS` wants a total record, and one line per state is cheap. This is the one edit outside the folder.
 - **`ACTIVITIES` is a table of plain structs with function pointers,** which is what it becomes in C. Nothing of it is in the model: no closure is saved.
 
@@ -135,7 +136,7 @@ The interface is what the tests cross. Four generic tests replace a list of spec
 
 Each step replaces what it supersedes; nothing is layered on top of the old switches. The tests pass after each.
 
-1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` move to data. No behaviour changes.
+1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` move to data. No behaviour changes.
 2. **`extra` as a stage field.** The switch in `draw/extras.ts` goes.
 3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table.
 4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together.
