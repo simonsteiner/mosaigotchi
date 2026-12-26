@@ -197,14 +197,18 @@
       display: block;
     }
 
-    /* A text field can be taller than the room above the line: the
-       lab's field of four lines in a window under 17.25rem of height,
-       or one a hand has dragged taller. Where the line can show, it is
-       no taller than the panel less its scroll padding and scrolls its
-       own lines, so the keyboard finds it whole above the line. Dead
-       or not: nothing moves when the battery runs out. Under 13.25rem
-       of height the field is at its smallest (2.75rem) and no longer
-       fits: its top leaves the panel. */
+    /* A text field can be taller than the panel less its scroll
+       padding: one a hand has dragged taller, or the lab's field of
+       four lines in a window under 17.25rem of height (the field's
+       6.725rem, --side-foot and --top-h, at whole pixels). Where the
+       line can show, it is no taller than that and scrolls its own
+       lines, so the keyboard finds it clear of the line. Firefox shows
+       it whole. Chromium centres the caret's line, so a field whose
+       caret is low (saved takes leave it at their end) has its top
+       above the panel's, by no more than without the cap. Dead or not:
+       nothing moves when the battery runs out. From 13.25rem of height
+       down (2.75rem in the field's place) the field is at its smallest
+       and no longer fits the room: its top can leave the panel. */
     .side textarea {
       max-height: calc(var(--side-h) - var(--side-foot));
     }
