@@ -6,8 +6,11 @@
 // most two lines of 12 characters; one that opens with {N} gets the name as
 // a line of its own, so what follows {N} fits one line of 12. A sub is at
 // most 12 characters, a word on a big card at most 8.
+//
+// A reaction card (one word, then big: "") is explained in dialogue.ts.
 
 import { C } from "./palette.ts";
+import { REACTION_MS } from "./tuning.ts";
 import { PetState, type Script } from "./types.ts";
 
 /** What pops up beside the head at every hiccup. */
@@ -51,17 +54,20 @@ export const GAG_SCRIPTS = {
     ],
   },
   [PetState.HiccupCured]: {
-    ms: 3200,
+    ms: 3900,
     beats: [
+      // The owner's tap, as the pet heard it.
+      { at: 0, big: "BOO!", tone: C.Yellow, stats: { affection: 3 } },
       {
-        at: 0,
+        at: REACTION_MS,
+        big: "",
         caption: "{N} IS CURED",
         sub: "RUDE. THANKS",
         face: "happy",
         sfx: "confirm",
-        stats: { affection: 3 },
+        tone: C.White,
       },
-      { at: 700, say: "Rude. Thank you." },
+      { at: 1400, say: "Rude. Thank you." },
     ],
   },
   [PetState.Chore]: {
@@ -170,23 +176,50 @@ export const GAG_SCRIPTS = {
   },
   [PetState.Gift]: {
     ms: 6500,
+    // What it found (the prop it holds), then its lines about it.
+    variants: [
+      [
+        "rock",
+        "FOUND A ROCK",
+        "LOOK AT IT",
+        "I found a rock. Look at it. It is the best rock.",
+        "BEST ROCK",
+      ],
+      [
+        "sock",
+        "FOUND A SOCK",
+        "IT WAS YOURS",
+        "I found a sock. It was yours already. My pleasure.",
+        "MY PLEASURE",
+      ],
+      [
+        "key",
+        "FOUND A KEY",
+        "TO SOME DOOR",
+        "I found a key. It opens a door. Some door. Good luck.",
+        "GOOD LUCK",
+      ],
+      [
+        "leaf",
+        "FOUND A LEAF",
+        "IT WAS FREE",
+        "I found a leaf. It was free. You are worth it.",
+        "WORTH IT",
+      ],
+    ],
     beats: [
       {
         at: 0,
-        caption: "{N} FOUND A ROCK",
+        caption: "{N} {V1}",
         face: "love",
         pose: "hold",
-        prop: "rock",
+        prop: "{V0}",
         fx: "sparkle",
         sfx: "heart",
         stats: { affection: 2 },
       },
-      {
-        at: 1400,
-        sub: "LOOK AT IT",
-        say: "I found a rock. Look at it. It is the best rock.",
-      },
-      { at: 4000, sub: "BEST ROCK" },
+      { at: 1400, sub: "{V2}", say: "{V3}" },
+      { at: 4000, sub: "{V4}" },
     ],
   },
   [PetState.Adore]: {

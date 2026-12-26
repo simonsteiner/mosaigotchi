@@ -185,7 +185,13 @@ export type PropId =
   | "heart"
   | "heartSmall"
   | "star"
-  | "shirt";
+  | "shirt"
+  | "sock"
+  | "key"
+  | "leaf";
+
+/** A slot of the run's variant row, where a beat takes its prop from it. */
+export type PropSlot = `{V${number}}`;
 
 export type FxId =
   | "none"
@@ -256,7 +262,11 @@ export interface Beat {
    * feet (in a speech bubble while the pet is leaving).
    */
   sub?: string;
-  /** Full-screen text card in the display font; "A|B" sets B below, smaller. */
+  /**
+   * Full-screen text card in the display font; "A|B" sets B below, smaller.
+   * "" takes the card down again: one word for some 700 ms in front of a
+   * scene is the beat between an answer and what it causes.
+   */
   big?: string;
   /** Spoken by the deadpan voice. */
   say?: string;
@@ -268,7 +278,8 @@ export interface Beat {
   buzz?: readonly number[];
   face?: FaceId;
   pose?: PoseId;
-  prop?: PropId;
+  /** A prop, or the slot of the variant row that names one: "{V0}". */
+  prop?: PropId | PropSlot;
   fx?: FxId;
   /** Caption colour; white when left out. */
   tone?: ColorIndex;
@@ -298,7 +309,7 @@ export interface Script {
   /** State entered when the script runs out; IDLE when left out. */
   readonly next?: PetStateId;
   readonly choice?: Choice;
-  /** Lines the placeholders {V0}, {V1}, {V2} pick from, one row per run. */
+  /** Lines the placeholders {V0} to {V9} pick from, one row per run. */
   readonly variants?: readonly (readonly string[])[];
 }
 

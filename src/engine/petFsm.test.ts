@@ -63,6 +63,7 @@ function pet(state: PetStateId = S.Idle, seed = 1): PetModel {
  * the rest of a test, and the type checker cannot see run() change it.
  */
 const stateOf = (m: PetModel): PetStateId => m.state;
+const ENV = { mic: 0, shaking: false, timeScale: 1 };
 const tap = (x: number, y: number): HardwareInputEvent => ({
   type: "tap",
   x,
@@ -295,7 +296,14 @@ test("the joke's verdict moves the ego", () => {
   run(no, 0, { inputs: [tap(64, 70)] });
   assert.equal(no.state, S.JokeNo);
   near(no.stats.ego, 30);
+  // One word fills the screen first; the pet wilts when it is gone.
+  assert.notEqual(no.stage.big, "");
+  assert.equal(no.stage.pose, "stand");
+  const fell = run(no, 1000);
+  assert.equal(no.stage.big, "");
   assert.equal(no.stage.pose, "lie");
+  assert.equal(no.stage.caption, "MIRA HAS WILTED");
+  assert.ok(fell.some((e) => e.kind === "sfx" && e.id === "thud"));
 
   const cursor = pet(S.JokeAsk);
   run(cursor, 0, { inputs: [swipe(1)] });
@@ -440,8 +448,9 @@ test("the breakup path ends in an empty house and a new adoption", () => {
   enter(m, S.SpaceAsk, []);
   run(m, 0, { inputs: [tap(16, 70)] });
   assert.equal(m.state, S.SpaceSure);
-  assert.equal(m.cursor, 1);
-  run(m, 0, { inputs: [tap(16, 70)] });
+  assert.equal(m.cursor, 0, "the second question has STAY on the left");
+  assert.equal(m.stage.zoom, true, "and asks with the face up close");
+  run(m, 0, { inputs: [tap(64, 70)] });
   assert.equal(m.state, S.Leaving);
   const out = run(m, SCRIPTS[S.Leaving].ms + 100);
   assert.equal(m.state, S.Gone);
@@ -460,6 +469,66 @@ test("the breakup path ends in an empty house and a new adoption", () => {
   assert.deepEqual(m.stats, T.START_STATS);
   assert.equal(adopt(m, "neu", EXAMPLES[2]!.look, []), true);
   assert.equal(m.state, S.Hello);
+});
+
+test("a double tap never answers two questions the same way to leave", () => {
+  // The buttons swap sides from one question to the next: the second tap
+  // of a double tap lands on the answer that changes nothing.
+  for (const x of [16, 64]) {
+    const m = pet(S.SpaceAsk);
+    step(m, T.TICK_MS, [tap(x, 70)], ENV, []);
+    step(m, T.TICK_MS, [tap(x, 70)], ENV, []);
+    assert.equal(m.state, S.SpaceStay, `two taps at ${x}`);
+  }
+  const both = pet(S.SpaceAsk);
+  step(both, T.TICK_MS, [tap(16, 70), tap(16, 70)], ENV, []);
+  assert.equal(both.state, S.SpaceStay, "two taps in one tick");
+
+  // The rule, for every question that leads to another one.
+  const choices = Object.values(S).filter((s) => SCRIPTS[s].choice);
+  let chains = 0;
+  for (const from of choices) {
+    const a = SCRIPTS[from].choice!;
+    for (const side of ["yes", "no"] as const) {
+      const to = side === "yes" ? a.onYes : a.onNo;
+      const b = SCRIPTS[to].choice;
+      if (!b || to === from) continue;
+      assert.equal(b.safe, side, `${from} to ${to} on the ${side} side`);
+      chains++;
+    }
+  }
+  assert.ok(chains >= 1);
+});
+
+test("a gift and a visit each have more than one way to go", () => {
+  const seen = (state: PetStateId, read: (m: PetModel) => string): number => {
+    const m = pet();
+    const found = new Set<string>();
+    for (let i = 0; i < 80; i++) {
+      enter(m, state, []);
+      run(m, 2000);
+      found.add(read(m));
+    }
+    return found.size;
+  };
+  const gifts = SCRIPTS[S.Gift].variants?.length ?? 0;
+  assert.ok(gifts >= 3);
+  assert.equal(
+    seen(S.Gift, (m) => m.stage.prop),
+    gifts,
+    "each gift is a thing of its own",
+  );
+  const visits = SCRIPTS[S.Visit].variants?.length ?? 0;
+  assert.ok(visits >= 3);
+  assert.equal(
+    seen(S.Visit, (m) => m.stage.caption),
+    visits,
+  );
+  // The thing it holds is the thing it names.
+  const m = pet();
+  enter(m, S.Gift, []);
+  assert.notEqual(m.stage.prop, "none");
+  assert.ok(m.stage.caption.endsWith(m.stage.prop.toUpperCase()));
 });
 
 test("the same seed and inputs give the same run", () => {

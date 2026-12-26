@@ -39,6 +39,11 @@ export const MENU_EDGE = 15;
 export const CHOICE_TIMEOUT_MS = 20000;
 /** Rows from here down belong to the two choice buttons (draw/hud.ts). */
 export const CHOICE_Y = 64;
+/**
+ * How long a reaction card stands: the one word that fills the screen
+ * between an answer and the scene it causes.
+ */
+export const REACTION_MS = 700;
 
 /** A shake counts once the sensor has read true for this long. */
 export const SHAKE_START_MS = 350;

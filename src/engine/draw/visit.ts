@@ -10,6 +10,7 @@ import { bounds, half, setPx, sticker, type Box, type Img } from "../img.ts";
 import { EXAMPLES } from "../looks.ts";
 import { C, paintOf } from "../palette.ts";
 import { PROPS } from "../props.ts";
+import { REACTION_MS } from "../tuning.ts";
 import {
   PX,
   SCREEN,
@@ -262,8 +263,11 @@ export function drawVisit(fb: FrameBuffer, m: PetModel, view: View): void {
   drawBubble(fb, lines, who, Math.max(2, top - h - 5), who);
 }
 
-/** The walk starts this long into the goodbye and takes this long. */
-const WALK_AT_MS = 2500;
+/**
+ * The walk starts this long into the goodbye, once the reaction card the
+ * scene opens on is down, and takes this long.
+ */
+const WALK_AT_MS = REACTION_MS + 2500;
 const WALK_MS = 4000;
 
 export function drawLeaving(fb: FrameBuffer, m: PetModel, view: View): void {

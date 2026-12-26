@@ -7,6 +7,11 @@
 import { sprite } from "./sprite.ts";
 import type { PropId, SpriteFrame } from "./types.ts";
 
+/** The prop a script names; "none" when no sprite goes by that name. */
+export function propId(name: string): PropId {
+  return Object.hasOwn(PROPS, name) ? (name as PropId) : "none";
+}
+
 export const PROPS: Readonly<Record<Exclude<PropId, "none">, SpriteFrame>> = {
   // The apple is also the menu's FEED icon and, small, the fullness meter.
   apple: sprite(`
@@ -319,6 +324,58 @@ export const PROPS: Readonly<Record<Exclude<PropId, "none">, SpriteFrame>> = {
     ....Mmmmmmmccc....
     .....cccccccc.....
   `),
+  // The gifts the pet finds, besides the rock.
+  sock: sprite(`
+    ...wwwwwww....
+    ...wwwwwwg....
+    ...rrrrrrR....
+    ...wwwwwwg....
+    ...Bbbbbbu....
+    ...Bbbbbbu....
+    ...Bbbbbbu....
+    ...Bbbbbbu....
+    ...Bbbbbbbu...
+    ..rBbbbbbbbbr.
+    .rrbbbbbbbbrrr
+    .rRbbbbbbbbrrR
+    ..RubbbbbburRR
+    ...uuuuuuuRR..
+  `),
+  key: sprite(`
+    ...Nno...
+    ...Nnonn.
+    ...Nnooo.
+    ...Nno...
+    ...Nnonn.
+    ...Nnooo.
+    ...Nno...
+    ...Nno...
+    ..NNnnn..
+    .Nnnnnno.
+    Nnn...nno
+    Nn.....no
+    Nn.....no
+    Nnn...nno
+    .nnnnnoo.
+    ..ooooo..
+  `),
+  leaf: sprite(`
+    ......n......
+    .....noo.....
+    ....nooRo....
+    ...noooRoor..
+    ....nooRor...
+    ..nooooRooor.
+    ...noooRoor..
+    .nooRooRoRoor
+    ...nooRRRor..
+    ..noooRRooor.
+    ....nooRor...
+    .....oRr.....
+    ......R......
+    ......J......
+    ......J......
+  `),
 };
 
 /**
@@ -331,5 +388,8 @@ export const GRIP: Partial<Record<PropId, readonly [number, number]>> = {
   laptop: [3, 12],
   laptopRed: [3, 12],
   rock: [4, 10],
+  sock: [3, 13],
+  key: [4, 15],
+  leaf: [6, 14],
   bowl: [5, 10],
 };
