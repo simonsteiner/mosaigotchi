@@ -301,6 +301,7 @@ export function drawLeaving(fb: FrameBuffer, m: PetModel, view: View): void {
   const bag = PROPS.suitcase;
   const bagX = seated ? at.left - bag.w - 1 : x - 38;
   const floor = Math.min(ground, SCREEN - 2);
+  view.floor = floor;
   drawShadow(fb, bagX + 9, floor, 9);
   if (moving && step === 1) blit(fb, EMOTES.puff, bagX - 8, floor - 4);
   drawProp(fb, bag, bagX, floor - bag.h - (moving ? step : 0));

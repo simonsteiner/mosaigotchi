@@ -1,14 +1,20 @@
-// The small moving bits: hearts, twinkles, sweat, steam, confetti, notes.
-// A fixed pool, so the device never allocates while drawing, and its own
-// tiny random generator, so effects never disturb the pet's seed (and its
-// tests). Effects are sparse on purpose and stay out of the caption's band:
-// hearts rise in one thin stream beside the head.
+// The small moving bits: hearts, twinkles, sweat, steam, confetti, notes,
+// rain and the marks around a pet at work. A fixed pool, so the device
+// never allocates while drawing, and its own tiny random generator, so
+// effects never disturb the pet's seed (and its tests). Effects are sparse
+// on purpose and stay out of the caption's band: hearts rise in one thin
+// stream beside the head. Rain is the one that fills the screen.
 
 import { EMOTES } from "./emotes.ts";
 import { blit, rect, type FrameBuffer } from "./fb.ts";
 import { C } from "./palette.ts";
 import { PROPS } from "./props.ts";
-import type { ColorIndex, FxId } from "./types.ts";
+import {
+  SCREEN,
+  type ColorIndex,
+  type FxId,
+  type SpriteFrame,
+} from "./types.ts";
 
 const POOL = 48;
 
@@ -20,6 +26,9 @@ const K = {
   Note: 4,
   Sweat: 5,
   Steam: 6,
+  Rain: 7,
+  Splash: 8,
+  Glyph: 9,
 } as const;
 type Kind = (typeof K)[keyof typeof K];
 
@@ -38,6 +47,8 @@ export interface Particle {
   life: number;
   max: number;
   c: ColorIndex;
+  /** Which picture of its kind: the mark a glyph shows. */
+  frame: number;
 }
 
 export interface Particles {
@@ -48,6 +59,10 @@ export interface Particles {
   acc: number;
   /** The effect emitted last tick, to notice a new one starting. */
   fx: FxId;
+  /** The row rain lands on. */
+  floor: number;
+  /** How many the current effect has emitted, for one that takes turns. */
+  turn: number;
 }
 
 export function createParticles(): Particles {
@@ -64,15 +79,24 @@ export function createParticles(): Particles {
       life: 0,
       max: 1,
       c: 1,
+      frame: 0,
     });
   }
-  return { list, seed: 0x2545f491, acc: 0, fx: "none" };
+  return {
+    list,
+    seed: 0x2545f491,
+    acc: 0,
+    fx: "none",
+    floor: FLOOR,
+    turn: 0,
+  };
 }
 
 export function clearParticles(p: Particles): void {
   for (const q of p.list) q.life = 0;
   p.acc = 0;
   p.fx = "none";
+  p.turn = 0;
 }
 
 /** A float in [0, 1) from the pool's own generator (a 32 bit LCG). */
@@ -95,6 +119,7 @@ function spawn(p: Particles, init: Partial<Particle>): void {
   q.g = 0;
   q.wobble = 0;
   q.c = 1;
+  q.frame = 0;
   Object.assign(q, init);
   q.max = q.life;
 }
@@ -112,8 +137,30 @@ const CONFETTI: readonly ColorIndex[] = [
 
 const NOTES: readonly ColorIndex[] = [C.Sky, C.Lilac, C.Pink, C.Mint];
 
+/** The marks around a pet at work, each a small sprite of our own. */
+export const GLYPHS: readonly SpriteFrame[] = [
+  EMOTES.markOpen,
+  EMOTES.markClose,
+  EMOTES.markSemi,
+  EMOTES.markHash,
+  EMOTES.markTick,
+];
+
+const GLYPH_TONES: readonly ColorIndex[] = [C.Mint, C.Green, C.Sky, C.Yellow];
+
 /** No effect starts above this row: a caption of two lines ends there. */
 const CEILING = 17;
+
+/** Where rain lands when the scene names no floor: the ground row. */
+const FLOOR = SCREEN - 3;
+
+/**
+ * Rain, in pixels per second: down, and a quarter as much to the left, the
+ * lean of its streak. At RAIN_FALL a drop is in the air for 0.8 s, so one
+ * every 30 ms keeps about 27 of the pool's 48 in use.
+ */
+const RAIN_FALL = 96;
+const RAIN_DRIFT = RAIN_FALL / 4;
 
 /** How often each effect emits, in ms. */
 const PERIOD: Readonly<Record<FxId, number>> = {
@@ -126,6 +173,8 @@ const PERIOD: Readonly<Record<FxId, number>> = {
   steam: 260,
   confetti: 600,
   notes: 420,
+  rain: 30,
+  glyphs: 200,
 };
 
 function emitOne(p: Particles, fx: FxId, ox: number, oy: number): void {
@@ -140,6 +189,37 @@ function emitOne(p: Particles, fx: FxId, ox: number, oy: number): void {
         wobble: 2,
         life: 1300,
         c: NOTES[Math.floor(rnd(p) * NOTES.length)] ?? C.Sky,
+      });
+      break;
+    }
+    case "rain":
+      // Across the whole width, and as far to the right as it drifts on
+      // the way down. It starts behind the caption.
+      spawn(p, {
+        kind: K.Rain,
+        x: rnd(p) * (SCREEN + (RAIN_DRIFT * p.floor) / RAIN_FALL),
+        y: 0,
+        vx: -RAIN_DRIFT,
+        vy: RAIN_FALL,
+        life: 2000,
+      });
+      break;
+    case "glyphs": {
+      // Four places beside the head, two a side, taken in turn: a mark
+      // lifts a little and is gone before its place comes round again, so
+      // no two ever overlap. A pet that holds something stands off centre,
+      // so the place keeps to the screen.
+      const turn = p.turn++ % 4;
+      const side = turn % 2 === 0 ? -1 : 1;
+      const x = ox + side * (32 + spread(p, 1));
+      spawn(p, {
+        kind: K.Glyph,
+        frame: Math.floor(rnd(p) * GLYPHS.length),
+        x: Math.max(3, Math.min(SCREEN - 4, x)),
+        y: Math.max(CEILING + 11, oy + (turn < 2 ? -9 : 4)),
+        vy: -6,
+        life: 700,
+        c: GLYPH_TONES[Math.floor(rnd(p) * GLYPH_TONES.length)] ?? C.Mint,
       });
       break;
     }
@@ -219,19 +299,25 @@ function emitOne(p: Particles, fx: FxId, ox: number, oy: number): void {
   }
 }
 
-/** Emits `fx` around (ox, oy) for as long as it is called every tick. */
+/**
+ * Emits `fx` around (ox, oy) for as long as it is called every tick.
+ * `floor` is the row rain lands on.
+ */
 export function emitFx(
   p: Particles,
   fx: FxId,
   dtMs: number,
   ox: number,
   oy: number,
+  floor: number = FLOOR,
 ): void {
+  p.floor = floor;
   const period = PERIOD[fx];
   if (p.fx !== fx) {
     // A full period banked, so a new effect shows on its first tick.
     p.fx = fx;
     p.acc = period;
+    p.turn = 0;
   }
   if (period <= 0) return;
   p.acc += dtMs;
@@ -249,11 +335,19 @@ export function stepParticles(p: Particles, dtMs: number): void {
     q.vy += q.g * s;
     q.x += q.vx * s;
     q.y += q.vy * s;
+    if (q.kind === K.Rain && q.y >= p.floor) {
+      // Landed: a splash on the floor, for this frame only.
+      q.kind = K.Splash;
+      q.y = p.floor;
+      q.vx = 0;
+      q.vy = 0;
+      q.life = 1;
+    }
   }
 }
 
 /** Rows each kind is drawn above its own position. */
-const RISE: readonly number[] = [0, 4, 3, 0, 5, 0, 8];
+const RISE: readonly number[] = [0, 4, 3, 0, 5, 0, 8, 3, 1, 6];
 
 /**
  * Draws the particles. Nothing is drawn that would reach above row
@@ -277,7 +371,14 @@ export function drawParticles(
       rect(fb, x, y, flat ? 3 : 2, flat ? 2 : 3, q.c);
       continue;
     }
-    if (q.kind === K.Heart) {
+    if (q.kind === K.Rain) {
+      blit(fb, EMOTES.rain, x, y - 3);
+    } else if (q.kind === K.Splash) {
+      blit(fb, EMOTES.splash, x - 2, y - 1);
+    } else if (q.kind === K.Glyph) {
+      const g = GLYPHS[q.frame] ?? EMOTES.markHash;
+      blit(fb, g, x - (g.w >> 1), y - 6, { tint: q.c });
+    } else if (q.kind === K.Heart) {
       // Starts small, swells, and is gone.
       if (age < 500) blit(fb, PROPS.heartSmall, x - 2, y - 2);
       else blit(fb, PROPS.heart, x - 4, y - 4);

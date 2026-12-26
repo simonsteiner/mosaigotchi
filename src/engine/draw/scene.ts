@@ -27,7 +27,7 @@ import {
   drawGone,
   drawMenu,
 } from "./special.ts";
-import { drawStage } from "./stage.ts";
+import { GROUND, drawStage } from "./stage.ts";
 import { createView, type View } from "./view.ts";
 import { drawLeaving, drawVisit } from "./visit.ts";
 
@@ -57,6 +57,7 @@ export function render(
   stepBand(view, wantsBand(m), dtMs);
   view.ox = SCREEN / 2;
   view.oy = 36;
+  view.floor = GROUND;
   view.cap = 0;
   clear(fb);
   switch (m.state) {
@@ -103,7 +104,7 @@ export function render(
       drawStage(fb, m, view);
       break;
   }
-  emitFx(view.parts, m.stage.fx, dtMs, view.ox, view.oy);
+  emitFx(view.parts, m.stage.fx, dtMs, view.ox, view.oy, view.floor);
   stepParticles(view.parts, dtMs);
   drawParticles(fb, view.parts, view.cap);
 }

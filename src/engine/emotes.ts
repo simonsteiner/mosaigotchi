@@ -100,6 +100,60 @@ export const EMOTES = {
     ..w..
     .w...
   `),
+  /** A streak of rain, leaning the way the wind blows it. */
+  rain: sprite(`
+    .b
+    .B
+    B.
+    B.
+  `),
+  /** Where a drop hits the floor, for one frame. */
+  splash: sprite(`
+    B...B
+    .B.B.
+  `),
+  /** The marks that float around a pet at work; particles.ts tints them. */
+  markOpen: sprite(`
+    ..ww
+    .w..
+    .w..
+    w...
+    .w..
+    .w..
+    ..ww
+  `),
+  markClose: sprite(`
+    ww..
+    ..w.
+    ..w.
+    ...w
+    ..w.
+    ..w.
+    ww..
+  `),
+  markSemi: sprite(`
+    ww
+    ww
+    ..
+    ww
+    ww
+    .w
+    w.
+  `),
+  markHash: sprite(`
+    .w.w.
+    wwwww
+    .w.w.
+    wwwww
+    .w.w.
+  `),
+  markTick: sprite(`
+    ....w
+    ...ww
+    w.ww.
+    www..
+    .w...
+  `),
   /** A puff of dust behind something that rolls or lands. */
   puff: sprite(`
     ..GG.g.

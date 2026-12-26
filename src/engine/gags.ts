@@ -164,6 +164,7 @@ export const GAG_SCRIPTS = {
         face: "happy",
         pose: "hold",
         prop: "laptop",
+        fx: "glyphs",
         sfx: "confirm",
       },
       {
