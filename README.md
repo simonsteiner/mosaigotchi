@@ -6,7 +6,7 @@ The device is a small square gadget: a matte black shell, a 480 x 480 AMOLED tou
 
 ## Credit
 
-Inspired by BoyfriendGotchi, the virtual pet the Swiss comedian Patrick Karpiczenko ([@karpiczenko](https://www.instagram.com/karpiczenko/) on Instagram) built of himself as a Christmas gift, shown in [this reel](https://www.instagram.com/p/DhUnxnbOjwJ/). Mosaigotchi borrows the idea of a needy partner living on a pixel gadget; its characters, art and jokes are its own.
+Inspired by BoyfriendGotchi, the virtual pet the Swiss comedian Patrick Karpiczenko ([@karpiczenko](https://www.instagram.com/karpiczenko/) on Instagram) built of himself as a Christmas gift, shown in [this reel](https://www.instagram.com/p/DhUnxnbOjwJ/). Mosaigotchi is meant as a spiritual successor: it takes the idea of a needy partner living on a pixel gadget, the kinds of things such a pet does and the pace it does them at. Its name, characters, art and every line are its own.
 
 ## Run it
 
@@ -57,7 +57,7 @@ No option is tied to a gender, and no label says who a part is for.
 
 The copy lives in `src/engine/dialogue.ts` and `src/engine/gags.ts`. `src/engine/dialogue.test.ts` fails when a line does not fit the screen.
 
-Why the art looks the way it does, which directions were tried, and what is still open: [docs/art-direction.md](docs/art-direction.md). How to add a part, an option or a line: [AGENTS.md](AGENTS.md).
+Why the art looks the way it does, which directions were tried, and what is still open: [docs/art-direction.md](docs/art-direction.md). What the reel has that we do not yet, and the plan for it: [docs/reel-gaps.md](docs/reel-gaps.md), with the engine design in [docs/activities.md](docs/activities.md). The tools that cut the device out of the reel and read its timings: [tools/reel/](tools/reel/README.md). How to add a part, an option or a line: [AGENTS.md](AGENTS.md).
 
 ## Deploy
 

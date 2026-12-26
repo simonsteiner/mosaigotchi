@@ -1,6 +1,6 @@
 // What a few states add to the generic scene around the pet's head: a
 // thought bubble, a rain cloud, circling stars, a battery. One small thing
-// per state, beside the head and never ringed around it.
+// per state, beside the head.
 
 import { EMOTES } from "../emotes.ts";
 import { blit, rect, type FrameBuffer } from "../fb.ts";

@@ -1,6 +1,6 @@
 # Art direction
 
-Why Mosaigotchi looks the way it does: the grid, the palette, the three directions that were tried, the one that won and what it took from the other two, the originality rule, and what is still open. Decided on 2026-12-24. The rules that follow from it are in [AGENTS.md](../AGENTS.md); this file is the record behind them.
+Why Mosaigotchi looks the way it does: the grid, the palette, the three directions that were tried, the one that won and what it took from the other two, how we stand to the reel, and what is still open. Decided on 2026-12-24. The rules that follow from it are in [AGENTS.md](../AGENTS.md); this file is the record behind them.
 
 ## What started it
 
@@ -63,16 +63,16 @@ From C:
 - Meter bars in segments.
 - The chest-up bust for screens with buttons, so the buttons no longer cover hands and legs.
 
-## The originality rule
+## The reel and us
 
-The genre came from a reel. Its character, look, name and jokes are not ours to copy. In practice:
+Mosaigotchi is a spiritual successor of the reel that started the genre. The reel is the reference for what such a pet does, how it shows it and how fast: [reel-gaps.md](reel-gaps.md) has what we take and what is still to come.
 
-- No rainbow or gradient line art, and no hollow line figure. Our pets are filled shapes.
-- No vertical colour gradient inside lettering: one flat colour per word, at most one shade band.
-- No spiky-haired line figure.
-- No hearts arranged around the pet. Ours rise in one stream beside the head, and only when the pet is patted or adores something.
-- None of its texts. Every line is written new.
-- The sticker edge must not read as glowing white line art. It is a pale tint of the look (`PALE` in `palette.ts`: of the top's colour on a human, of the coat on a cat or a plant), never white, and it is dropped in the close-up. A white or grey look gets a dimmer edge (grey or dusk), not a paler one: silver would be the brightest line on screen.
+- **Our own name and our own cast.** No starter pet is the reel's character.
+- **We write our lines.** A gag may share its premise with the reel, and a nod to it is welcome. A script is not lifted from it.
+- **We draw our art.** Study the reel's frames as closely as you like (`tools/reel/` straightens them for that); the sprites are drawn on our grid.
+- **The reel's footage stays out of the repo.** `tools/reel/` says where it goes instead.
+- **Filled sticker shapes are our look.** That is a choice of art direction (see "Why B won"), not a ban on anything else. A line effect, a gradient in a card's lettering, a spiky hair style, something that circles the pet: all open where a scene is better for it. Try it on a sheet first.
+- **The sticker edge is a pale tint of the look, never white.** White would be the brightest thing on the screen. The tint is `PALE` in `palette.ts` (of the top's colour on a human, of the coat on a cat or a plant), and it is dropped in the close-up. A white or grey look gets a dimmer edge (grey or dusk), not a paler one.
 
 ## The cast
 
