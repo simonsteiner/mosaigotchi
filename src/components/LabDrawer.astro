@@ -4,6 +4,7 @@
 // The pet and its needs are always in view; everything else sits in folds
 // that open one by one, so the lab is a short list until it is used.
 // ui/lab.ts wires every control here by its id or data attribute.
+import { DEAD_LINE } from "../app/caption.ts";
 import { C, hexOf } from "../engine/palette.ts";
 import { TAKE_CHARS, TAKES_MAX } from "../ui/takes.ts";
 import { MIC_BLOW } from "../engine/tuning.ts";
@@ -251,4 +252,11 @@ const SPEEDS = [1, 10, 60];
       </div>
     </div>
   </details>
+
+  <!-- The dead line, for a low window beside the device: it has the
+       hands strip under its edge, so bench.css shows this copy at the
+       lab's foot there and takes the strip's away. -->
+  <p class="dead-note" hidden>
+    {DEAD_LINE}
+  </p>
 </section>

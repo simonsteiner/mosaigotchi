@@ -94,7 +94,8 @@ export function initHands(sim: Simulator, hal: WebHal): void {
     for (const [button, kind] of takes) {
       rest(button, !accepts.includes(kind));
     }
-    // A dead screen says nothing itself: the strip says what wakes it.
+    // A dead screen says nothing itself: the strip says what wakes it,
+    // unless bench.css stands the line beside the device instead.
     const dead = s.state === PetState.Dead;
     hands.toggleAttribute("data-dead", dead);
     status.hidden = !dead;

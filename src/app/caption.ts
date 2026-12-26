@@ -9,7 +9,8 @@ import { PetState, type PetModel } from "../engine/types.ts";
 
 /**
  * What the page says about a dead screen, which has no caption of its
- * own: the hands strip shows it, the live region speaks it.
+ * own: the hands strip shows it (in a low window beside the device, a
+ * copy on the mat or at the lab's foot does), the live region speaks it.
  */
 export const DEAD_LINE =
   "The battery is empty. Plug in the cable to wake the device.";

@@ -12,7 +12,9 @@ import {
   type SimSnapshot,
   type TimeScale,
 } from "../store/simStore.ts";
+import { answer } from "./ask.ts";
 import { byId, rest, resting } from "./dom.ts";
+import { initLabFoot } from "./labFoot.ts";
 import { takesStatus } from "./takes.ts";
 
 const STATS: readonly StatKey[] = ["fullness", "affection", "ego"];
@@ -118,18 +120,20 @@ function initHardware(sim: Simulator, hal: WebHal): (s: SimSnapshot) => void {
     if (resting(mic)) return;
     rest(mic, true);
     mic.textContent = "Asking for the microphone…";
-    const ok = await hal.enableMic();
+    const ok = await answer(() => hal.enableMic());
     rest(mic, ok);
     mic.textContent = ok ? "Microphone is on" : "Use the microphone";
+    // A no has more causes than a refusal (no microphone at all, one the
+    // browser allowed and could not start), so the line names none.
     micStatus.textContent = ok
       ? "Blow at the device: past the mark, the soup cools."
-      : "The browser did not allow the microphone. Allow it in the site settings, or hold Blow.";
+      : "The microphone did not start. Hold Blow instead. If the browser blocked it, allow it in the site settings.";
   });
 
   motion.addEventListener("click", async () => {
     if (resting(motion)) return;
     rest(motion, true);
-    const ok = await hal.enableMotion();
+    const ok = await answer(() => hal.enableMotion());
     rest(motion, ok);
     motion.textContent = ok ? "Motion sensor is on" : "Use the motion sensor";
     motionStatus.textContent = ok
@@ -229,6 +233,7 @@ export function initLab(
   const showTime = initTime(sim);
   const clearTakes = initTakes(sim);
   const showScenes = initScenes(sim);
+  initLabFoot(lab, byId("side", HTMLElement));
   initFirmware(sim, () => {
     clearTakes();
     // The next owner finds the lab as a first launch has it.

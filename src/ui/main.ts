@@ -17,6 +17,7 @@ const bezel = byId("bezel", HTMLElement);
 const screen = byId("screen", HTMLElement);
 const port = byId("port", HTMLButtonElement);
 const live = byId("caption-live", HTMLElement);
+const deadNotes = [...document.querySelectorAll<HTMLElement>(".dead-note")];
 const side = byId("side", HTMLElement);
 const toggle = byId("lab-toggle", HTMLButtonElement);
 const header = byId("top", HTMLElement);
@@ -131,8 +132,12 @@ function show(s: SimSnapshot): void {
   // CSS shows the screen as pressable only while a tap or a rub would be
   // taken.
   bezel.dataset.accepts = s.accepts;
-  // A dead screen says nothing: the cable under the port stands out.
-  bezel.toggleAttribute("data-dead", s.state === PetState.Dead);
+  // A dead screen says nothing: the cable under the port stands out, and
+  // the line's copies beside the device are there for a window that
+  // shows one (bench.css says which).
+  const dead = s.state === PetState.Dead;
+  bezel.toggleAttribute("data-dead", dead);
+  for (const note of deadNotes) note.hidden = !dead;
   // No cable lies ready before somebody lives here.
   rest(port, !s.adopted);
   port.setAttribute(

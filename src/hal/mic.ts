@@ -6,7 +6,13 @@
 const GAIN = 4;
 
 export interface Mic {
-  /** Asks for the microphone; false when refused or missing. */
+  /**
+   * Asks for the microphone and wires it to a meter. Never rejects: false
+   * when it is refused or missing, and when the browser hands one over
+   * that then cannot be wired up. A microphone that was opened is closed
+   * again on the way out, so the browser stops showing it as in use and
+   * the next try starts from nothing.
+   */
   enable(): Promise<boolean>;
   on(): boolean;
   /** Loudness right now, 0 to 1; 0 while the microphone is off. */
@@ -25,26 +31,38 @@ export function createMic(context: () => AudioContext | null): Mic {
     if (analyser) return true;
     const ctx = context();
     if (!ctx || !navigator.mediaDevices?.getUserMedia) return false;
+    // Kept apart from the three above until all of it stands: a try that
+    // fails halfway leaves them null.
+    let opened: MediaStream | null = null;
+    let wired: MediaStreamAudioSourceNode | null = null;
     try {
       // The browser's speech clean-up would file a blow under noise and
       // remove it, so all three are off.
-      stream = await navigator.mediaDevices.getUserMedia({
+      opened = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false,
         },
       });
+      // Any of these can throw after the browser said yes: Firefox does
+      // when the microphone's sample rate is not the context's.
+      wired = ctx.createMediaStreamSource(opened);
+      const meter = ctx.createAnalyser();
+      meter.fftSize = 1024;
+      // Not connected to the speakers: the page only listens.
+      wired.connect(meter);
+      samples = new Float32Array(meter.fftSize);
+      stream = opened;
+      source = wired;
+      analyser = meter;
+      return true;
     } catch {
+      // The tracks first: they are what the browser shows as in use.
+      for (const track of opened?.getTracks() ?? []) track.stop();
+      wired?.disconnect();
       return false;
     }
-    source = ctx.createMediaStreamSource(stream);
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024;
-    samples = new Float32Array(analyser.fftSize);
-    // Not connected to the speakers: the page only listens.
-    source.connect(analyser);
-    return true;
   }
 
   function level(): number {
