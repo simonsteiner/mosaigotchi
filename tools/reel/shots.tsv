@@ -1,0 +1,38 @@
+id	start	end	kind	what
+01	0.000	2.100	face	idle, device small in the hand
+02	2.100	3.633	table	love line, one heart circling the pet
+03	3.633	4.500	face	idle
+04	4.500	6.900	table	title card builds up line by line
+05	6.900	9.533	face	idle
+06	9.533	11.200	table	mood caption over a sad pet
+07	11.200	11.967	face	body gag: a cloud grows behind the pet
+08	11.967	13.300	hand	the same, close
+09	14.000	15.000	table	hunger gauge over the head, finger on the screen, very close
+10	15.000	16.600	table	prompt to mess up the hair, hair changes, result line
+11	16.600	17.967	table	question with two buttons, finger presses the right one
+12	17.967	18.567	table	one word card
+13	18.567	19.633	table	crying, lying down, a word blinks
+14	19.633	22.367	table	love line again; heart border overlay from 21.2
+15	22.367	24.467	hand	gift: a bunch of flowers, caption swaps, close
+16	24.467	27.000	table	spin trick
+17	27.800	29.167	table	dance
+18	29.167	34.633	table	second pet walks in, fists meet, one word each in turn, very close
+19	34.633	37.633	table	big card builds up; sticker and confetti overlays
+20	37.633	40.300	face	shake
+21	41.000	44.800	table	cake rises, then the prompt to blow with arrows at the mic
+22	44.800	47.400	face	blowing, device upside down, picture turned
+23	47.400	49.300	hand	success card, held towards the camera
+24	50.000	52.667	table	status line over an idle pet; callout overlay 51.0 to 52.3
+25	52.667	56.967	render	product render, not the real device
+26	56.967	59.400	table	pet at a laptop, symbols floating, very close
+27	59.400	61.233	face	battery low
+28	61.233	63.167	face	battery low
+29	63.167	64.500	hand	battery low, close
+30	65.300	69.667	table	menu ring, three questions before leaving, finger; likely jump cuts near 67.0 and 68.1
+31	69.667	74.067	table	leaving with a suitcase, rain
+32	74.067	76.000	face	question: a new pet?
+33	76.000	77.767	table	pledge question
+34	77.767	78.967	table	full screen choice, finger presses yes
+35	78.967	79.900	table	adopted line, hearts
+36	79.900	84.533	face	card asking for the cable, battery low
+37	84.533	85.800	face	goodbye

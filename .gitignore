@@ -11,3 +11,5 @@ dist/
 # npm run shot writes its contact sheets here
 shots/
 experiments/
+# Python bytecode of tools/reel
+__pycache__/
