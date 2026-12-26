@@ -29,6 +29,8 @@ Most of what the reel shows has a counterpart of our own.
 | A second confirmation that cannot be double tapped | `SPACE_SURE` has STAY on the left, where `SPACE_ASK` has YES |
 | A closer face when it asks again | `SPACE_SURE` asks with the face up close (`zoom`), wet eyed |
 | A beat between an answer and what it causes | A reaction card: one word for `REACTION_MS` (700 ms) in front of `JOKE_NO`, `SPACE_STAY`, `LEAVING` and `HICCUP_CURED` |
+| A card that builds | Every card gets a line each `CARD_LINE_MS` (400 ms): the joke, the take, the visit's and the goodbye's closing cards |
+| Text that pulses | A sub that asks for a touch (`pulse` on its beat) shows for 400 ms of every 600: `HICCUP`, `PAT_ASK`, `CHORE`, `STYLE` and the feed's two lines short of full |
 | A new pet | `GONE`, `ADOPT`, `HELLO` |
 
 The reel shows nothing like our creator, the wardrobe, the chore that wants praise, the owner's own takes, the welcome back after an absence, or the dead screen.
@@ -43,6 +45,16 @@ Step 1 of the plan below (script changes: devices 1, 2 and 8, and the variants) 
 - **A card that answers a touch, and only that.** The four scenes that open on one each follow an answer or a tap of the owner's. A gag the pet starts on its own gets none.
 - **The visit's lines stay as far apart as they were.** A new spoken line cuts the one before it (`say` in `hal/voice.ts`), so the pace of the reel's one word exchanges waits for the greeting of step 9, where the lines are retimed anyway.
 - **`npm run shot` draws every variant** of the gift and the visit, a row of frames each.
+
+Step 2 (cards that build and text that pulses: devices 3 and 4) was built on 2026-12-27, as planned but for these:
+
+- **`CARD_LINE_MS` is 400.** The longest card a script has is four lines, whole after 1.2 s. `card.test.ts` lays out every card of every script, with the longest name and the longest take, and fails when one is not whole 800 ms before the next beat or the end of its scene. No script had to be retimed.
+- **A reaction card is one line,** so it stands whole from its first frame. The boot card keeps its own drawing.
+- **One pulse for everything that blinks:** `pulseOn` in `draw/hud.ts`, 600 ms a cycle and lit for the first 400 (`PULSE_MS`, `PULSE_ON_MS`). It runs on the view's clock, not the state's, so two things that blink never beat against each other. The breath gusts of the soup moved to it too, besides the three the plan names; they cycled in 1 s.
+- **The reel blinks half on and mostly on;** two thirds is between the two, and a line that says what to do should be readable for most of a cycle.
+- **Which subs pulse:** the ones that say what touch the pet waits for, in five states. A sub the pet only says (`I COUNTED`) stands still, and so does the choice, which has its own cursor. `pulse.test.ts` fails when a beat pulses in a state that takes no tap and no rub. The feed sets its sub in `modes.ts`, so it sets the pulse there.
+- **The band stays up while its line is dark,** so the pet's feet do not show and hide with the words.
+- **The dead screen keeps its slow blink** (300 ms of every 2 s): it is a screen asleep, not one that asks.
 
 ## Concepts to bring
 
@@ -90,12 +102,10 @@ The reel's first sentence is its concept: a pet version of a person, made for so
 
 ### Devices
 
-Seven ways of showing a thing that the reel has and we do not. The audit counted ten and the numbers are its own: 1 (a second confirmation that cannot be double tapped), 2 (a beat between an answer and what it causes) and 8 (a closer face each time it asks) are built.
+Five ways of showing a thing that the reel has and we do not. The audit counted ten and the numbers are its own: 1 (a second confirmation that cannot be double tapped), 2 (a beat between an answer and what it causes), 3 (a card that builds), 4 (text that pulses) and 8 (a closer face each time it asks) are built.
 
 | # | Device | In the reel | Ours today | Size |
 |---|---|---|---|---|
-| 3 | A card that builds | A card gets a line every 0.5 to 0.67 s | `drawCard` shows it whole; only the boot card builds | Small |
-| 4 | Text that pulses | A word or a line blinks or swaps on a 0.6 s cycle | A caption stands still until the next beat | Small |
 | 5 | Weather | Rain over the whole goodbye, splashing on the floor | A rain cloud beside the head, in two states | Small |
 | 6 | Symbols around a busy pet | Characters float around the laptop | `DEPLOY` has sweat only | Small |
 | 7 | Two pets touch | The guest and the pet reach out and meet, with a flash | They stand apart and hop while they talk | Small to medium |
@@ -115,23 +125,14 @@ Four screens the reel lays out differently. Each is worth a sheet before a decis
 
 ### Pacing
 
-The reel is quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Take its pace where nothing of ours needs the time:
+The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Two are taken: what blinks does so in 600 ms a cycle, and a card builds a line at a time, a little quicker than the reel's (400 ms a line against 500 to 667). Two are open; take the reel's pace where nothing of ours needs the time:
 
-- **Blinking:** 600 ms a cycle instead of 900. No text of ours blinks yet; what does is the low meter, the battery icon and the adoption cursor.
 - **The soup's opening:** about 2.5 s to the prompt instead of 4.4.
 - **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time: the next one cuts it off (`say` in `hal/voice.ts`).
-- **Cards build** a line at a time (device 3).
 
 ## Plan
 
-Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Step 1 is built (see "Built from the plan" above); the steps that remain keep their numbers.
-
-### 2. Cards that build, text that pulses (devices 3 and 4)
-
-- **`Stage` gets `bigAt`:** the state's clock when the card was set. `fireBeats` in `petFsm.ts` writes it, `defaultStage` in `model.ts` starts it at 0.
-- **`drawCard` in `draw/card.ts` takes the card's age** and shows `1 + floor(age / CARD_LINE_MS)` lines. The layout is worked out for the whole card first, so no line moves when the next arrives.
-- **`CARD_LINE_MS` goes in `tuning.ts`,** 350 to 450 ms to start with. A new `card.test.ts` fails if a card is not complete 800 ms before the next beat.
-- **A beat gets `pulse?: boolean`.** `drawSub` in `draw/hud.ts` then shows the sub for two thirds of a 600 ms cycle, the reel's rhythm, and the low meter, the battery icon and the adoption cursor move from 900 ms to the same. It is for subs that ask for a touch.
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 and 2 are built (see "Built from the plan" above); the steps that remain keep their numbers.
 
 ### 3. Rain and floating symbols (devices 5 and 6)
 
