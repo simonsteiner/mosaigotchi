@@ -156,12 +156,15 @@
     top: 1rem;
     /* The window less the header, the bench's own padding and the
        credit, so a tall enough window needs no page scroll at all. */
-    max-height: calc(100dvh - var(--chrome-h));
+    --side-h: calc(100dvh - var(--chrome-h));
+    /* What sticks to the panel's foot and lies over its last rows: the
+       creator's button row, or the lab's line for a dead screen. */
+    --side-foot: 5.5rem;
+    max-height: var(--side-h);
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* A control the keyboard reaches must clear the creator's sticky
-       button row. */
-    scroll-padding-bottom: 5.5rem;
+    /* A control the keyboard reaches must clear what sticks there. */
+    scroll-padding-bottom: var(--side-foot);
     border-radius: var(--radius-panel);
     scrollbar-width: thin;
     /* The button row asks it whether more of the form is below. */
@@ -192,6 +195,22 @@
     /* The lab's copy; lab.css has its look. */
     .lab .dead-note {
       display: block;
+    }
+
+    /* A text field can be taller than the panel less its scroll
+       padding: one a hand has dragged taller, or the lab's field of
+       four lines in a window under 17.25rem of height (the field's
+       6.725rem, --side-foot and --top-h, at whole pixels). Where the
+       line can show, it is no taller than that and scrolls its own
+       lines, so the keyboard finds it clear of the line. Firefox shows
+       it whole. Chromium centres the caret's line, so a field whose
+       caret is low (saved takes leave it at their end) has its top
+       above the panel's, by no more than without the cap. Dead or not:
+       nothing moves when the battery runs out. From 13.25rem of height
+       down (2.75rem in the field's place) the field is at its smallest
+       and no longer fits the room: its top can leave the panel. */
+    .side textarea {
+      max-height: calc(var(--side-h) - var(--side-foot));
     }
 
     /* Named, so the note can lie in the same cell. */
@@ -236,7 +255,7 @@
    window's edge, less the header and a margin. */
 @media (min-width: 40rem) and (max-height: 26rem) {
   .side {
-    max-height: calc(100dvh - var(--top-h));
+    --side-h: calc(100dvh - var(--top-h));
   }
 }
 
