@@ -206,6 +206,19 @@ export type FxId =
   | "rain"
   | "glyphs";
 
+/** One small thing beside the pet's head; drawn in draw/extras.ts. */
+export type ExtraId =
+  | "none"
+  | "bubble"
+  | "speech"
+  | "bolt"
+  | "battery"
+  | "hand"
+  | "cloud"
+  | "stars"
+  | "spark"
+  | "bangs";
+
 export type SfxId =
   | "blip"
   | "select"
@@ -285,6 +298,8 @@ export interface Beat {
   /** A prop, or the slot of the variant row that names one: "{V0}". */
   prop?: PropId | PropSlot;
   fx?: FxId;
+  /** Puts an extra beside the head; "none" takes it away again. */
+  extra?: ExtraId;
   /** Caption colour; white when left out. */
   tone?: ColorIndex;
   /** Who is talking in a two pet scene: 0 the pet, 1 the visitor. */
@@ -340,6 +355,7 @@ export interface Stage {
   pose: PoseId;
   prop: PropId;
   fx: FxId;
+  extra: ExtraId;
   tone: ColorIndex;
   who: 0 | 1;
   zoom: boolean;

@@ -1,6 +1,7 @@
-// What a few states add to the generic scene around the pet's head: a
-// thought bubble, a rain cloud, circling stars, a battery. One small thing
-// per state, beside the head.
+// What a beat adds to the generic scene around the pet's head: a thought
+// bubble, a rain cloud, circling stars, a battery. One small thing at a
+// time (`extra` on the stage), beside the head. The hiccup's hop is here
+// too: it moves the pet, so it goes by the state.
 
 import { EMOTES } from "../emotes.ts";
 import { blit, rect, type FrameBuffer } from "../fb.ts";
@@ -68,17 +69,17 @@ function drawBangs(fb: FrameBuffer, view: View, x: number, y: number): void {
   blit(fb, EMOTES.bang, x + 5, y - 1 + up);
 }
 
+/** The extra a beat put on stage, beside the head. */
 export function drawExtras(
   fb: FrameBuffer,
   m: PetModel,
   view: View,
   at: PetAnchors,
 ): void {
-  const st = m.stage;
   const side = at.headX + 17;
   const high = Math.max(CAPTION_END, at.headY - 15);
-  switch (m.state) {
-    case S.Overthink: {
+  switch (m.stage.extra) {
+    case "bubble": {
       blit(fb, PROPS.bubble, side, high);
       const dots = Math.floor(view.t / 300) % 4;
       for (let i = 0; i < dots; i++) {
@@ -86,10 +87,10 @@ export function drawExtras(
       }
       break;
     }
-    case S.HotTake:
+    case "speech":
       blit(fb, PROPS.speech, side, high);
       break;
-    case S.Charged:
+    case "bolt":
       drawProp(
         fb,
         PROPS.bolt,
@@ -97,12 +98,12 @@ export function drawExtras(
         high + Math.round(Math.sin(view.t / 200)),
       );
       break;
-    case S.BatteryLow:
+    case "battery":
       if (pulseOn(view)) {
         drawBattery(fb, SCREEN - 22, high + 3, C.White, 1, C.Red);
       }
       break;
-    case S.PatAsk: {
+    case "hand": {
       // A hand that shows the rub: up and down beside the head, never
       // resting on hair or on what the pet wears on it.
       const rub = Math.round(Math.sin(view.t / 220) * 3);
@@ -110,25 +111,28 @@ export function drawExtras(
       drawProp(fb, EMOTES.hand, x, at.headY - 6 + rub);
       break;
     }
-    case S.ChoreIgnored:
-    case S.Return:
-      if (st.face === "sad") drawCloud(fb, view, at.headX - 38, high);
+    case "cloud":
+      drawCloud(fb, view, at.headX - 38, high);
       break;
-    case S.Dizzy:
+    case "stars":
       drawStars(fb, view, at);
       break;
-    case S.Flirt:
-      if (m.stateMs < 600) {
-        const spark = m.stateMs % 240 < 120 ? EMOTES.spark : EMOTES.sparkSmall;
-        const pad = spark === EMOTES.spark ? 0 : 2;
-        blit(fb, spark, at.headX + 17 + pad, at.headY - 9 + pad, {
+    case "spark": {
+      const big = m.stateMs % 240 < 120;
+      const pad = big ? 0 : 2;
+      blit(
+        fb,
+        big ? EMOTES.spark : EMOTES.sparkSmall,
+        side + pad,
+        at.headY - 9 + pad,
+        {
           tint: C.Yellow,
-        });
-      }
+        },
+      );
       break;
-    case S.SoupIntro:
-    case S.SpaceAsk:
-      if (st.face === "shock") drawBangs(fb, view, at.headX - 30, high + 2);
+    }
+    case "bangs":
+      drawBangs(fb, view, at.headX - 30, high + 2);
       break;
     default:
       break;

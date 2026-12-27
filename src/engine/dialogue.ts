@@ -64,13 +64,14 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     beats: [
       {
         at: 0,
+        extra: "cloud",
         caption: "YOU WERE GONE",
         sub: "FOR {T}",
         face: "sad",
         sfx: "blip",
       },
       { at: 600, say: "You were gone. I counted." },
-      { at: 2400, sub: "I COUNTED", face: "smug" },
+      { at: 2400, extra: "none", sub: "I COUNTED", face: "smug" },
     ],
   },
   [PetState.Idle]: HOLD,
@@ -237,6 +238,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     beats: [
       {
         at: 0,
+        extra: "stars",
         caption: "{N} SAW THINGS",
         face: "dizzy",
         fx: "stars",
@@ -262,6 +264,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
       { at: 500, say: "I cooked." },
       {
         at: 1300,
+        extra: "bangs",
         sub: "IT IS LAVA",
         face: "shock",
         sfx: "sizzle",
@@ -386,6 +389,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     beats: [
       {
         at: 0,
+        extra: "battery",
         caption: "{B}% BATTERY",
         face: "sad",
         sfx: "alarm",
@@ -401,6 +405,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
     beats: [
       {
         at: 0,
+        extra: "bolt",
         caption: "NEVER MIND.",
         face: "happy",
         pose: "cheer",
@@ -421,7 +426,15 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
       onNo: PetState.SpaceStay,
       safe: "no",
     },
-    beats: [{ at: 0, caption: "NEED SPACE?", face: "shock", sfx: "select" }],
+    beats: [
+      {
+        at: 0,
+        extra: "bangs",
+        caption: "NEED SPACE?",
+        face: "shock",
+        sfx: "select",
+      },
+    ],
   },
   [PetState.SpaceSure]: {
     ms: 0,

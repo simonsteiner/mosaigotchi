@@ -1,6 +1,6 @@
 # Activities: an engine that takes more of them
 
-A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Step 1 of its plan is built (see "Steps"); the rest is still a design.
+A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 and 2 of its plan are built (see "Steps"); the rest is still a design.
 
 ## What an activity costs today
 
@@ -137,7 +137,7 @@ The interface is what the tests cross. Four generic tests replace a list of spec
 Each step replaces what it supersedes; nothing is layered on top of the old switches. The tests pass after each.
 
 1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` move to data. No behaviour changes. Built, narrower than drawn above in two places: `on` takes the three touches only (a breath or a shake that leads on comes with `fill`, its first user), and `Deed` has no `still` and `quiet` yet (they come with the first activity that asks for one). `doing()` is in `activities/activity.ts`; the soup asks it for the breath and the state machine for the shake. `activities/activity.test.ts` holds every `on` to the engine.
-2. **`extra` as a stage field.** The switch in `draw/extras.ts` goes.
+2. **`extra` as a stage field.** The switch over states in `draw/extras.ts` goes. Built: a beat says `extra: "bubble"`, and `"none"` takes it away again, which is how the return's cloud ends with the sulk and the wink's sparkle after 600 ms. Only the hiccup's hop still goes by the state there: it moves the pet, and leaves with the gags.
 3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table.
 4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together.
 5. **The rest move over** one at a time: feed, pat, shake, the visit, space and leaving, the joke, the gags.

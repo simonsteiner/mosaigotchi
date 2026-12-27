@@ -28,6 +28,7 @@ export function defaultStage(): Stage {
     pose: "stand",
     prop: "none",
     fx: "none",
+    extra: "none",
     tone: 1,
     who: 0,
     zoom: false,
