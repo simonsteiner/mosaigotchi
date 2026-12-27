@@ -10,7 +10,7 @@ import { test } from "node:test";
 
 import { ADOPT_PROMPT, FEED_LINES, MOODS, SCRIPTS } from "./dialogue.ts";
 import { GAGS, MENU } from "./activities/index.ts";
-import { SOUP_LINES } from "./activities/soup/lines.ts";
+import { ACTIVITIES } from "./activities/index.ts";
 import { captionLines } from "./draw/hud.ts";
 import { hasGlyph, wrap } from "./font.ts";
 import { HICCUP_LINE } from "./gags.ts";
@@ -373,7 +373,7 @@ test("a prop that comes from a variant row is a sprite in every row", () => {
   assert.ok(slots >= 3, "the gift picks its prop from its rows");
 });
 
-test("mood, feed and soup lines fit their slots", () => {
+test("mood and feed lines, and what an activity's tick writes, fit", () => {
   const m = petIn(PetState.Idle, 0);
   for (const line of Object.values(MOODS)) {
     assertCaption(line, "mood", m);
@@ -382,11 +382,12 @@ test("mood, feed and soup lines fit their slots", () => {
   for (const line of [FEED_LINES.more, FEED_LINES.nice, FEED_LINES.full]) {
     assertSub(line, "feed");
   }
-  assert.equal(SOUP_LINES.length, 3);
-  for (const line of SOUP_LINES) {
-    assertGlyphs(line, "soup");
-    // One line: the steam of the bowl rises right under it.
-    assert.ok(line.length <= SMALL_COLS, line);
+  // A caption an activity's tick writes is a caption like any other.
+  for (const a of ACTIVITIES) {
+    for (const line of a.captions ?? []) {
+      assertGlyphs(line, a.entry);
+      assertCaption(line, a.entry, m);
+    }
   }
 });
 

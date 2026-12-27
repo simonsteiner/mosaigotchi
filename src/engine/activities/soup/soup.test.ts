@@ -9,7 +9,14 @@ import { enter, step } from "../../petFsm.ts";
 import { ENV, near, pet, run } from "../../testKit.ts";
 import * as T from "../../tuning.ts";
 import { PetState } from "../../types.ts";
-import { SOUP_COOL_MS, SOUP_HEAT, SOUP_TIMEOUT_MS, heatOf } from "./rules.ts";
+import { SOUP_LINES } from "./lines.ts";
+import {
+  SOUP,
+  SOUP_COOL_MS,
+  SOUP_HEAT,
+  SOUP_TIMEOUT_MS,
+  heatOf,
+} from "./rules.ts";
 
 const S = PetState;
 
@@ -79,4 +86,11 @@ test("the heat is the soup's slot of the scratch, and no other scene's", () => {
     enter(m, state, []);
     assert.deepEqual(m.scratch, [0, 0, 0, 0], state);
   }
+});
+
+test("each line over the bowl is one line, and the row names them", () => {
+  assert.equal(SOUP_LINES.length, 3);
+  // One line of 12: the steam of the bowl rises right under it.
+  for (const line of SOUP_LINES) assert.ok(line.length <= 12, line);
+  assert.equal(SOUP.captions, SOUP_LINES);
 });

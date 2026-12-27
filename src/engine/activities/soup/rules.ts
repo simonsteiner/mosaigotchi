@@ -64,6 +64,7 @@ export const SOUP: Activity = {
   gag: (m) => (m.stats.fullness < 60 ? 0.8 : 0.2),
   menu: SOUP_MENU,
   lab: "Soup",
+  captions: SOUP_LINES,
   calm: [S.SoupBlow],
   enter,
   tick,

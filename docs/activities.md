@@ -74,9 +74,11 @@ export interface Activity {
   /** How likely the pet starts it on its own; left out, it never does. */
   readonly gag?: (m: PetModel) => number;
   /** Its item in the device's menu. */
-  readonly menu?: { readonly label: string; readonly icon: PropId };
+  readonly menu?: { readonly label: string; readonly icon: Exclude<PropId, "none"> };
   /** Its button in the lab. */
   readonly lab?: string;
+  /** The captions its tick writes itself; named here, they are checked for fit. */
+  readonly captions?: readonly string[];
   /** Its states that a shake does not interrupt. */
   readonly calm?: readonly PetStateId[];
   /** Set up when one of its states is entered. */

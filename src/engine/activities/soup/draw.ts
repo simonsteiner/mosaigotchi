@@ -21,7 +21,7 @@ const MID = SCREEN / 2;
 const FACES: readonly [FaceId, FaceId, FaceId] = ["happy", "neutral", "shock"];
 
 /** The soup's colours, lava to lukewarm: surface, then what floats on it. */
-const SOUP: readonly (readonly [ColorIndex, ColorIndex])[] = [
+const SOUP_COLOURS: readonly (readonly [ColorIndex, ColorIndex])[] = [
   [C.Yellow, C.Cream],
   [C.Orange, C.Yellow],
   [C.Red, C.Orange],
@@ -36,7 +36,7 @@ const MOUTH_UP = 9;
 
 function drawBowl(fb: FrameBuffer, heat: number, t: number): void {
   const stage = soupStage(heat);
-  const [soup, fleck] = SOUP[stage] ?? [C.Orange, C.Yellow];
+  const [soup, fleck] = SOUP_COLOURS[stage] ?? [C.Orange, C.Yellow];
   for (let r = 0; r <= BOWL_ROWS; r++) {
     const hw = Math.round(BOWL_RX * Math.sqrt(1 - (r / (BOWL_ROWS + 5)) ** 2));
     const y = RIM_Y + r;

@@ -55,6 +55,11 @@ export interface Activity {
   };
   /** Its button in the lab. */
   readonly lab?: string;
+  /**
+   * The captions its tick writes itself, which no script holds: named here,
+   * they are checked for fit with every script's (dialogue.test.ts).
+   */
+  readonly captions?: readonly string[];
   /** Its states that a shake does not interrupt. */
   readonly calm?: readonly PetStateId[];
   /** Set up when one of its states is entered, after the scratch is zeroed. */

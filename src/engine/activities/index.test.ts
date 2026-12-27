@@ -8,6 +8,7 @@ import { readdirSync } from "node:fs";
 import { test } from "node:test";
 
 import { CORE_MENU, SCRIPTS } from "../dialogue.ts";
+import { fill } from "../model.ts";
 import { step } from "../petFsm.ts";
 import { pet } from "../testKit.ts";
 import { CORE_GAGS, TICK_MS } from "../tuning.ts";
@@ -47,7 +48,13 @@ test("an activity's scripts are the engine's, and its entry is one", () => {
       owner[state] = a.entry;
       assert.equal(activityOf(state), a);
     }
-    for (const state of [...(a.calm ?? []), ...Object.keys(a.draw ?? {})]) {
+    // What the row says of a state is of a state of its own: one of
+    // another's would never be looked up.
+    for (const state of [
+      ...(a.calm ?? []),
+      ...Object.keys(a.draw ?? {}),
+      ...Object.keys(a.demo ?? {}),
+    ]) {
       assert.ok(states.includes(state as PetStateId), `${a.entry}: ${state}`);
     }
   }
@@ -61,6 +68,16 @@ test("every activity ends: played as its demo plays it, the pet is idle", () => 
     let ms = 0;
     while (m.state !== S.Idle && ms < 60_000) {
       seen.add(m.state);
+      // A caption no script of its sets is one its tick wrote: the row
+      // names those, so the fit test finds them.
+      const said = m.stage.caption;
+      const scripted = (a.scripts[m.state]?.beats ?? []).some(
+        (b) => b.caption !== undefined && fill(b.caption, m) === said,
+      );
+      if (said && !scripted) {
+        const named = (a.captions ?? []).includes(said);
+        assert.ok(named, `${a.entry} writes "${said}", not in its row`);
+      }
       const play = demoOf(m.state)?.play?.(m.stateMs) ?? {};
       const env = {
         mic: play.mic ?? 0,
@@ -126,8 +143,14 @@ test("the menu and the gag pool hold every activity's item once", () => {
       `${it} is no entry`,
     );
   }
-  assert.equal(MENU.length, CORE_MENU.length);
-  assert.equal(GAGS.length, CORE_GAGS.length);
+  // Nothing else is in them: the core's own items and one per activity
+  // that has one, whether a core list names its place or it goes last.
+  const own = (core: readonly unknown[]): number =>
+    core.filter((it) => typeof it !== "string").length;
+  const menus = ACTIVITIES.filter((a) => a.menu).length;
+  const gags = ACTIVITIES.filter((a) => a.gag).length;
+  assert.equal(MENU.length, own(CORE_MENU) + menus);
+  assert.equal(GAGS.length, own(CORE_GAGS) + gags);
 });
 
 test("a calm state is one of an activity's own", () => {
