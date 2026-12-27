@@ -7,9 +7,11 @@
 // is at most two lines of 12 characters. One that opens with {N} gets the
 // name as a line of its own, so what follows {N} fits one line of 12. A sub
 // is at most 12 characters, a choice label at most 5, a menu label at most
-// 8. A word on a big card is at most 8, and a card has at most four lines
-// of big words and two smaller lines under them. What the two pets say on a
-// visit goes in speech bubbles: words of at most 9, three lines of 9.
+// 8. A big card ("A|B") has A in big letters when each of its words is at
+// most 8, on at most four lines, with B on two smaller lines of 12 under it.
+// One longer word in A puts the whole card in the small letters, six lines
+// of 12 in all. What the two pets say on a visit goes in speech bubbles:
+// words of at most 9, three lines of 9.
 //
 // A scene that answers a touch may open on a reaction card: one word for
 // REACTION_MS (tuning.ts), then the beat that takes it down (big: "") and starts the

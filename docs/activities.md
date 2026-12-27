@@ -1,6 +1,6 @@
 # Activities: an engine that takes more of them
 
-A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 to 3 of its plan are built (see "Steps"), with the soup as the first folder; steps 4 to 6 are still a design.
+A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 to 3 of its plan are built (see "Steps"), with the soup as the first folder; step 6 is done as far as they go, and steps 4 and 5 are still a design.
 
 ## What an activity cost before the steps
 
@@ -60,7 +60,7 @@ export interface Fill {
 - **`fill` is the soup's loop made general:** a gauge in the model, filled by a deed, drained without it, with a verdict by how long it took. That gives graded endings (see gap "ask, do, verdict" in `reel-gaps.md`) and makes "hold still" and "be quiet" a matter of two new deeds.
 - **`still` and `quiet` are new deeds,** the inverse of `shake` and `blow`: the motion sensor reads no shake, the microphone stays under a level. No new hardware.
 
-With this, `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` have no input rule of their own (the hiccup keeps its tick and its drawing, the style scene its `enter` and its drawing), and "a new state needs three things" in `AGENTS.md` becomes two: its id and its script.
+With this, `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` have no input rule of their own (the hiccup keeps its tick and its drawing, the style scene its `enter` and its drawing), and a new state needs two things instead of three: its id and its script.
 
 ### 2. An activity is one folder
 
@@ -113,7 +113,7 @@ src/engine/activities/
 
 ### 3. Everything else reads the table
 
-| Today | Then |
+| Before the steps | With all of them |
 |---|---|
 | `SCRIPTS` spelled out in `dialogue.ts` | Merged from every activity's `scripts` |
 | `GAGS` in `tuning.ts` | Every activity with a `gag` |
@@ -145,11 +145,11 @@ Each step replaces what it supersedes; nothing is layered on top of the old swit
 3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table. Built. Until step 5 has moved the rest, the core keeps its own lists (`CORE_MENU`, `CORE_GAGS`, the lab's in `app/labScenes.ts`, the sheets' in `scripts/shot.ts`), and `placed` in `index.ts` puts the activities' items in: an entry state in a core list marks the place of that activity's item, and an activity no list names goes last. So the soup is third in the menu as before, and a seed picks the same gags. Still outside the soup's folder: its four ids, its two lines in `index.ts` and `scripts.ts`, the three places it keeps in those lists, `blow` in `accepts.ts` (until `fill`), and the two numbers its picture remembers between frames (`View`).
 4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together. A `fill` by a shake needs a count of its own: `m.shakeMs` runs only in a state that takes a shake, and a state that is not to be interrupted takes none, so `doing(m, "shake")` is never true there.
 5. **The rest move over** one at a time: feed, pat, shake, the visit, space and leaving, the joke, the gags.
-6. **`AGENTS.md`** gets the new rule for adding an activity, and its rule about `dialogue.ts` and `gags.ts` names every `lines.ts` instead.
+6. **The agent rules** get the new rule for adding an activity, and the rule about where lines live names every `lines.ts`. Both are in: [src/engine/AGENTS.md](../src/engine/AGENTS.md) and [AGENTS.md](../AGENTS.md). Once step 5 has moved the rest, the second one drops `dialogue.ts` and `gags.ts`.
 
 ## Decisions
 
-The owner took the plan's side of all three on 2026-12-27.
+The maintainer took the plan's side of all three on 2026-12-27.
 
 - **Lines beside the code: a `lines.ts` per folder.** `LICENSE-ART.md` already says that in a file with both, the text is under the art licence. A `lines.ts` per folder keeps the two kinds of content in separate files anyway. The alternative keeps every line in `dialogue.ts` and `gags.ts`: one place to read the comedy, but an activity is then in two places, and `dialogue.ts` is at 13,000 of its 20,000 bytes.
 - **Scratch numbers, not named fields,** with a named constant per slot. Scratch keeps the model and the save format still while activities come and go. Named fields read better in a debugger; the constant gives the slot its name back.

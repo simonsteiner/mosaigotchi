@@ -1,6 +1,6 @@
 # Art direction
 
-Why Mosaigotchi looks the way it does: the grid, the palette, the three directions that were tried, the one that won and what it took from the other two, how we stand to the reel, and what is still open. Decided on 2026-12-24. The rules that follow from it are in [AGENTS.md](../AGENTS.md); this file is the record behind them.
+Why Mosaigotchi looks the way it does: the grid, the palette, the three directions that were tried, the one that won and what it took from the other two, how we stand to the reel, and what is still open. Decided on 2026-12-24. The rules that follow from it are in [src/engine/AGENTS.md](../src/engine/AGENTS.md) and [src/engine/parts/AGENTS.md](../src/engine/parts/AGENTS.md); this file is the record behind them. The page around the device has its own section, [The page](#the-page).
 
 ## What started it
 
@@ -134,9 +134,9 @@ Asked for and not taken up:
 - **A sit pose.** The poses are stand, cheer, walk, hold, lie and dance (`PoseId` in `types.ts`). Sitting exists only as the wheelchair's seat. No scene asks for it yet, so it was not drawn.
 - **A nose.** Only the cat has one. C's nose overlay was not carried over, and no decision against it is recorded: it was not tried on B's face.
 
-## Open decisions for the owner
+## Open decisions for the maintainer
 
-- **Tall pets lose their feet.** This is the cost of the caption rule below. Of the ten starters, Zest, Doodle, Fig, Crumb and Socks stand six or seven rows below the screen on every standing scene, the creator's preview included: no shoes, and of Zest no legs at all. Kiwi, the only starter with a prosthesis, used to be one of them; Kiwi and Doodle swapped hair styles (braids and puffs) so that Kiwi stands whole and the prosthesis shows. A custom pet with tall hair and a prosthesis still loses the pylon. The ways out each cost something: a smaller figure for tall looks, or a caption of one line while a tall pet stands.
+- **Tall pets lose their feet.** This is the cost of the caption rule below. Of the ten starters, Zest, Doodle, Fig, Crumb and Socks stand six or seven rows below the screen on every standing scene, the creator's preview included: no shoes, and of Zest no legs at all. Kiwi, the only starter with a prosthesis, used to be one of them; Kiwi and Doodle swapped hair styles (braids and puffs) so that Kiwi stands whole and the prosthesis shows. Moss loses only the lowest two rows of its pot. A custom pet with tall hair and a prosthesis still loses the pylon. The ways out each cost something: a smaller figure for tall looks, or a caption of one line while a tall pet stands.
 - **The sub band hides the legs** while it shows, and with them a prosthesis or the wheels of a chair.
 - **The battery as a fourth meter** on the idle screen. The scenes put it there, on the right under the ego meter, beside the three needs the owner looks after. It is an addition nobody asked for: keep it or drop it.
 - **A dressed cat.** Any outfit on any head would be a small change in `bodyLayers`.
@@ -148,11 +148,20 @@ Decided on 2026-12-25, after captions ran over afros, puffs, buns, the turban, t
 
 - A caption stands on a band that is cleared to black: two lines take rows 0 to 16 (`CAPTION_ROWS`), and nothing of the pet or of a particle is drawn in it. There is no halo any more.
 - A standing pet is placed from the top of its picture, hair and hat included, right under that band (`standOf`). A pet of up to 63 rows stands whole, on ground row 77 to 79.
-- A taller pet moves down, at most to ground row 86 (`GROUND_MAX`), so its shoes leave the bottom of the screen; what is still too tall is cut off straight by the band (three rows of Zest's turban, five of the pom on Socks' beanie). `caption.test.ts` holds this.
+- A taller pet moves down, at most to ground row 86 (`GROUND_MAX`), so its shoes leave the bottom of the screen; what is still too tall is cut off straight by the band (five rows of the pom on Socks' beanie, three of Zest's turban, two of Fig's and Doodle's hair). `caption.test.ts` holds this.
 - A question above the choice buttons is one line, so the bust under it keeps the tip of a tall hat. The sub line stands on its own band of ten rows at the bottom, which covers the feet while it shows.
 - A pet keeps its place from scene to scene: the ground row is measured once per look, not per caption.
 
-What it costs is under "Open decisions for the owner".
+What it costs is under "Open decisions for the maintainer".
+
+## The page
+
+The page is an electronics workbench. The ground is the blue of an ESD mat with its printed grid, a panel is a deeper cut of the same blue, and the one accent is the yellow of an ESD label. The maintainer confirmed on 2026-12-27 that this is a direction to hold to.
+
+- **A new panel inherits both:** the mat's blues and yellow as the only accent. Two things have colours of their own: errors and an armed reset button (`--alert`), and the lab's swatches, which follow the meters.
+- **The device stays the loud thing.** What stands beside it is bench furniture: native controls in the mat's palette.
+
+The tokens are at the top of [`src/styles/global.css`](../src/styles/global.css); the bench itself is in [`src/styles/bench.css`](../src/styles/bench.css).
 
 ## How to look at it
 

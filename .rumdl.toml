@@ -11,7 +11,3 @@ exclude = [
     "dist/**",
     "node_modules/**",
 ]
-
-# CLAUDE.md is one import line (@AGENTS.md), not a document with a title.
-[per-file-ignores]
-"CLAUDE.md" = ["MD041"]
