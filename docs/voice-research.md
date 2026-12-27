@@ -1,6 +1,6 @@
 # A local voice for the pet
 
-Research of 27 December 2026: how the pet can speak without a line leaving the owner's machine. Nothing in the product has changed.
+Research of 27 December 2026 on how the pet can speak without a line leaving the owner's machine. Nothing in the product has changed.
 
 Each claim is **measured** (tried here), **source** (the linked page or code says so) or **inferred** (our reading).
 
@@ -88,7 +88,7 @@ Quality is how many words a speech recogniser (Whisper small.en) got wrong over 
 
 **The sound a program makes is not covered by its licence** ([GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#WhatCaseIsOutputGPL)), so clips could be made even with a GPL engine.
 
-A shipped voice adds a third licence next to our MIT and CC BY-NC-SA, to be named in the README and the footer.
+A shipped voice adds a third licence next to our MIT and CC BY-NC-SA, to be named wherever the licence is stated (`AGENTS.md` lists the four places).
 
 ## 4. On the device
 
@@ -126,16 +126,41 @@ It is serious as a fallback, and weaker as the only voice.
 - **Compression:** check that Cloudflare compresses the `.bin` files. If it does not, the download is 4.0 MB and not 2.4.
 - **Guard:** adding `connect-src 'self'` to the policy would make the browser enforce the rule for our scripts. It does not cover `speechSynthesis`, one more reason to drop that.
 
+## 7. A voice for each pet
+
+Yes, the owner can choose the pet's voice as they choose its look, and it costs almost nothing in size. In this model a voice is two rows of 128 numbers, added in at [two places](https://github.com/thingino/starchy/blob/c7f84ebad1891c9a0b012e9367cb75f98efe5a01/engine/tv.c#L755) in the C code. All eight voices are 8 KB, and **two can be mixed into a new one** by averaging their rows (measured, in the original model, not yet in the browser build).
+
+| Knob | What it does | Needs |
+|---|---|---|
+| Voice | One of the eight, or a mix | A new export with all eight |
+| Pitch | Higher or lower, same speaker | The C patch below |
+| Delivery | From flat to lively | The C patch below |
+| Size | A smaller or bigger creature | Nothing: playback speed |
+| Pace | Slower or faster | Nothing, but see below |
+
+I made a voice for each of the ten starter pets, six of them mixes. The recogniser got 8 of 764 words wrong, nearly all of them spelling ("seatbelts"), so mixing did not cost clarity.
+
+**Pace should not be a free choice.** The scenes are timed: at 0.72 and 0.85 of normal speed, 27 and 26 of the 64 beats ran past their time, against 4 to 13 for the other eight pets. A test like the one for captions could hold each voice to its scenes.
+
+How it would fit the code (inferred):
+
+- **Three fields in the creator:** voice, pitch and delivery, each a short list with neutral names that never say who a voice is for. The saved look, the form and Shuffle follow from the table of look fields.
+- **One exception is needed:** the creator marks options that do not change the picture, and a voice never does.
+- **`say` has to carry the voice.** The guest on a visit is one of the starter pets, so it would speak with its own voice.
+- **On a device** it is the same 8 KB of numbers.
+
+**This separates the options.** Recorded clips would need a set per voice (0.35 MB each) and allow no mixing; only pitch could still be changed on playback. Babble can vary in pitch and speed only.
+
 ## Recommendation and its costs
 
 Ship starchy, copied into the repo at a pinned commit and served by us, in a worker behind the existing `Voice` interface. The engine does not change.
 
 - **3.5 MB of data in git,** plus a build step with Emscripten for whoever changes the C code.
 - **A small patch in C.** The browser build has no pitch control, and our scripts use pitch (0.8 to 1.6). Changing playback speed works today and is in one sample. A flat, slow delivery needs a pitch and pitch range setting, which the model supports and the engine does not pass on.
-- **The voice has to be chosen.** The published build holds only the "news, female" voice. The model has eight; another one means running its export script.
+- **The voice has to be chosen.** The published build holds only the "news, female" voice. The model has eight; more of them means running its export script again.
 - **It is very young.** starchy's browser build is eight days old, from a project with one star. We would own our copy. The code is plain C and the model is a separate file, so a better one of its family can replace it.
 - **It must be tried on a real iPhone and a cheap Android phone** before the old path is removed. Failure means babble, not silence.
 
-**Choose the runner-up instead if** 2.4 MB or a young dependency is too much. Clips cost 0.35 MB, need no engine in the page, and are the easiest thing to put on a device. In exchange, the pet babbles the owner's own takes, and every copy change needs a new recording. The same model can make the clips, so this path can grow into the other.
+**Choose the runner-up instead if** 2.4 MB or a young dependency is too much. Clips cost 0.35 MB for one voice, need no engine in the page, and are the easiest thing to put on a device. In exchange, the pet babbles the owner's own takes, a voice per pet is mostly out, and every copy change needs a new recording. The same model can make the clips, so this path can grow into the other.
 
 **Before either:** make `pickVoice` refuse voices without `localService`, and babble when no local English one is left. That stops the known leaks on desktop. It cannot vouch for Android.
