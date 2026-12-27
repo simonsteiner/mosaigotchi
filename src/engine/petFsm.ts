@@ -80,6 +80,7 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
     // A prop may be a slot of the variant row: the gift names its own.
     if (b.prop) st.prop = propId(fill(b.prop, m));
     if (b.fx) st.fx = b.fx;
+    if (b.extra) st.extra = b.extra;
     if (b.tone !== undefined) st.tone = b.tone;
     if (b.who !== undefined) st.who = b.who;
     if (b.zoom !== undefined) st.zoom = b.zoom;

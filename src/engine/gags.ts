@@ -28,9 +28,9 @@ export const GAG_SCRIPTS = {
     beats: [
       {
         at: 0,
+        extra: "bubble",
         caption: "{N} OVERTHINKS",
         face: "down",
-        prop: "bubble",
         sfx: "blip",
       },
       {
@@ -115,6 +115,7 @@ export const GAG_SCRIPTS = {
     beats: [
       {
         at: 0,
+        extra: "cloud",
         caption: "{N} SAW THAT",
         face: "sad",
         zoom: true,
@@ -135,9 +136,9 @@ export const GAG_SCRIPTS = {
     beats: [
       {
         at: 0,
+        extra: "speech",
         caption: "{N} HAS A TAKE",
         face: "smug",
-        prop: "speech",
         sfx: "select",
       },
       { at: 1400, big: "{V0}", say: "{V0}", tone: C.Yellow },
@@ -300,8 +301,14 @@ export const GAG_SCRIPTS = {
   [PetState.Flirt]: {
     ms: 5200,
     beats: [
-      { at: 0, caption: "{N} WINKED", face: "blink", sfx: "heart" },
-      { at: 600, face: "smug" },
+      {
+        at: 0,
+        extra: "spark",
+        caption: "{N} WINKED",
+        face: "blink",
+        sfx: "heart",
+      },
+      { at: 600, extra: "none", face: "smug" },
       {
         at: 1500,
         sub: "WITH 2 EYES",
@@ -316,6 +323,7 @@ export const GAG_SCRIPTS = {
     beats: [
       {
         at: 0,
+        extra: "hand",
         caption: "{N} WANTS PATS",
         sub: "RUB MY HEAD",
         pulse: true,
