@@ -34,7 +34,7 @@ jobs:
     # main's (started on another branch it would ship that branch as
     # production), and only once ci has passed on it.
     # Off until the Pages project and the two secrets exist: set the
-    # repository variable DEPLOY to "on" (README, Deploy) to switch it on.
+    # repository variable DEPLOY to "on" (docs/deployment.md) to switch it on.
     if: >-
       vars.DEPLOY == 'on' &&
       ((github.event_name == 'workflow_dispatch' &&
