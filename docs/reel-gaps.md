@@ -69,6 +69,8 @@ Step 3 (rain and floating symbols: devices 5 and 6) was built on 2026-12-27. Wha
 - **The marks are five, drawn 5 x 7 at most and tinted** mint, green, sky or yellow. None is a digit or a comparison sign, which is what the reel floats.
 - **The marks stop when the deploy goes red:** the second beat's sweat takes the effect over, as before.
 
+Step 4 (the engine takes activities) was built on 2026-12-27 as steps 1 to 3 of [activities.md](activities.md), whose "Steps" says what was built narrower than designed: what a touch does is part of a script (`on`), the thing beside the head is a stage field (`extra`), and an activity is a folder and a row of one table that the menu, the gag pool, the lab and the sheets read. The soup is the first folder (`src/engine/activities/soup/`). Nothing the pet does changed.
+
 ## Concepts to bring
 
 Having a counterpart is not the same as having the concept. Read by layer, the reel has more to give than its single scenes.
@@ -142,11 +144,7 @@ The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.
 
 ## Plan
 
-Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 to 3 are built (see "Built from the plan" above); the steps that remain keep their numbers. Step 4 is under way: its decisions are taken (the end of [activities.md](activities.md)), and that file's "Steps" says how far it is.
-
-### 4. The engine takes activities
-
-Steps 1 to 3 of [activities.md](activities.md): what a touch does becomes part of a script, an activity becomes one folder, and the menu, the gag pool, the lab and the sheets read one table. No behaviour changes. Everything below is then a folder.
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 to 4 are built (see "Built from the plan" above); the steps that remain keep their numbers.
 
 ### 5. Ask, do, verdict (the soup first)
 

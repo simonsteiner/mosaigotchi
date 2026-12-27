@@ -1,6 +1,6 @@
 # Activities: an engine that takes more of them
 
-A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 and 2 of its plan are built (see "Steps"); the rest is still a design.
+A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 to 3 of its plan are built (see "Steps"), with the soup as the first folder; steps 4 to 6 are still a design.
 
 ## What an activity cost before the steps
 
@@ -74,26 +74,29 @@ export interface Activity {
   /** How likely the pet starts it on its own; left out, it never does. */
   readonly gag?: (m: PetModel) => number;
   /** Its item in the device's menu. */
-  readonly menu?: { readonly label: string; readonly icon: PropId };
+  readonly menu?: { readonly label: string; readonly icon: Exclude<PropId, "none"> };
   /** Its button in the lab. */
   readonly lab?: string;
-  /** States a shake does not interrupt, and states the needs rest in. */
+  /** The captions its tick writes itself; named here, they are checked for fit. */
+  readonly captions?: readonly string[];
+  /** Its states that a shake does not interrupt. */
   readonly calm?: readonly PetStateId[];
   /** Set up when one of its states is entered. */
   readonly enter?: (m: PetModel, out: Effect[]) => void;
-  /** Once per tick, after the script's own rules. */
-  readonly tick?: (m: PetModel, dtMs: number, env: SensorFrame, out: Effect[]) => void;
-  /** Its picture; drawStage when left out. */
-  readonly draw?: (fb: FrameBuffer, m: PetModel, view: View) => void;
-  /** The inputs and sensor readings of an owner playing it, at a moment: for the sheets and the tests. */
-  readonly demo?: (state: PetStateId, tMs: number) => Demo;
+  /** Once per tick; names the state to move to, if any. */
+  readonly tick?: (m: PetModel, dtMs: number, env: SensorFrame, out: Effect[]) => PetStateId | undefined;
+  /** The states with a picture of their own; drawStage draws the rest. */
+  readonly draw?: Partial<Record<PetStateId, Draw>>;
+  /** Per state: what an owner playing it does at a moment, and how long and in how many rows a sheet shows it. */
+  readonly demo?: Partial<Record<PetStateId, Demo>>;
 }
 ```
 
 ```text
 src/engine/activities/
   activity.ts     the Activity type, doing(), the fill loop
-  index.ts        ACTIVITIES, and the lookups by state
+  index.ts        ACTIVITIES, the lookups by state, MENU and GAGS
+  scripts.ts      every folder's scripts, for SCRIPTS
   soup/
     lines.ts      the scripts: the writing, under the art licence
     rules.ts      the Activity: numbers, enter, tick
@@ -106,6 +109,7 @@ src/engine/activities/
 - **Its memory is a scratch area:** `m.scratch`, four numbers, zeroed by `enter` before the activity's own `enter` sets what it needs. The soup calls slot 0 its heat; the feed keeps its three snacks and its timer there and marks a free snack slot with -1. `heat`, `snacks`, `timer` and `visitor` leave `PetModel`, so a new activity does not change the model or the save format. On the device it is `float scratch[4]`: the heat and a snack's row are fractions.
 - **`PetState` stays one list in `types.ts`.** The firmware wants one enum, `SCRIPTS` wants a total record, and one line per state is cheap. This is the one edit outside the folder.
 - **`ACTIVITIES` is a table of plain structs with function pointers,** which is what it becomes in C. Nothing of it is in the model: no closure is saved.
+- **A folder never reaches back to the table.** The table is built when `index.ts` loads, from folders that have loaded, so no file of a folder imports `index.ts`, or `petFsm.ts`, `modes.ts` or `accepts.ts`, which do. That is why a `tick` names the next state instead of calling `enter`, and why the scripts are listed a second time, in `scripts.ts`: `SCRIPTS` has to be whole before any rule loads, and a rule needs `model.ts`, which reads it. `index.test.ts` loads every file of the folder first, each in a process of its own, and checks that both lists agree.
 
 ### 3. Everything else reads the table
 
@@ -116,7 +120,7 @@ src/engine/activities/
 | `MENU` in `dialogue.ts` | Every activity with a `menu` |
 | The switch in `draw/scene.ts` | The activity's `draw`, or `drawStage` |
 | The cases in `enter` and `update` | The activity's `enter` and `tick` |
-| `NO_SHAKE`, `NO_DECAY` | The core's own states plus every `calm` |
+| `NO_SHAKE` | The core's own states plus every `calm` (`NO_DECAY` is nobody home: the core's) |
 | The scene buttons in `LabDrawer.astro` | Every activity with a `lab` |
 | `HOLD_MS`, `TWO_ROWS`, `MARKS` and the inputs in `scripts/shot.ts` | Every activity's `demo` |
 | The switch over states in `draw/extras.ts` | A stage field: a beat says `extra: "bubble"` |
@@ -138,7 +142,7 @@ Each step replaces what it supersedes; nothing is layered on top of the old swit
 
 1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK`, `STYLE`, `BOOP` and `PAT_END` move to data. No behaviour changes. Built, narrower than drawn above in three places: `on` takes the three touches only (a breath or a shake that leads on comes with `fill`, its first user), `Deed` has no `still` and `quiet` yet (they come with the first activity that asks for one), and only the soup (for the breath) and the state machine (for the shake) ask `doing()`: `onInput` and `acceptsOf` read `on` from the script, and the touch branch of `doing()` waits for `fill`. `doing()` is in `activities/activity.ts`. `activities/activity.test.ts` holds every `on` to the engine.
 2. **`extra` as a stage field.** The switch over states in `draw/extras.ts` goes. Built: a beat says `extra: "bubble"`, and `"none"` takes it away again, which is how the return's cloud ends with the sulk and the wink's sparkle after 600 ms. Only the hiccup's hop still goes by the state there: it moves the pet, and leaves with the gags.
-3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table.
+3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table. Built. Until step 5 has moved the rest, the core keeps its own lists (`CORE_MENU`, `CORE_GAGS`, the lab's in `app/labScenes.ts`, the sheets' in `scripts/shot.ts`), and `placed` in `index.ts` puts the activities' items in: an entry state in a core list marks the place of that activity's item, and an activity no list names goes last. So the soup is third in the menu as before, and a seed picks the same gags. Still outside the soup's folder: its four ids, its two lines in `index.ts` and `scripts.ts`, the three places it keeps in those lists, `blow` in `accepts.ts` (until `fill`), and the two numbers its picture remembers between frames (`View`).
 4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together. A `fill` by a shake needs a count of its own: `m.shakeMs` runs only in a state that takes a shake, and a state that is not to be interrupted takes none, so `doing(m, "shake")` is never true there.
 5. **The rest move over** one at a time: feed, pat, shake, the visit, space and leaving, the joke, the gags.
 6. **`AGENTS.md`** gets the new rule for adding an activity, and its rule about `dialogue.ts` and `gags.ts` names every `lines.ts` instead.

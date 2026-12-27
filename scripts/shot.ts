@@ -9,7 +9,8 @@
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { MENU, SCRIPTS } from "../src/engine/dialogue.ts";
+import { MENU, demoOf } from "../src/engine/activities/index.ts";
+import { SCRIPTS } from "../src/engine/dialogue.ts";
 import { createView, render } from "../src/engine/draw/scene.ts";
 import { createFb } from "../src/engine/fb.ts";
 import { EXAMPLES, type Example } from "../src/engine/looks.ts";
@@ -36,12 +37,14 @@ const ROWS_PER_SHEET = 3;
 const S = PetState;
 const ALL = Object.values(PetState) as PetStateId[];
 
-/** How long to watch a state whose script holds until an input. */
+/**
+ * How long to watch a state whose script holds until an input. A state of
+ * an activity says that, its rows and its inputs in the activity's `demo`.
+ */
 const HOLD_MS: Partial<Record<PetStateId, number>> = {
   [S.Feed]: 5200,
   [S.Pat]: 3200,
   [S.Shake]: 3200,
-  [S.SoupBlow]: 5200,
   [S.Gone]: 4000,
   [S.Dead]: 4200,
 };
@@ -56,7 +59,6 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
   S.Scroll,
   S.JokeTell,
   S.Shake,
-  S.SoupBlow,
   S.Visit,
   S.Leaving,
 ]);
@@ -95,12 +97,17 @@ function drive(
   const inputs: HardwareInputEvent[] = [];
   const at = (ms: number): boolean => t <= ms && ms < t + TICK_MS;
   if (state === S.Shake) env.shaking = t < 2000;
-  if (state === S.SoupBlow) env.mic = t > 900 ? 1 : 0;
   if (state === S.Pat && t < 2000) inputs.push({ type: "rub", x: 40, y: 12 });
   if (state === S.Feed && (at(1500) || at(1900))) {
     inputs.push({ type: "tap", x: 40, y: 40 });
   }
   if (state === S.Style && at(1500)) inputs.push({ type: "tap", x: 40, y: 40 });
+  const play = demoOf(state)?.play?.(t);
+  if (play) {
+    inputs.push(...(play.inputs ?? []));
+    env.mic = play.mic ?? env.mic;
+    env.shaking = play.shaking ?? env.shaking;
+  }
   return { inputs, env };
 }
 
@@ -114,7 +121,8 @@ function capture(
   const frames: Uint8Array[] = [];
   const fb = createFb();
   const out: Effect[] = [];
-  const n = count ?? (TWO_ROWS.has(state) ? PER_ROW * 2 : PER_ROW);
+  const long = TWO_ROWS.has(state) || demoOf(state)?.long === true;
+  const n = count ?? (long ? PER_ROW * 2 : PER_ROW);
 
   if (state === S.Menu) {
     for (let i = 0; i < n; i++) {
@@ -135,7 +143,8 @@ function capture(
   // The engine draws the variant; ask again until it is the one wanted.
   while (variant !== undefined && m.variant !== variant) enter(m, state, out);
   const view = createView();
-  const total = SCRIPTS[state].ms || HOLD_MS[state] || 2400;
+  const hold = HOLD_MS[state] ?? demoOf(state)?.holdMs;
+  const total = SCRIPTS[state].ms || hold || 2400;
   const marks =
     MARKS[state]?.slice(0, n) ??
     Array.from({ length: n }, (_, i) => (0.03 + (0.93 * i) / (n - 1)) * total);

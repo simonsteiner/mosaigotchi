@@ -8,7 +8,7 @@
 // (the snacks in the air while feeding).
 
 import { SCRIPTS } from "./dialogue.ts";
-import { NO_SHAKE } from "./petFsm.ts";
+import { takesShake } from "./petFsm.ts";
 import { PetState, type PetModel } from "./types.ts";
 
 const S = PetState;
@@ -58,7 +58,7 @@ export function acceptsOf(m: PetModel): Accepts {
   return {
     ...touches(m),
     // A shake starts in most scenes, and holding it keeps one going.
-    shake: m.state === S.Shake || !NO_SHAKE.has(m.state),
+    shake: m.state === S.Shake || takesShake(m.state),
     blow: m.state === S.SoupBlow,
   };
 }

@@ -61,9 +61,6 @@ export const SHAKE_MAX_MS = 6000;
 
 /** Microphone level (0 to 1) that counts as blowing. */
 export const MIC_BLOW = 0.22;
-/** Blowing time that cools the soup from lava to lukewarm. */
-export const SOUP_COOL_MS = 3200;
-export const SOUP_TIMEOUT_MS = 16000;
 
 /** A snack starts its flight at SNACK_START_Y and is eaten at SNACK_MOUTH_Y. */
 export const SNACK_START_Y = 1;
@@ -101,8 +98,12 @@ export interface Gag {
   readonly weight: (m: PetModel) => number;
 }
 
-/** What the pet may start on its own, and how likely each is. */
-export const GAGS: readonly Gag[] = [
+/**
+ * What the pet may start on its own, and how likely each is. The entry
+ * state of an activity stands where that activity's gag is in the pool
+ * (its weight is in its folder); GAGS in activities/index.ts is the pool.
+ */
+export const CORE_GAGS: readonly (Gag | PetStateId)[] = [
   { state: PetState.Overthink, weight: (m) => (m.stats.ego < 50 ? 2 : 1.2) },
   { state: PetState.Hiccup, weight: () => 1 },
   { state: PetState.Chore, weight: () => 1.5 },
@@ -114,10 +115,7 @@ export const GAGS: readonly Gag[] = [
     weight: (m) => (m.stats.affection > GIFT_AFFECTION ? 4 : 0),
   },
   { state: PetState.JokeTell, weight: () => 1 },
-  {
-    state: PetState.SoupIntro,
-    weight: (m) => (m.stats.fullness < 60 ? 0.8 : 0.2),
-  },
+  PetState.SoupIntro,
   { state: PetState.Visit, weight: () => 0.6 },
   { state: PetState.Adore, weight: (m) => (m.stats.affection > 60 ? 2 : 0.3) },
   { state: PetState.Dance, weight: (m) => (m.stats.ego > 50 ? 1.5 : 0.5) },
