@@ -129,7 +129,7 @@ Four screens the reel lays out differently. Each is worth a sheet before a decis
 
 | Layout | In the reel | Ours | Bring |
 |---|---|---|---|
-| A bare idle screen | The pet and nothing else | The mood line and four meters, always | Try: meters only while a need is low or just after a touch |
+| A bare idle screen | The pet and nothing else | The mood line always; the four meters for `METERS_MS` (4 s) after the pet comes back from a scene, and while a need or the battery is low (`metersShow` in `draw/hud.ts`) | Tried on 2026-12-27, the mood line kept. A scene is what moves the meters, and a touch starts a scene, so "after a scene" covers "after a touch" with no clock of its own |
 | The pet stays in the menu | Every item at once, around the pet, tapped directly | One item at a time, the pet gone | Try: six small icons around a pet that looks at the one under the cursor |
 | A choice that fills the screen | Two halves, yes and no | Two buttons under a bust | For the decisions that matter: the pledge |
 | Something circles the pet | A heart on a ring path | Hearts rise in a stream beside the head | Use it where it says more than the stream |

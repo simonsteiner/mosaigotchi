@@ -44,6 +44,11 @@ export const CHOICE_Y = 64;
  * between an answer and the scene it causes.
  */
 export const REACTION_MS = 700;
+/**
+ * How long the idle screen shows its meters after the pet comes back from
+ * a scene. After that it is bare until a need runs low.
+ */
+export const METERS_MS = 4000;
 /** A card builds: it gets its next line this long after the last. */
 export const CARD_LINE_MS = 400;
 /**

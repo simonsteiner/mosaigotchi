@@ -21,6 +21,7 @@ import { C, DARKER, PALE, paintOf, rgbOf } from "../palette.ts";
 import {
   BATTERY_LOW,
   CHOICE_Y,
+  METERS_MS,
   MOOD_LOW,
   PULSE_MS,
   PULSE_ON_MS,
@@ -208,6 +209,17 @@ export function drawMeter(
 /** Where the meters sit: a column each side, two rows of them. */
 export const METER_X: readonly number[] = [1, SCREEN - 8];
 export const METER_Y: readonly number[] = [20, 50];
+
+/**
+ * True while the idle screen shows its meters: for METERS_MS after the pet
+ * comes back from a scene, since a scene is what moves them, and for as
+ * long as a need or the battery is low.
+ */
+export function metersShow(m: PetModel): boolean {
+  const s = m.stats;
+  if (m.stateMs < METERS_MS || m.battery < BATTERY_LOW) return true;
+  return s.fullness < MOOD_LOW || s.affection < MOOD_LOW || s.ego < MOOD_LOW;
+}
 
 /**
  * The idle screen's meters, two down each side of the pet: fullness and

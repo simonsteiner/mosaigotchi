@@ -34,6 +34,7 @@ import {
   drawChoice,
   drawLines,
   drawMeters,
+  metersShow,
   drawSub,
 } from "./hud.ts";
 import {
@@ -189,7 +190,7 @@ export function drawFigure(
   dx: number = 0,
 ): PetAnchors {
   const st = m.stage;
-  if (m.state === PetState.Idle) drawMeters(fb, m, view);
+  if (m.state === PetState.Idle && metersShow(m)) drawMeters(fb, m, view);
   let at: PetAnchors;
   if (st.pose === "lie" && m.look.mobility !== "wheelchair") {
     drawShadow(fb, PET_CX, LIE_FLOOR, 30);
