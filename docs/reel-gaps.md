@@ -64,7 +64,7 @@ Step 3 (rain and floating symbols: devices 5 and 6) was built on 2026-12-27. Wha
 - **The splash costs no particle:** the drop that lands turns into it for one frame (`stepParticles`).
 - **The scene names the floor.** The view has `floor`, the row rain lands on: the ground row by default, and the row the suitcase stands on in the goodbye, where a tall pet's feet are under the screen's edge.
 - **The rain leans left,** against the pet's walk, and starts behind the caption: no drop shows in the caption's band or over the speech bubble.
-- **The rain stops at the note.** The closing card sets `fx: "none"`; the drops in the air still land, so the card's first line comes up in the last of the rain (0.8 s).
+- **The rain stops at the note, at once.** The closing card sets `fx: "none"`, and rain ends with its effect (`emitFx`): at first the drops in the air still landed, on a card that has no floor. A floor line was tried on a sheet and left out: our floor is the screen's last rows, so a line there reads as an edge of the screen, and the splashes already say where the floor is.
 - **The marks take turns at four places,** two on each side of the head, so no two overlap; at random they stacked into a scribble beside the laptop. A place keeps to the screen, since a pet that holds something stands off centre. The pool keeps a count (`turn`) for it.
 - **The marks are five, drawn 5 x 7 at most and tinted** mint, green, sky or yellow. None is a digit or a comparison sign, which is what the reel floats.
 - **The marks stop when the deploy goes red:** the second beat's sweat takes the effect over, as before.
