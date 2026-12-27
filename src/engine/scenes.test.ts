@@ -1,6 +1,7 @@
-// What a touch, a shake or a breath does in each scene, and where the
-// scenes that ask a question lead. Each test steps the pure engine at the
-// real tick rate. The machine's own clock is in petFsm.test.ts.
+// What the scenes do: with a touch, a shake or a breath, with the way the
+// device is held, and with the row a run picks; and where the scenes that
+// ask a question lead. Each test steps the pure engine at the real tick
+// rate. The machine's own clock is in petFsm.test.ts.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

@@ -1,7 +1,6 @@
 // What the engine's tests share: a pet in a state, a run of ticks at the
-// real rate, and the touches a hand makes. Not a test file itself.
-
-import assert from "node:assert/strict";
+// real rate, and the touches a hand makes. Not a test file itself, so it
+// keeps the engine's rule and imports nothing from outside the folder.
 
 import { EXAMPLES } from "./looks.ts";
 import { createModel } from "./model.ts";
@@ -70,5 +69,8 @@ export const swipe = (s: -1 | 1): HardwareInputEvent => ({
   step: s,
 });
 export const rub: HardwareInputEvent = { type: "rub", x: 40, y: 10 };
-export const near = (a: number, b: number, eps = 0.05): void =>
-  assert.ok(Math.abs(a - b) <= eps, `${a} is not within ${eps} of ${b}`);
+/** Fails the test it is called in when `a` is further than `eps` from `b`. */
+export function near(a: number, b: number, eps = 0.05): void {
+  if (Math.abs(a - b) <= eps) return;
+  throw new Error(`${a} is not within ${eps} of ${b}`);
+}
