@@ -61,7 +61,11 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
 ]);
 
 /** States that get rows for every variant: each is a scene of its own. */
-const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([S.Gift, S.Visit]);
+const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([
+  S.Gift,
+  S.Visit,
+  S.Trick,
+]);
 
 /** Exact moments to catch, for a state whose best frame is brief. */
 const MARKS: Partial<Record<PetStateId, number[]>> = {

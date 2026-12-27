@@ -2,7 +2,7 @@
 // dance floor, the flip, the earthquake and the soup game.
 
 import { EMOTES } from "../emotes.ts";
-import { blitImg, rect, type FrameBuffer } from "../fb.ts";
+import { blit, blitImg, rect, type FrameBuffer } from "../fb.ts";
 import { variantRows } from "../model.ts";
 import { C, COLORS, type ColorId } from "../palette.ts";
 import { PROPS } from "../props.ts";
@@ -106,9 +106,11 @@ export function drawDance(fb: FrameBuffer, m: PetModel, view: View): void {
  * The standing pet turned by quarter turns about the middle of its own
  * sticker, that middle on (cx, cy) as far as the screen allows: it keeps
  * a pixel of margin at the sides and the bottom and never rises above
- * row `top`. A pet too tall for that leaves through the bottom.
+ * row `top`. A pet too tall for that leaves through the bottom. Returns
+ * a function that draws it, and the column its middle ends up on, for
+ * what has to go under it first.
  */
-function drawTurned(
+function turned(
   fb: FrameBuffer,
   look: Look,
   face: FaceId,
@@ -116,7 +118,7 @@ function drawTurned(
   cx: number,
   cy: number,
   top: number,
-): void {
+): { mid: number; draw: () => void } {
   const pet = petSticker(look, face, "stand");
   const { w, h } = pet.img;
   const b = pet.box;
@@ -135,7 +137,10 @@ function drawTurned(
     Math.round(Math.max(lo, Math.min(hi, v)));
   const x = fit(cx - (x0 + x1) / 2, 1 - x0, SCREEN - 2 - x1);
   const y = fit(cy - (y0 + y1) / 2, top - y0, SCREEN - 2 - y1);
-  blitImg(fb, pet.img, x, y, { rot });
+  return {
+    mid: Math.round(x + (x0 + x1) / 2),
+    draw: () => blitImg(fb, pet.img, x, y, { rot }),
+  };
 }
 
 /** Half the height of the standing pet, hair and all. */
@@ -144,24 +149,56 @@ function halfHeight(look: Look, face: FaceId): number {
   return (box.y1 - box.y0) / 2;
 }
 
-/** How long the flip takes, and how high it goes. */
-const FLIP_MS = 1100;
-const FLIP_ROWS = 8;
+/** How long the trick's move takes, before the bow. */
+export const TRICK_MS = 1100;
 
-/** The trick: one somersault in four quarter turns, then the bow. */
+/** One way of doing the trick. */
+interface TrickMove {
+  /** Quarter turns in the whole move. */
+  quarters: number;
+  /** Rows it leaves the floor by, at the top of the move. */
+  lift: number;
+  /** Columns from where the pet stands that it starts at. */
+  from: number;
+}
+
+/**
+ * The moves a row of the trick's script can name in its first cell: a
+ * somersault, two turns on the spot, and a roll in from the left, which
+ * starts as far left as the screen lets the pet go.
+ */
+export const TRICK_MOVES: Readonly<Record<string, TrickMove>> = {
+  FLIP: { quarters: 4, lift: 8, from: 0 },
+  SPIN: { quarters: 8, lift: 0, from: 0 },
+  ROLL: { quarters: 4, lift: 0, from: -36 },
+};
+
+/** The trick: the move its row names, in quarter turns, then the bow. */
 export function drawTrick(fb: FrameBuffer, m: PetModel, view: View): void {
-  if (m.stateMs >= FLIP_MS) {
+  if (m.stateMs >= TRICK_MS) {
     drawStage(fb, m, view);
     return;
   }
-  const p = m.stateMs / FLIP_MS;
-  const lift = Math.sin(p * Math.PI) * FLIP_ROWS;
+  const name = variantRows(m, m.state)[m.variant]?.[0] ?? "";
+  const move = TRICK_MOVES[name] ?? { quarters: 4, lift: 8, from: 0 };
+  const p = m.stateMs / TRICK_MS;
+  const lift = Math.sin(p * Math.PI) * move.lift;
+  const cx = Math.round(PET_CX + move.from * (1 - p));
+  const quarter = Math.floor(p * move.quarters);
   const ground = groundOf(m.look);
   const face = m.stage.face;
-  drawShadow(fb, PET_CX, ground, 17 - Math.round(lift / 2));
   const cy = ground - halfHeight(m.look, face) - lift;
-  drawTurned(fb, m.look, face, Math.floor(p * 4), PET_CX, cy, CAPTION_ROWS);
-  view.ox = PET_CX;
+  // The screen's edge can hold a wide pet back, so the shadow and the dust
+  // go where the pet ends up.
+  const pet = turned(fb, m.look, face, quarter, cx, cy, CAPTION_ROWS);
+  const mid = pet.mid;
+  drawShadow(fb, mid, ground, 17 - Math.round(lift / 2));
+  // A roll kicks up dust behind it, every other quarter.
+  if (move.from !== 0 && quarter % 2 === 1) {
+    blit(fb, EMOTES.puff, mid - 34, ground - 4);
+  }
+  pet.draw();
+  view.ox = mid;
   view.oy = cy;
   drawCaption(fb, m, view);
 }
@@ -179,7 +216,7 @@ export function drawShake(fb: FrameBuffer, m: PetModel, view: View): void {
     drawProp(fb, s, x, y, { rot: Math.floor(t / 160) + i });
   }
   const top = CAPTION_Y + LINE_STEP + 2;
-  drawTurned(fb, m.look, "shock", Math.floor(t / 120), cx, cy, top);
+  turned(fb, m.look, "shock", Math.floor(t / 120), cx, cy, top).draw();
   view.ox = cx;
   view.oy = cy;
   drawCaption(fb, m, view, Math.floor(t / 60) % 2);
