@@ -1,0 +1,48 @@
+---
+// What the head of every page holds: the title, the link preview and the
+// icon. A page adds its own styles by importing them.
+interface Props {
+  title: string;
+  description: string;
+  /** The page's address under the site's root; "" is the simulator. */
+  path?: string;
+}
+
+const FAVICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+      '<rect width="32" height="32" rx="7" fill="#15171d"/>' +
+      '<g fill="#ffd43b"><rect x="8" y="9" width="5" height="5" rx="1"/>' +
+      '<rect x="19" y="9" width="5" height="5" rx="1"/>' +
+      '<rect x="11" y="19" width="10" height="4" rx="1"/></g></svg>',
+  );
+
+// Where the site lives, for the canonical link and for link previews,
+// which need absolute addresses. og.png is drawn at build time (og.png.ts).
+const SITE = Astro.site?.href ?? "https://mosaigotchi.pages.dev/";
+const { title, description, path = "" } = Astro.props;
+const url = new URL(path, SITE).href;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="theme-color" content="#2a569b" />
+<link rel="canonical" href={url} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Mosaigotchi" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={new URL("og.png", SITE).href} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta
+  property="og:image:alt"
+  content="The Mosaigotchi device on a blue bench mat, a pixel pet on its screen."
+/>
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href={FAVICON} />

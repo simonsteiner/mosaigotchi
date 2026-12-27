@@ -20,7 +20,7 @@ What each folder does and how a frame comes about. The words are defined in [GLO
   - `props.ts` and `emotes.ts` are everything that is not the pet; `font.ts` and `fontDisplay.ts` are the fonts.
 - `src/hal/` is the hardware layer for the browser: the canvas that shows the framebuffer as lit pixels (a 5 px dot and a 1 px gap per cell, 480 px in all), touch gestures, the microphone, the motion sensor, sound, vibration, storage, the voice (`voice.ts` picks between speech and babble, `speech.ts` plays what the worker `speechWorker.ts` makes), and the exporter that writes the art out as an ESP-IDF ready C header.
 - `src/store/` and `src/app/` hold the loop and the snapshot described above. `src/app/` also holds the rule for trying a look on (`lookTrial.ts`), which touches and lab scenes would do something right now (`controls.ts`), the text a screen reader hears for the screen (`caption.ts`), and the link preview picture, drawn from the engine's own frame when the site is built (`ogImage.ts`, served as `/og.png`).
-- `src/components/`, `src/pages/` and `src/ui/` are the Astro shell and its scripts: the device, the creator, the lab drawer. `src/styles/` has its CSS, one file per part of the page.
+- `src/components/`, `src/pages/` and `src/ui/` are the Astro shell and its scripts: the device, the creator, the lab drawer. `src/pages/changelog.astro` is the second page: it shows `CHANGELOG.md` and runs no script. `src/styles/` has its CSS, one file per part of the page.
 - `public/` holds `_headers`, the response headers Pages sends, and `voice/`, the built speech engine with its data.
 - `scripts/shot.ts` draws the contact sheets (`npm run shot`).
 - `tools/voice/` builds what is in `public/voice/` from pinned sources.

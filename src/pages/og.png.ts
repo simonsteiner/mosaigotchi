@@ -1,5 +1,5 @@
 // The link preview picture, written to dist/og.png by the build. The
-// drawing is in app/ogImage.ts; index.astro names this address in its
+// drawing is in app/ogImage.ts; PageHead.astro names this address in its
 // Open Graph tags.
 
 import type { APIRoute } from "astro";

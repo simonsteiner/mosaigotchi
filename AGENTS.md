@@ -35,6 +35,12 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 - **Imports name the `.ts` file.**
 - **Tests sit beside the code** as `*.test.ts` and use `node:test` with `node:assert/strict`. Engine tests step the real state machine at `TICK_MS` and never mock it; `src/engine/testKit.ts` has the shared helpers.
 
+### The changelog
+
+- **A change an owner can see, hear or do gets a line in `CHANGELOG.md`, in the same PR.** The site shows that file at `/changelog/`. Refactors, tests, docs and tools get none.
+- **Write it for an owner, not from the commit:** what is different on the page or the device, with no file names or code words.
+- **Newest day first, a plain list under each:** `## 27 December 2026`, the day the change is merged, in Central European time (GitHub and `git log` on `main` show UTC). Every merge to `main` goes live, so there are no version numbers. A second change on the same day goes on top of that day's list. No links to files in the repo: they would break on the site.
+
 ## Hard constraints
 
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
@@ -51,7 +57,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 
 - **The pre-commit hook blocks a file over 5,000 tokens** (about 20,000 bytes) and any em or en dash; CI checks neither. Split a file along a seam instead of trimming comments.
 - **Pixel art cannot be judged as ASCII.** After changing a drawing or a scene, run `npm run shot` and open the PNGs, at sheet size and at device size (480 px a screen). Throwaway render scripts go under `experiments/` (git-ignored).
-- **The licence is stated in four places:** `README.md`, the page's footer (`src/pages/index.astro`), `LICENSE-ART.md` and `package.json`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0; the speech engine in `public/voice/` is not ours and is Apache-2.0. Change all four together.
+- **The licence is stated in four places:** `README.md`, the simulator's footer (`src/pages/index.astro`), `LICENSE-ART.md` and `package.json`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0; the speech engine in `public/voice/` is not ours and is Apache-2.0. Change all four together.
 - **The files in `public/voice/` are built, never edited.** Browsers keep them for a year, so a change goes into a folder with a new number (`tools/voice/README.md`).
 
 ## Docs
@@ -66,6 +72,7 @@ Folder rules load by themselves only in some tools, and only for files in that f
 
 The rest:
 
+- `CHANGELOG.md`: what changed for owners, by day; the rules for it are above.
 - `docs/art-direction.md`: the look of the pet and of the page, and what is still open; read before drawing or changing a screen.
 - `docs/architecture.md`: what each folder and module does; read when you don't know where something lives.
 - `docs/activities.md`: the design for adding activities, and which steps are built; read before adding one.

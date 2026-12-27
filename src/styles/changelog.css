@@ -1,0 +1,100 @@
+/* The changelog page: one sheet on the mat. CHANGELOG.md comes in as a
+   flat run of headings and lists, so the sheet is a grid that places
+   them: a day's date on the left, its changes on the right. */
+
+.home {
+  min-width: 0;
+  color: inherit;
+}
+
+/* On a narrow phone the name gives way, not the button beside it. */
+.home svg {
+  max-width: 100%;
+}
+
+.top .btn {
+  margin-left: auto;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sheet-mat {
+  flex: 1;
+  padding: 0.75rem clamp(1rem, 3vw, 2rem) 2.5rem;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* The skip link lands here; the sheet is no control and shows no ring. */
+.sheet:focus {
+  outline: none;
+}
+
+.sheet h1 {
+  font: 600 2.0736rem / 1.1 var(--font);
+}
+
+.sheet > p {
+  max-width: 60ch;
+  margin-top: 0.625rem;
+  color: var(--paper-dim);
+  text-wrap: pretty;
+}
+
+.sheet h2 {
+  justify-self: start;
+  margin-top: 2.5rem;
+  font-size: var(--step-1);
+}
+
+/* The latest day wears the bench's yellow label. */
+.sheet h2:first-of-type {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--label);
+  color: var(--ink);
+}
+
+.sheet ul {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 65ch;
+  margin: 0.875rem 0 0;
+  padding: 0 0 0 1.125rem;
+  text-wrap: pretty;
+}
+
+.sheet li::marker {
+  color: var(--paper-faint);
+}
+
+@media (min-width: 48rem) {
+  .sheet {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .sheet h1,
+  .sheet > p {
+    grid-column: 1 / -1;
+  }
+
+  .sheet h2 {
+    align-self: start;
+  }
+
+  .sheet ul {
+    margin-top: 2.5rem;
+  }
+
+  /* The label's own padding, so its text shares the list's first line. */
+  .sheet h2:first-of-type {
+    translate: 0 -0.25rem;
+  }
+}
