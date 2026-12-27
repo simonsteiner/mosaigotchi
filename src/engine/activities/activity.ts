@@ -1,7 +1,9 @@
-// What an owner does to the device, asked in one place. A script names the
-// touch that leads on (`on` in Script), the soup asks for a breath, the
-// state machine for a shake; all of them ask here whether it happens in
-// this tick. docs/activities.md has where this folder is going.
+// What an owner does to the device, asked in one place: `doing` says
+// whether a deed happens in this tick. The soup asks it for a breath and
+// the state machine for a shake. A touch that leads on is not asked for
+// here: `onInput` reads it from the script (`on` in Script) as the event
+// comes in. The touch branch waits for `fill`, which counts a deed tick by
+// tick. docs/activities.md has where this folder is going.
 
 import { MIC_BLOW, SHAKE_START_MS } from "../tuning.ts";
 import type {
@@ -14,7 +16,9 @@ import type {
 /**
  * True when the owner does `deed` in this tick: a touch is one of the
  * tick's events, a breath is the microphone over its level, and a shake is
- * one that has lasted (the state machine counts it in `m.shakeMs`).
+ * one that has lasted. The state machine counts that in `m.shakeMs`, and
+ * only in a state that takes a shake: one that is not to be interrupted
+ * never sees a shake here.
  */
 export function doing(
   m: PetModel,
