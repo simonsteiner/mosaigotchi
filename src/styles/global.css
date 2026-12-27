@@ -53,7 +53,8 @@
   --top-h: 5rem;
 }
 
-/* Narrower than this the credit takes two rows. */
+/* Narrower than this the credit takes two rows, and from about 47.5rem
+   down more than two. */
 @media (max-width: 95.99rem) {
   :root {
     --chrome-h: 10.0625rem;
