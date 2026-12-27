@@ -19,6 +19,7 @@ import {
   CAPTION_ROWS,
   CAPTION_Y,
   LINE_STEP,
+  METER_TONES,
   METER_X,
   METER_Y,
   captionBand,
@@ -44,7 +45,8 @@ const MID = SCREEN / 2;
 export function drawFeed(fb: FrameBuffer, m: PetModel, view: View): void {
   const [mx = 1] = METER_X;
   const [my = 20] = METER_Y;
-  drawMeter(fb, EMOTES.iconFood, mx, my, m.stats.fullness, C.Orange, false);
+  const tone = METER_TONES.fullness;
+  drawMeter(fb, EMOTES.iconFood, mx, my, m.stats.fullness, tone, false);
   const at = drawFigure(fb, m, view);
   const s = propOf(variantRows(m, m.state)[m.variant]?.[1]);
   if (!s) return;

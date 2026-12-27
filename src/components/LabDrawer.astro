@@ -6,7 +6,8 @@
 // ui/lab.ts wires every control here by its id or data attribute.
 import { DEAD_LINE } from "../app/caption.ts";
 import { labGroups } from "../app/labScenes.ts";
-import { C, hexOf } from "../engine/palette.ts";
+import { METER_TONES } from "../engine/draw/hud.ts";
+import { hexOf } from "../engine/palette.ts";
 import { TAKE_CHARS, TAKES_MAX } from "../ui/takes.ts";
 import { MIC_BLOW } from "../engine/tuning.ts";
 
@@ -14,9 +15,13 @@ const SCENES = labGroups();
 
 // The swatches are the colours of the three meters on the idle screen.
 const NEEDS = [
-  { key: "fullness", label: "Fullness", colour: hexOf(C.Yellow) },
-  { key: "affection", label: "Affection", colour: hexOf(C.Pink) },
-  { key: "ego", label: "Ego", colour: hexOf(C.Sky) },
+  { key: "fullness", label: "Fullness", colour: hexOf(METER_TONES.fullness) },
+  {
+    key: "affection",
+    label: "Affection",
+    colour: hexOf(METER_TONES.affection),
+  },
+  { key: "ego", label: "Ego", colour: hexOf(METER_TONES.ego) },
 ];
 
 const SPEEDS = [1, 10, 60];
