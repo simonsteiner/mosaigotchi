@@ -3,6 +3,7 @@
 // should do (speak, beep, buzz, save) to `out`. No clock, no storage and no
 // browser in here: the same function runs in the tests and on the device.
 
+import { doing } from "./activities/activity.ts";
 import { SCRIPTS } from "./dialogue.ts";
 import { EXAMPLES, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import {
@@ -259,10 +260,10 @@ function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
  * that takes no shake does not count towards one either: what was shaken
  * at a question must not land on the scene that follows it.
  */
-function shaken(m: PetModel, dtMs: number, shaking: boolean): boolean {
-  const counts = shaking && !NO_SHAKE.has(m.state);
+function shaken(m: PetModel, dtMs: number, env: SensorFrame): boolean {
+  const counts = env.shaking && !NO_SHAKE.has(m.state);
   m.shakeMs = counts ? m.shakeMs + dtMs : 0;
-  return m.shakeMs >= T.SHAKE_START_MS;
+  return doing(m, "shake", [], env);
 }
 
 /** One tick. `dtMs` is real time; decay and the scheduler use it scaled. */
@@ -313,7 +314,7 @@ export function step(
   if (!NO_DECAY.has(m.state)) decay(m, scaled);
 
   for (const ev of inputs) onInput(m, ev, out);
-  if (shaken(m, dtMs, env.shaking)) enter(m, S.Shake, out);
+  if (shaken(m, dtMs, env)) enter(m, S.Shake, out);
 
   m.stateMs += dtMs;
   fireBeats(m, out);

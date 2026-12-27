@@ -1,7 +1,9 @@
 // What each interactive state does with a touch and with the passing of
 // time: the menu, feeding, pats, the soup game, the shake. petFsm.ts calls
-// in here once per input and once per tick.
+// in here once per input and once per tick. A touch that only leads to
+// another state is not here: the state's script names it (`on`).
 
+import { doing } from "./activities/activity.ts";
 import { FEED_LINES, MENU, SCRIPTS, SOUP_LINES } from "./dialogue.ts";
 import { addStats, setCaption } from "./model.ts";
 import { choose, enter } from "./petFsm.ts";
@@ -58,15 +60,18 @@ export function onInput(
     }
     return;
   }
+  // A touch the script names needs no rule here.
+  const go = SCRIPTS[m.state].on?.[ev.type];
+  if (go) {
+    enter(m, go, out);
+    return;
+  }
   switch (m.state) {
     // Begging for the cable (BATTERY_LOW), the pet is still awake: it
     // takes what the idle pet takes, and begs again once that is over.
     case S.Idle:
     case S.BatteryLow:
-    case S.Boop:
-    case S.PatEnd:
       if (ev.type === "rub") enter(m, S.Pat, out);
-      else if (m.state === S.Boop || m.state === S.PatEnd) break;
       else if (ev.type === "tap") enter(m, S.Boop, out);
       else if (ev.type === "swipe") {
         out.push({ kind: "sfx", id: "select" });
@@ -90,18 +95,6 @@ export function onInput(
         m.timer = 0;
         addStats(m, { affection: 0.8 });
       }
-      break;
-    case S.PatAsk:
-      if (ev.type === "rub") enter(m, S.Pat, out);
-      break;
-    case S.Style:
-      if (ev.type === "tap") enter(m, S.Style, out);
-      break;
-    case S.Hiccup:
-      if (ev.type === "tap") enter(m, S.HiccupCured, out);
-      break;
-    case S.Chore:
-      if (ev.type === "tap") enter(m, S.ChorePraised, out);
       break;
     default:
       break;
@@ -153,7 +146,7 @@ function soup(
   out: Effect[],
 ): void {
   m.timer += dtMs;
-  if (env.mic >= T.MIC_BLOW) m.heat -= dtMs / T.SOUP_COOL_MS;
+  if (doing(m, "blow", [], env)) m.heat -= dtMs / T.SOUP_COOL_MS;
   else m.heat = Math.min(1, m.heat + dtMs / 20000);
   const stage = m.heat > 0.66 ? 2 : m.heat > 0.33 ? 1 : 0;
   setCaption(m, SOUP_LINES[stage]);

@@ -78,6 +78,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   [PetState.Dead]: HOLD,
   [PetState.Boop]: {
     ms: 700,
+    on: { rub: PetState.Pat },
     beats: [
       {
         at: 0,
@@ -116,6 +117,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.PatEnd]: {
     ms: 2600,
+    on: { rub: PetState.Pat },
     beats: [
       {
         at: 0,
@@ -128,6 +130,8 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.Style]: {
     ms: 3200,
+    // Another tap, another outfit.
+    on: { tap: PetState.Style },
     beats: [
       {
         at: 0,
