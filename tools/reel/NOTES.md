@@ -53,7 +53,7 @@ Only what happens inside one shot belongs to the device; a shot's length is the 
 
 Against ours, on 2026-12-26: nothing argues for a change to `tuning.ts`. The reel is quicker in the scripts and the draw code: our visit lines are 1.3 to 2.0 s apart, what blinks on our screen (the low meter, the battery icon, the adoption cursor, the breath gusts) cycles in 0.9 to 1.0 s, our soup takes 4.4 s to its prompt, and our cards land whole.
 
-Since 2026-12-27 two of these are taken: everything that blinks on our screen keeps one cycle of 600 ms, lit for 400 (`PULSE_MS` and `PULSE_ON_MS` in `tuning.ts`), and a card gets a line every 400 ms (`CARD_LINE_MS`). The soup followed the same day: 2.5 s from its caption to the prompt. The visit is as it was.
+Since 2026-12-27 three of these are taken: everything that blinks on our screen keeps one cycle of 600 ms, lit for 400 (`PULSE_MS` and `PULSE_ON_MS` in `tuning.ts`), and a card gets a line every 400 ms (`CARD_LINE_MS`). And the soup takes 2.5 s from its caption to the prompt. The visit is as it was.
 
 ## What could not be read
 

@@ -79,6 +79,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   [PetState.Dead]: HOLD,
   [PetState.Boop]: {
     ms: 700,
+    on: { rub: PetState.Pat },
     beats: [
       {
         at: 0,
@@ -117,6 +118,7 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.PatEnd]: {
     ms: 2600,
+    on: { rub: PetState.Pat },
     beats: [
       {
         at: 0,

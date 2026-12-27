@@ -44,8 +44,6 @@ function touches(m: PetModel): Pick<Accepts, "tap" | "swipe" | "rub"> {
       return { tap: true, swipe: true, rub: true };
     case S.Menu:
       return { tap: true, swipe: true, rub: false };
-    case S.Boop:
-    case S.PatEnd:
     case S.Pat:
       return { tap: false, swipe: false, rub: true };
     case S.Feed:

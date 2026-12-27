@@ -72,7 +72,7 @@ test("a touch a script names leads where the script says", () => {
       assert.equal(acceptsOf(pet(state))[deed as TouchDeed], true, state);
     }
   }
-  assert.ok(rules >= 4);
+  assert.ok(rules >= 6);
 });
 
 test("a touch a script does not name leaves the scene alone", () => {
@@ -89,11 +89,12 @@ test("a touch a script does not name leaves the scene alone", () => {
 });
 
 test("the scenes that wait for one touch say so in their script", () => {
-  const named = ENTRIES.filter(([, s]) => s.on).map(([id]) => id);
-  assert.deepEqual(named.sort(), [S.Chore, S.Hiccup, S.PatAsk, S.Style]);
   assert.deepEqual(SCRIPTS[S.Hiccup].on, { tap: S.HiccupCured });
   assert.deepEqual(SCRIPTS[S.Chore].on, { tap: S.ChorePraised });
   assert.deepEqual(SCRIPTS[S.PatAsk].on, { rub: S.Pat });
+  // A pet that was just touched takes a pat, and nothing else.
+  assert.deepEqual(SCRIPTS[S.Boop].on, { rub: S.Pat });
+  assert.deepEqual(SCRIPTS[S.PatEnd].on, { rub: S.Pat });
   // Another tap, another outfit.
   assert.deepEqual(SCRIPTS[S.Style].on, { tap: S.Style });
 });
