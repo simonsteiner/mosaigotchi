@@ -136,9 +136,8 @@ Four screens the reel lays out differently. Each is worth a sheet before a decis
 
 ### Pacing
 
-The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Two are taken: what blinks does so in 600 ms a cycle, and a card builds a line at a time, a little quicker than the reel's (400 ms a line against 500 to 667). Two are open; take the reel's pace where nothing of ours needs the time:
+The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.md) has the numbers). Three are taken: what blinks does so in 600 ms a cycle, a card builds a line at a time, a little quicker than the reel's (400 ms a line against 500 to 667), and the soup asks for breath 2.5 s after it is served, where it took 4.4: the caption stands alone for 1.3 s and the line that says why for 1.2 s. One is open; take the reel's pace where nothing of ours needs the time:
 
-- **The soup's opening:** about 2.5 s to the prompt instead of 4.4.
 - **The visit:** lines 0.7 to 1.2 s apart where a line is one or two words. A spoken line still needs its time: the next one cuts it off (`say` in `hal/voice.ts`).
 
 ## Plan

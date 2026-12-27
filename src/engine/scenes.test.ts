@@ -196,6 +196,25 @@ test("blowing cools the soup; not blowing lets the pet eat it hot", () => {
   assert.equal(intro.state, S.SoupBlow);
 });
 
+test("the soup asks for breath 2.5 s after it is served", () => {
+  const m = pet(S.SoupIntro);
+  let lava = 0;
+  let ms = 0;
+  while (m.state === S.SoupIntro && ms < 10_000) {
+    step(m, T.TICK_MS, [], ENV, []);
+    ms += T.TICK_MS;
+    if (m.state === S.SoupIntro && m.stage.sub) lava += T.TICK_MS;
+  }
+  assert.equal(m.state, S.SoupBlow);
+  assert.ok(ms > 2300 && ms < 2700, `${Math.round(ms)} ms to the prompt`);
+  // The line that says why it needs blowing still gets a second.
+  assert.ok(lava >= 1000, `the lava line stood for ${Math.round(lava)} ms`);
+  // What it says is said before the alarm of that line cuts in.
+  const [, says, warns] = SCRIPTS[S.SoupIntro].beats;
+  assert.ok(says?.say && warns?.sub);
+  assert.ok(warns.at - says.at >= 700);
+});
+
 test("the display flips only while the microphone side is up", () => {
   for (const state of Object.values(S)) {
     const m = pet();
