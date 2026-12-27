@@ -32,6 +32,7 @@ import {
   type Look,
   type PetModel,
   type SpriteFrame,
+  type StatKey,
 } from "../types.ts";
 import type { View } from "./view.ts";
 
@@ -206,6 +207,13 @@ export function drawMeter(
   }
 }
 
+/** The colour of each need's meter; the lab's swatches read it too. */
+export const METER_TONES: Readonly<Record<StatKey, ColorIndex>> = {
+  fullness: C.Orange,
+  affection: C.Pink,
+  ego: C.Lilac,
+};
+
 /** Where the meters sit: a column each side, two rows of them. */
 export const METER_X: readonly number[] = [1, SCREEN - 8];
 export const METER_Y: readonly number[] = [20, 50];
@@ -233,11 +241,28 @@ export function drawMeters(fb: FrameBuffer, m: PetModel, view: View): void {
   const on = pulseOn(view);
   const s = m.stats;
   const low = (v: number): boolean => on && v < MOOD_LOW;
+  const t = METER_TONES;
   const [lx = 1, rx = 72] = METER_X;
   const [y0 = 20, y1 = 50] = METER_Y;
-  drawMeter(fb, EMOTES.iconFood, lx, y0, s.fullness, C.Orange, low(s.fullness));
-  drawMeter(fb, EMOTES.iconLove, lx, y1, s.affection, C.Pink, low(s.affection));
-  drawMeter(fb, EMOTES.iconEgo, rx, y0, s.ego, C.Lilac, low(s.ego));
+  drawMeter(
+    fb,
+    EMOTES.iconFood,
+    lx,
+    y0,
+    s.fullness,
+    t.fullness,
+    low(s.fullness),
+  );
+  drawMeter(
+    fb,
+    EMOTES.iconLove,
+    lx,
+    y1,
+    s.affection,
+    t.affection,
+    low(s.affection),
+  );
+  drawMeter(fb, EMOTES.iconEgo, rx, y0, s.ego, t.ego, low(s.ego));
   const flat = m.battery < BATTERY_LOW;
   const tone = flat ? C.Red : m.plugged ? C.Mint : C.Green;
   drawMeter(fb, EMOTES.iconPower, rx, y1, m.battery, tone, on && flat);
