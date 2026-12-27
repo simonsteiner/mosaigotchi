@@ -1,0 +1,54 @@
+---
+// The changelog: CHANGELOG.md from the root of the repo, on a sheet that
+// lies on the mat. The text is only there; this page gives it a frame.
+import "@fontsource/barlow-semi-condensed/400.css";
+import "@fontsource/barlow-semi-condensed/500.css";
+import "@fontsource/barlow-semi-condensed/600.css";
+import "../styles/global.css";
+import "../styles/bench.css";
+import "../styles/changelog.css";
+import { Content } from "../../CHANGELOG.md";
+import PageHead from "../components/PageHead.astro";
+import Wordmark from "../components/Wordmark.astro";
+
+const PULLS =
+  "https://github.com/simonsteiner/mosaigotchi/pulls?q=is%3Apr+is%3Amerged";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <PageHead
+      title="Mosaigotchi changelog"
+      description="What changed for Mosaigotchi, the clingy pocket partner, and its owner, newest first."
+      path="changelog/"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#changes">
+      Skip to the changes
+    </a>
+
+    <header class="top">
+      <a class="home" href="/" translate="no">
+        <Wordmark />
+      </a>
+      <a class="btn on-mat" href="/">
+        Back to the pet
+      </a>
+    </header>
+
+    <main class="sheet-mat">
+      <article class="panel sheet" id="changes" tabindex="-1">
+        <Content />
+      </article>
+    </main>
+
+    <footer class="credit">
+      <p>
+        The code behind every change is in the{" "}
+        <a href={PULLS}>merged pull requests</a> on GitHub.
+      </p>
+    </footer>
+  </body>
+</html>

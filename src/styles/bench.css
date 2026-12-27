@@ -95,7 +95,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.25rem 2rem;
+  /* 1.5rem and no more: from 96rem of width all of it shares one row, with
+     a scrollbar's width to spare (--chrome-h in global.css counts on it). */
+  gap: 0.25rem 1.5rem;
   padding: 0.875rem clamp(1rem, 3vw, 2rem) 0.625rem;
   background: var(--bench);
   color: var(--paper-dim);
