@@ -45,11 +45,19 @@ let engine: Engine | null = null;
 let sink: (pcm: Int16Array) => void = () => {};
 let next: (ToSpeech & { kind: "say" }) | null = null;
 
-/** One of the data files, which are stored compressed. */
+/**
+ * One of the data files, which are stored compressed. A server that knows
+ * the ending (astro dev) has the browser unpack them already, so the bytes
+ * say what is left to do, not the name.
+ */
 async function unpack(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`${url}: HTTP ${res.status}`);
-  const plain = res.body.pipeThrough(new DecompressionStream("gzip"));
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  const file = new Uint8Array(await res.arrayBuffer());
+  if (file[0] !== 0x1f || file[1] !== 0x8b) return file;
+  const plain = new Blob([file])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
   return new Uint8Array(await new Response(plain).arrayBuffer());
 }
 
@@ -138,7 +146,6 @@ function speak(): void {
   engine._starchy_speak(text, 0, speed, ENGINE_HZ);
   engine._free(text);
   out.flush();
-  scope.postMessage({ kind: "done", id: line.id });
 }
 
 scope.onmessage = ({ data }) => {

@@ -57,6 +57,8 @@ export interface WebHal extends HardwareAdapter {
   setVoice(mode: VoiceMode): void;
   /** Says a line in a voice the owner is trying, waiting for it to load. */
   hear(text: string, voice: PetVoice): void;
+  /** Drops such a line if it is still waiting: the trying is over. */
+  forgetLine(): void;
   /** Whether the speaking voice is there; it babbles until then. */
   speech(): SpeechState;
   /** Starts audio; browsers allow that only from a user gesture. */

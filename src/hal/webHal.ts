@@ -180,6 +180,7 @@ export function createWebHal(els: WebHalElements): WebHal {
       audio.unlock();
       voice.hear({ text, voice: petVoice, pitch: 1, room: 0 });
     },
+    forgetLine: voice.forget,
     speech: voice.state,
     unlockAudio() {
       audio.unlock();

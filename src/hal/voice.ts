@@ -6,7 +6,12 @@
 
 import { settingsOf, type PetVoice } from "../engine/voices.ts";
 import type { ChipAudio } from "./audio.ts";
-import { createSpeech, type Line, type SpeechState } from "./speech.ts";
+import {
+  createSpeech,
+  type CreateSpeech,
+  type Line,
+  type SpeechState,
+} from "./speech.ts";
 import type { VoiceMode } from "./types.ts";
 
 const BABBLE_HZ = 210;
@@ -32,6 +37,8 @@ export interface Voice {
   say(line: Utterance): void;
   /** Speaks a line the owner asked for: waits for the voice to load. */
   hear(line: Utterance): void;
+  /** The owner is done trying voices: a line still waiting is dropped. */
+  forget(): void;
   /** Sound is allowed now: fetches the voice, unless it is not wanted. */
   unlock(): void;
   state(): SpeechState;
@@ -57,22 +64,28 @@ function sparing(): boolean {
   return nav.connection?.saveData === true;
 }
 
-export function createVoice(audio: ChipAudio): Voice {
+export function createVoice(
+  audio: Pick<ChipAudio, "context" | "tone">,
+  makeSpeech: CreateSpeech = createSpeech,
+): Voice {
   let mode: VoiceMode = "speech";
   let muted = false;
   let unlocked = false;
   let babbling: AudioScheduledSourceNode[] = [];
   /** What the owner asked to hear while the voice was still loading. */
   let waiting: Utterance | null = null;
+  /** The line the speech engine was given last. */
+  let given: Utterance | null = null;
 
-  const speech = createSpeech(audio.context, () => {
-    const line = waiting;
+  const speech = makeSpeech(audio.context, (lost) => {
+    // A line that broke the engine is still owed, as beeps.
+    const line = waiting ?? (lost ? given : null);
     waiting = null;
     if (line) say(line);
   });
 
-  function stop(): void {
-    waiting = null;
+  /** Ends what sounds. A line that waits for the voice goes on waiting. */
+  function hush(): void {
     speech.stop();
     for (const node of babbling) {
       try {
@@ -82,6 +95,11 @@ export function createVoice(audio: ChipAudio): Voice {
       }
     }
     babbling = [];
+  }
+
+  function stop(): void {
+    waiting = null;
+    hush();
   }
 
   function babble({ text, voice, pitch }: Utterance): void {
@@ -98,7 +116,9 @@ export function createVoice(audio: ChipAudio): Voice {
     });
   }
 
-  function speak({ text, voice, pitch, room }: Utterance): boolean {
+  function speak(utterance: Utterance): boolean {
+    const { text, voice, pitch, room } = utterance;
+    given = utterance;
     const line: Line = {
       text: spoken(text),
       voice,
@@ -109,7 +129,7 @@ export function createVoice(audio: ChipAudio): Voice {
   }
 
   function say(line: Utterance): void {
-    stop();
+    hush();
     if (muted || mode === "off" || !line.text) return;
     if (mode === "speech" && speak(line)) return;
     babble(line);
@@ -127,10 +147,16 @@ export function createVoice(audio: ChipAudio): Voice {
         say(line);
         return;
       }
-      speech.load();
       stop();
-      if (speech.state() === "loading") waiting = line;
-      else say(line);
+      // Set first: a voice that cannot even start settles at once.
+      waiting = line;
+      speech.load();
+      if (speech.state() === "loading" || !waiting) return;
+      waiting = null;
+      say(line);
+    },
+    forget() {
+      waiting = null;
     },
     unlock() {
       unlocked = true;

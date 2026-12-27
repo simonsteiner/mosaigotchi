@@ -217,6 +217,7 @@ export function createSimulator(hal: WebHal) {
         trial.kept = null;
         ok = adopt(m, name, look, out, petVoice);
       });
+      if (ok) hal.forgetLine();
       return ok;
     },
     /** The pet's look as it is drawn right now. */
@@ -239,6 +240,7 @@ export function createSimulator(hal: WebHal) {
      */
     keepLook(rawName: string, petVoice: PetVoice): boolean {
       if (!keepLook(m, trial, rawName)) return false;
+      hal.forgetLine();
       m.voice = cleanVoice(petVoice);
       save();
       publish();
@@ -247,6 +249,7 @@ export function createSimulator(hal: WebHal) {
     /** Takes the tried look off again. */
     dropLook(): void {
       dropLook(m, trial);
+      hal.forgetLine();
       publish();
     },
     petVoice(): PetVoice {

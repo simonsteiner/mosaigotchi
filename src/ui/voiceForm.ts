@@ -12,7 +12,7 @@ import {
   type PetVoice,
 } from "../engine/voices.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
-import { byId } from "./dom.ts";
+import { byId, rest, resting } from "./dom.ts";
 
 export interface VoiceForm {
   read(): PetVoice;
@@ -29,9 +29,12 @@ export function voiceStatus(
   if (s.voice === "off") return "The lab has the voice switched off.";
   if (s.voice === "babble") return "The lab has the pet babbling.";
   if (s.speech === "loading")
-    return "Getting the voice. It babbles until then.";
+    return "Getting the voice. This can take a moment.";
   if (s.speech === "failed") {
-    return "The voice does not run in this browser, so the pet babbles.";
+    return 'The voice did not load, so the pet babbles. Press "Hear it" to try again.';
+  }
+  if (s.speech === "idle") {
+    return 'The pet babbles until the voice is here. Press "Hear it" to fetch it.';
   }
   return "Made on this device. No line it says is sent anywhere.";
 }
@@ -85,8 +88,9 @@ export function initVoiceForm(sim: Simulator): VoiceForm {
     hear(false);
   });
 
-  byId("voice-hear", HTMLButtonElement).addEventListener("click", () => {
-    hear(true);
+  const hearIt = byId("voice-hear", HTMLButtonElement);
+  hearIt.addEventListener("click", () => {
+    if (!resting(hearIt)) hear(true);
   });
 
   for (const button of section.querySelectorAll<HTMLButtonElement>(
@@ -103,6 +107,7 @@ export function initVoiceForm(sim: Simulator): VoiceForm {
   function show(s: SimSnapshot): void {
     const text = voiceStatus(s);
     if (status.textContent !== text) status.textContent = text;
+    rest(hearIt, s.muted || s.voice === "off");
   }
   simStore.subscribe(show);
   show(simStore.getSnapshot());

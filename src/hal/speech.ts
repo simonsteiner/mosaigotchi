@@ -22,13 +22,12 @@ export type ToSpeech =
 export type FromSpeech =
   | { kind: "ready" }
   | { kind: "failed"; why: string }
-  | { kind: "sound"; id: number; samples: Float32Array }
-  | { kind: "done"; id: number };
+  | { kind: "sound"; id: number; samples: Float32Array };
 
 export type SpeechState = "idle" | "loading" | "ready" | "failed";
 
 export interface Speech {
-  /** Fetches the voice, if that has not begun: some 2.7 MB. */
+  /** Fetches the voice, some 2.7 MB; after a failure it tries again. */
   load(): void;
   state(): SpeechState;
   /** Says a line at once, over any other; false when it cannot. */
@@ -48,30 +47,48 @@ const LEVEL = 0.7;
 const LEAD_S = 0.05;
 const FADE_S = 0.01;
 
-/** `onSettled` runs once, when the voice is ready or has failed. */
-export function createSpeech(
+/**
+ * `onSettled` runs when the voice is ready and when it has failed, which can
+ * also happen later, in the middle of a line. `lost` is true when a line was
+ * asked for and nothing of it was heard.
+ */
+export type CreateSpeech = (
   context: () => AudioContext | null,
-  onSettled: () => void,
-): Speech {
+  onSettled: (lost: boolean) => void,
+) => Speech;
+
+export const createSpeech: CreateSpeech = (context, onSettled) => {
   let worker: Worker | null = null;
   let state: SpeechState = "idle";
+  let gone = false;
   /** The line that may sound; pieces of any other are dropped. */
   let current = 0;
+  /** True from asking for that line until its first piece is here. */
+  let due = false;
   let playing: { out: GainNode; nodes: AudioBufferSourceNode[] } | null = null;
   let playedTo = 0;
 
-  function settle(next: "ready" | "failed"): void {
+  function ready(): void {
     if (state !== "loading") return;
-    state = next;
-    if (next === "failed") {
-      worker?.terminate();
-      worker = null;
-    }
-    onSettled();
+    state = "ready";
+    onSettled(false);
+  }
+
+  /** The engine is gone, whether it never started or broke on a line. */
+  function fail(why: string): void {
+    if (state !== "loading" && state !== "ready") return;
+    console.warn("The pet's voice does not run:", why);
+    state = "failed";
+    worker?.terminate();
+    worker = null;
+    const lost = due;
+    due = false;
+    onSettled(lost);
   }
 
   function stop(): void {
     current++;
+    due = false;
     const ctx = context();
     if (!ctx || !playing) return;
     const { out, nodes } = playing;
@@ -104,24 +121,25 @@ export function createSpeech(
   }
 
   function load(): void {
-    if (state !== "idle") return;
+    if (gone || state === "loading" || state === "ready") return;
     state = "loading";
     try {
       worker = new Worker(new URL("./speechWorker.ts", import.meta.url), {
         type: "module",
       });
-    } catch {
-      settle("failed");
+    } catch (e) {
+      fail(String(e));
       return;
     }
-    worker.addEventListener("error", () => settle("failed"));
+    worker.addEventListener("error", (e) => fail(e.message));
     worker.addEventListener("message", (e: MessageEvent<FromSpeech>) => {
       const m = e.data;
-      if (m.kind === "ready") settle("ready");
-      else if (m.kind === "failed") {
-        console.warn("The pet's voice did not start:", m.why);
-        settle("failed");
-      } else if (m.kind === "sound" && m.id === current) play(m.samples);
+      if (m.kind === "ready") ready();
+      else if (m.kind === "failed") fail(m.why);
+      else if (m.id === current) {
+        due = false;
+        play(m.samples);
+      }
     });
     const base = new URL(BASE, location.href).href;
     worker.postMessage({ kind: "load", base } satisfies ToSpeech);
@@ -136,6 +154,7 @@ export function createSpeech(
         return false;
       }
       stop();
+      due = true;
       const id = current;
       const hz = ctx.sampleRate;
       worker.postMessage({ kind: "say", id, hz, ...line } satisfies ToSpeech);
@@ -146,7 +165,8 @@ export function createSpeech(
       stop();
       worker?.terminate();
       worker = null;
+      gone = true;
       state = "failed";
     },
   };
-}
+};
