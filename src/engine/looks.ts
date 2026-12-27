@@ -8,6 +8,7 @@ import { BODY_FIELDS } from "./parts/bodies.ts";
 import { HEAD_FIELDS } from "./parts/heads.ts";
 import { rand, randInt } from "./rng.ts";
 import type { Look, LookField } from "./types.ts";
+import { VOICES, type PetVoice } from "./voices.ts";
 
 export type { Look, LookField, LookOption } from "./types.ts";
 
@@ -23,6 +24,8 @@ export interface Example {
   readonly name: string;
   /** One line for the picker, in the page's voice. */
   readonly blurb: string;
+  /** One of the ready-made voices; no two starters share one. */
+  readonly voice: PetVoice;
   readonly look: Look;
 }
 
@@ -70,6 +73,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "pip",
     name: "PIP",
     blurb: "Has opinions about fonts",
+    voice: VOICES.deadpan.voice,
     look: {
       ...BASE,
       skin: "s5",
@@ -88,6 +92,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "blip",
     name: "BLIP",
     blurb: "Reads the manual, then you",
+    voice: VOICES.brisk.voice,
     look: {
       ...BASE,
       skin: "s2",
@@ -108,6 +113,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "riff",
     name: "RIFF",
     blurb: "Has a playlist for this",
+    voice: VOICES.radio.voice,
     look: {
       ...BASE,
       skin: "s3",
@@ -128,6 +134,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "zest",
     name: "ZEST",
     blurb: "Keeps score. Shares none",
+    voice: VOICES.dry.voice,
     look: {
       ...BASE,
       headwear: "turban",
@@ -144,6 +151,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "kiwi",
     name: "KIWI",
     blurb: "Narrates its own snacks",
+    voice: VOICES.bubbly.voice,
     look: {
       ...BASE,
       skin: "s6",
@@ -164,6 +172,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "fig",
     name: "FIG",
     blurb: "Up at five. Tells everyone",
+    voice: VOICES.gruff.voice,
     look: {
       ...BASE,
       skin: "s4",
@@ -184,6 +193,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "doodle",
     name: "DOODLE",
     blurb: "Sorts the books by colour",
+    voice: VOICES.gentle.voice,
     look: {
       ...BASE,
       skin: "s5",
@@ -201,6 +211,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "crumb",
     name: "CRUMB",
     blurb: "Claps when the plane lands",
+    voice: VOICES.excited.voice,
     look: {
       ...BASE,
       skin: "s3",
@@ -219,6 +230,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "socks",
     name: "SOCKS",
     blurb: "Knocks mugs off. On purpose",
+    voice: VOICES.tiny.voice,
     look: {
       ...BASE,
       species: "cat",
@@ -236,6 +248,7 @@ export const EXAMPLES: readonly Example[] = [
     id: "moss",
     name: "MOSS",
     blurb: "A plant. Needs you anyway",
+    voice: VOICES.sleepy.voice,
     look: {
       ...BASE,
       species: "plant",

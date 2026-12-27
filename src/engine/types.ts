@@ -5,6 +5,7 @@
 
 import type { BodyLook } from "./parts/bodies.ts";
 import type { HeadLook } from "./parts/heads.ts";
+import type { PetVoice } from "./voices.ts";
 
 /** Logical screen size: an 80 x 80 pixel matrix (6 device pixels a cell). */
 export const SCREEN = 80;
@@ -262,7 +263,11 @@ export interface SensorFrame {
 
 /** What the engine asks the hardware to do. */
 export type Effect =
-  | { kind: "say"; text: string; pitch: number }
+  /**
+   * `pitch` colours this one line (1 is as the voice is), `room` is how
+   * long in ms until the scene moves on; 0 when nothing waits for it.
+   */
+  | { kind: "say"; text: string; voice: PetVoice; pitch: number; room: number }
   | { kind: "sfx"; id: SfxId }
   | { kind: "tune"; id: TuneId }
   | { kind: "buzz"; pattern: readonly number[] }
@@ -292,7 +297,7 @@ export interface Beat {
   big?: string;
   /** Spoken by the deadpan voice. */
   say?: string;
-  /** Voice pitch, 0 (low) to 2 (high); 1 when left out. */
+  /** Pitch of this line, 0 (low) to 2 (high); 1, the voice's own, when left out. */
   pitch?: number;
   sfx?: SfxId;
   tune?: TuneId;
@@ -374,6 +379,7 @@ export interface Stage {
 export interface PetModel {
   name: string;
   look: Look;
+  voice: PetVoice;
   stats: PetStats;
   /** Battery charge, 0 to 100. */
   battery: number;

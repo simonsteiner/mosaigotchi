@@ -27,8 +27,10 @@ import {
   type Look,
   type PetModel,
   type PetStateId,
+  type Script,
   type SensorFrame,
 } from "./types.ts";
+import { DEFAULT_VOICE, cleanVoice, type PetVoice } from "./voices.ts";
 
 const S = PetState;
 
@@ -64,12 +66,26 @@ export function takesShake(state: PetStateId): boolean {
   return !NO_SHAKE.has(state) && !isCalm(state);
 }
 
+/** How long a line said on beat `i` has until the next one or the end. */
+export function roomOf(script: Script, i: number): number {
+  const at = script.beats[i]?.at ?? 0;
+  const next = script.beats.slice(i + 1).find((b) => b.say);
+  return Math.max(0, (next?.at ?? script.ms) - at);
+}
+
+/** The visitor speaks with its own voice. */
+function voiceOf(m: PetModel): PetVoice {
+  const visitor = m.stage.who === 1 ? EXAMPLES[m.visitor] : undefined;
+  return visitor?.voice ?? m.voice;
+}
+
 /** Applies every beat whose time has come. */
 export function fireBeats(m: PetModel, out: Effect[]): void {
-  const beats = SCRIPTS[m.state].beats;
+  const script = SCRIPTS[m.state];
   for (;;) {
-    const b = beats[m.beat];
+    const b = script.beats[m.beat];
     if (!b || b.at > m.stateMs) return;
+    const room = roomOf(script, m.beat);
     m.beat++;
     const st = m.stage;
     if (b.caption !== undefined) setCaption(m, b.caption);
@@ -91,8 +107,11 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
     if (b.who !== undefined) st.who = b.who;
     if (b.zoom !== undefined) st.zoom = b.zoom;
     if (b.stats) addStats(m, b.stats);
-    if (b.say)
-      out.push({ kind: "say", text: fill(b.say, m), pitch: b.pitch ?? 1 });
+    if (b.say) {
+      const text = fill(b.say, m);
+      const pitch = b.pitch ?? 1;
+      out.push({ kind: "say", text, voice: voiceOf(m), pitch, room });
+    }
     if (b.sfx) out.push({ kind: "sfx", id: b.sfx });
     if (b.tune) out.push({ kind: "tune", id: b.tune });
     if (b.buzz) out.push({ kind: "buzz", pattern: b.buzz });
@@ -127,9 +146,14 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
       m.snacks = [T.SNACK_START_Y, -1, -1];
       break;
     case S.Visit: {
-      let v = randInt(m, EXAMPLES.length);
-      if (EXAMPLES[v]?.look.top === m.look.top) v = (v + 1) % EXAMPLES.length;
-      m.visitor = v;
+      // Somebody who neither dresses nor sounds like the pet.
+      const first = randInt(m, EXAMPLES.length);
+      const order = EXAMPLES.map((_, i) => (first + i) % EXAMPLES.length);
+      const apart = order.find((i) => {
+        const ex = EXAMPLES[i]!;
+        return ex.look.top !== m.look.top && ex.voice.tone !== m.voice.tone;
+      });
+      m.visitor = apart ?? first;
       break;
     }
     case S.Style: {
@@ -182,11 +206,13 @@ export function adopt(
   rawName: string,
   look: Look,
   out: Effect[],
+  voice: PetVoice = DEFAULT_VOICE,
 ): boolean {
   const name = cleanName(rawName);
   if (!name) return false;
   m.name = name;
   m.look = drawable(look);
+  m.voice = cleanVoice(voice);
   m.stats = { ...T.START_STATS };
   m.left = false;
   // The adoption screen has raised the battery already; a pet that moves

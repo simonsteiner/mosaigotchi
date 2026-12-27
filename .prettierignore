@@ -8,3 +8,5 @@ shots/
 # rumdl is the only Markdown fixer (lefthook.yml)
 *.md
 experiments/
+# built by tools/voice/, not written here
+public/voice/

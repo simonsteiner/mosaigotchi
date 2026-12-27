@@ -1,1 +1,4 @@
 * text=auto eol=lf
+# The speech engine as built by tools/voice/build.sh.
+public/voice/** linguist-generated
+public/voice/** -text

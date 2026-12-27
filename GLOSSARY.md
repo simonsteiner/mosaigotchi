@@ -11,7 +11,7 @@ The person who has the **Pet**: names it, feeds it, puts up with it. The person 
 _Avoid_: User, player
 
 **Pet**:
-The character that lives on the **Device**, with one name, one **Look** and three **Needs**.
+The character that lives on the **Device**, with one name, one **Look**, one **Voice** and three **Needs**.
 _Avoid_: Partner (only the tagline says "pocket partner"), character, avatar
 
 **Look**:
@@ -24,6 +24,17 @@ _Avoid_: Asset, layer
 
 **Slot**:
 One of the six materials a **Look** recolours: skin, hair, top, legs, accent and gear.
+
+**Voice**:
+How a **Pet** sounds when it speaks: one **Tone** and four dials (pitch, size, delivery and pace).
+_Avoid_: Speaker
+
+**Tone**:
+The timbre a **Voice** is built on, one of ten.
+_Avoid_: Timbre, model voice
+
+**Babble**:
+One short beep per letter, which stands in for the **Voice** while it loads and where it cannot run.
 
 **Starter pet**:
 One of the ten ready-made **Pets** the **Creator** offers, to take as it is or to start from. Together they are the cast.
@@ -126,7 +137,7 @@ The square gadget the **Pet** lives on, real or simulated.
 The web page that stands in for the **Device**.
 
 **Creator**:
-The panel where an **Owner** names a **Pet** and builds its **Look**.
+The panel where an **Owner** names a **Pet** and builds its **Look** and **Voice**.
 _Avoid_: Editor, customiser
 
 **Lab**:

@@ -52,10 +52,11 @@ pre-commit:
             script: check-dashes.py
             runner: python3
             args: -- {staged_files}
-          # Reads only; same command and config as `npm run lint`.
+          # Reads only; same config as `npm run lint`. The flag lets a commit
+          # through whose only script is an ignored one (public/voice/).
           - name: oxlint
             glob: "*.{js,mjs,cjs,ts,mts,cts,astro}"
-            run: npm exec -- oxlint --deny-warnings {staged_files}
+            run: npm exec -- oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
           # Under two seconds, so it runs on every commit that touches code.
           - name: test
             glob: "*.{ts,astro}"

@@ -8,6 +8,7 @@
 import { EXAMPLES, LOOK_FIELDS, NAME_MAX } from "../engine/looks.ts";
 import { hexOf } from "../engine/palette.ts";
 import { controlKind, controlName, foldsOf } from "../ui/creatorLayout.ts";
+import VoicePicker from "./VoicePicker.astro";
 
 const first = EXAMPLES[0];
 const start = first?.look;
@@ -80,6 +81,8 @@ const folds = foldsOf(LOOK_FIELDS);
       {first?.blurb}
     </p>
   </fieldset>
+
+  <VoicePicker />
 
   <section class="mix" aria-labelledby="mix-title">
     <div class="mix-head">

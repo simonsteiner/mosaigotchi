@@ -8,6 +8,7 @@ import { LOOK_FIELDS, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import { addStats, clamp, createModel } from "./model.ts";
 import { AWAY_CAP_MS, DECAY_PER_S } from "./tuning.ts";
 import type { Look, PetModel, PetStats } from "./types.ts";
+import { cleanVoice } from "./voices.ts";
 
 /**
  * Bump when the saved shape changes, and teach restore() the old one.
@@ -26,6 +27,7 @@ export function serialize(m: PetModel, nowMs: number): string {
     schema: SCHEMA,
     name: m.name,
     look: m.look,
+    voice: m.voice,
     stats: m.stats,
     battery: m.battery,
     plugged: m.plugged,
@@ -204,6 +206,8 @@ export function restore(
 
   m.name = cleanName(raw.name);
   m.look = look;
+  // A save from before the pets had voices speaks with the default one.
+  m.voice = cleanVoice(raw.voice);
   m.stats = stats;
   m.battery = clamp(battery, 0, 100);
   m.plugged = raw.plugged === true;

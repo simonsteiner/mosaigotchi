@@ -4,6 +4,8 @@
 // display driver, buzzer and NVS.
 
 import type { Effect, HardwareInputEvent } from "../engine/types.ts";
+import type { PetVoice } from "../engine/voices.ts";
+import type { SpeechState } from "./speech.ts";
 
 /** How the pet's lines are voiced. */
 export type VoiceMode = "speech" | "babble" | "off";
@@ -53,6 +55,12 @@ export interface WebHal extends HardwareAdapter {
   motionOn(): boolean;
   setMuted(muted: boolean): void;
   setVoice(mode: VoiceMode): void;
+  /** Says a line in a voice the owner is trying, waiting for it to load. */
+  hear(text: string, voice: PetVoice): void;
+  /** Drops such a line if it is still waiting: the trying is over. */
+  forgetLine(): void;
+  /** Whether the speaking voice is there; it babbles until then. */
+  speech(): SpeechState;
   /** Starts audio; browsers allow that only from a user gesture. */
   unlockAudio(): void;
   stopSound(): void;

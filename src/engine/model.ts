@@ -10,6 +10,7 @@ import {
   START_BATTERY,
   START_STATS,
 } from "./tuning.ts";
+import { DEFAULT_VOICE } from "./voices.ts";
 import {
   PetState,
   type PetModel,
@@ -54,6 +55,7 @@ export function createModel(seed: number = 1): PetModel {
   return {
     name: "",
     look: { ...DEFAULT_LOOK },
+    voice: { ...DEFAULT_VOICE },
     stats: { ...START_STATS },
     battery: START_BATTERY,
     plugged: false,

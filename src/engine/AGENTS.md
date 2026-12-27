@@ -17,6 +17,13 @@ Rules for `src/engine/`: the state machine, the scripts, the drawing. The pet's 
 - **Variants are rows of lines, one row per run.** A beat picks from the run's row with `{V0}` to `{V9}`; a cell can also name a prop (`prop: "{V0}"`) or a move by id, and then the word the caption shows is a cell of its own. Add a state whose variants look different to `EACH_VARIANT` in `scripts/shot.ts`.
 - **A pet never moves in on a flat battery.** The adoption screen and `adopt` floor the battery at `START_BATTERY`; a dead screen wakes on the cable or on any charge (`battery.test.ts`).
 
+## Voices
+
+- **A pet's voice is not part of its look.** It is a `PetVoice` (`voices.ts`): one tone and four dials of 0 to 10. The creator's controls, `cleanVoice`, `randomVoice` and the save follow from `TONES` and `DIALS`.
+- **A tone's `gain` is measured, not guessed:** the model's voices differ by some 12 dB. After changing a mix, compare its level with the others.
+- **Each starter pet speaks with a ready-made voice in a tone of its own,** so a visitor never sounds like the pet it visits (`voices.test.ts`).
+- **Labels say how a voice sounds,** never who it is for.
+
 ## Activities
 
 - **An activity with code of its own is a folder of `activities/`** (`lines.ts`, `rules.ts`, `draw.ts`; `activities/soup/` is the model) and a row of `ACTIVITIES` in `activities/index.ts`, with its scripts also named in `activities/scripts.ts`. The menu, the gag pool, the lab and the sheets read the row.

@@ -4,6 +4,7 @@
 // it is the one owner of the model.
 
 import { acceptsOf } from "../engine/accepts.ts";
+import { VOICE_LINES } from "../engine/dialogue.ts";
 import { createView, render } from "../engine/draw/scene.ts";
 import { createFb } from "../engine/fb.ts";
 import { clamp, createModel, news } from "../engine/model.ts";
@@ -19,6 +20,7 @@ import {
   type PetStateId,
   type StatKey,
 } from "../engine/types.ts";
+import { cleanVoice, type PetVoice } from "../engine/voices.ts";
 import type { VoiceMode, WebHal } from "../hal/types.ts";
 import { simStore, type TimeScale } from "../store/simStore.ts";
 import { captionOf } from "./caption.ts";
@@ -58,6 +60,8 @@ export function createSimulator(hal: WebHal) {
   let timeScale: TimeScale = 1;
   let muted = false;
   let voice: VoiceMode = "speech";
+  /** Which of VOICE_LINES the owner heard last. */
+  let tried = 0;
   let last = performance.now();
   let acc = 0;
   let sinceSave = 0;
@@ -87,6 +91,7 @@ export function createSimulator(hal: WebHal) {
       motionOn: hal.motionOn(),
       muted,
       voice,
+      speech: hal.speech(),
       timeScale,
       flip: m.flip,
       look: lookKey(m.look),
@@ -206,12 +211,13 @@ export function createSimulator(hal: WebHal) {
       preview(m, name, look);
     },
     /** False when the name holds nothing the screen can show. */
-    adopt(name: string, look: Look): boolean {
+    adopt(name: string, look: Look, petVoice: PetVoice): boolean {
       let ok = false;
       act((out) => {
         trial.kept = null;
-        ok = adopt(m, name, look, out);
+        ok = adopt(m, name, look, out, petVoice);
       });
+      if (ok) hal.forgetLine();
       return ok;
     },
     /** The pet's look as it is drawn right now. */
@@ -228,12 +234,14 @@ export function createSimulator(hal: WebHal) {
       act((out) => tryLook(m, trial, look, out));
     },
     /**
-     * Makes the look on the device the pet's own. An empty name keeps the
-     * name; false, and nothing kept, when the name holds nothing the
-     * screen can show.
+     * Makes the look on the device the pet's own, and `petVoice` its
+     * voice. An empty name keeps the name; false, and nothing kept, when
+     * the name holds nothing the screen can show.
      */
-    keepLook(rawName: string): boolean {
+    keepLook(rawName: string, petVoice: PetVoice): boolean {
       if (!keepLook(m, trial, rawName)) return false;
+      hal.forgetLine();
+      m.voice = cleanVoice(petVoice);
       save();
       publish();
       return true;
@@ -241,6 +249,16 @@ export function createSimulator(hal: WebHal) {
     /** Takes the tried look off again. */
     dropLook(): void {
       dropLook(m, trial);
+      hal.forgetLine();
+      publish();
+    },
+    petVoice(): PetVoice {
+      return { ...m.voice };
+    },
+    /** Lets the owner hear a voice; `another` moves on to the next line. */
+    hearVoice(petVoice: PetVoice, another: boolean): void {
+      if (another) tried = (tried + 1) % VOICE_LINES.length;
+      hal.hear(VOICE_LINES[tried] ?? "", petVoice);
       publish();
     },
     setTakes(raw: string): void {
