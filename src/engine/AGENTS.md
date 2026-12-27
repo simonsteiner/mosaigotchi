@@ -1,6 +1,6 @@
 # The engine
 
-Rules for `src/engine/`: the state machine, the scripts, the drawing. The pet's parts have their own in `parts/AGENTS.md`. File names below are relative to this folder.
+Rules for `src/engine/`: the state machine, the scripts, the drawing. The pet's parts have their own in `parts/AGENTS.md`; read it too before changing `looks.ts` or `palette.ts`. File names below are relative to this folder, unless they start with `src/`, `scripts/` or `docs/`.
 
 ## Portable to C
 
@@ -9,7 +9,7 @@ Rules for `src/engine/`: the state machine, the scripts, the drawing. The pet's 
 
 ## States and scripts
 
-- **A new state needs two things:** its id in `PetState` and its script in `dialogue.ts` or `gags.ts` (an activity's: in its `lines.ts`). A new gag also gets a weight in `tuning.ts`.
+- **A new state needs two things:** its id in `PetState` and its script in `dialogue.ts` or `gags.ts` (an activity's: in its `lines.ts`). A new gag also gets a weight in `tuning.ts`, an activity's gag in its row (`gag`).
 - **A touch that only leads to another state is part of the script** (`on: { tap: PetState.HiccupCured }`), as a question is (`choice`); `acceptsOf` reads both from there.
 - **A state that does more with a touch** also gets its rule in `modes.ts` and its row in `accepts.ts`. `accepts.test.ts` steps the real engine in every state and fails until the row is right.
 - **A state that waits for input** (`ms: 0`, no `choice`) needs code that leaves it, and its name in the list in `dialogue.test.ts`.
@@ -26,7 +26,7 @@ Rules for `src/engine/`: the state machine, the scripts, the drawing. The pet's 
 ## What fits the screen
 
 - **A line has to fit.** The limits are at the top of `dialogue.ts`; `dialogue.test.ts` checks every script with the longest name. Run it after any copy change.
-- **The caption owns the top of the screen, the sub the bottom.** Nothing of the pet and no particle shows in the caption's band; the sub's band covers the pet's feet. `standOf` in `draw/stage.ts` places a standing pet from the top of its picture, so a tall one loses its feet, not its head (`draw/caption.test.ts`).
+- **The caption owns the top of the screen, the sub the bottom.** Nothing of the pet and no particle shows in the caption's band; the sub's band covers the pet's feet. `standOf` in `draw/stage.ts` places a standing pet from the top of its picture, so a tall one loses its feet first, and the caption's band cuts off what is still too tall (`draw/caption.test.ts`).
 - **A scene that answers a touch may open on a reaction card:** one word as `big` on the first beat, and `big: ""` on the beat at `REACTION_MS`, which starts the scene and sets the `tone` again. A scene the pet starts on its own gets none.
 - **A card builds, a line every `CARD_LINE_MS`,** and has to stand whole for 800 ms before the next beat or the end of its scene. When `draw/card.test.ts` fails on a longer card, move the next beat later.
 - **A sub that says what touch the pet waits for pulses:** `pulse: true` on its beat. A sub that `modes.ts` writes sets `stage.pulse` beside it.

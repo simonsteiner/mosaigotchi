@@ -38,7 +38,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 ## Hard constraints
 
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
-- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about its owner is sent anywhere.
+- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about its owner is sent anywhere. One known gap: with no local English voice installed, `src/hal/voice.ts` can pick an online browser voice, which is sent the spoken line.
 - **No real punishment.** The pet nags and sulks, but neglect never kills it or makes it ill, and it leaves only when its owner sends it away.
 - **No jokes about people.** A line is about the pet's habits and neediness, never about how a person or a group looks.
 - **No ads, purchases or unlocks.** Every part and activity is there from the start.
@@ -51,17 +51,17 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 
 - **The pre-commit hook blocks a file over 5,000 tokens** (about 20,000 bytes) and any em or en dash; CI checks neither. Split a file along a seam instead of trimming comments.
 - **Pixel art cannot be judged as ASCII.** After changing a drawing or a scene, run `npm run shot` and open the PNGs, at sheet size and at device size (480 px a screen). Throwaway render scripts go under `experiments/` (git-ignored).
-- **The licence is stated in three places:** `README.md`, the page's footer (`src/pages/index.astro`) and `LICENSE-ART.md`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0. Change all three together.
+- **The licence is stated in four places:** `README.md`, the page's footer (`src/pages/index.astro`), `LICENSE-ART.md` and `package.json`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0. Change all four together.
 
 ## Docs
 
-Folder rules load by themselves only in some tools, so read the one for the folder you change:
+Folder rules load by themselves only in some tools, and only for files in that folder. Some also cover files elsewhere, named here, so read the one for what you change:
 
 - `src/engine/AGENTS.md`: states, scripts, activities, what fits the screen, effects.
-- `src/engine/parts/AGENTS.md`: drawing a part, adding an option or a field to a look.
-- `src/hal/AGENTS.md`: sensors, held keys and buttons, the device's size.
-- `src/ui/AGENTS.md`: controls that rest, panels, the line for a dead screen.
-- `src/styles/AGENTS.md`: the page's layout queries, sizes and contrast.
+- `src/engine/parts/AGENTS.md`, also for `looks.ts` and `palette.ts` in `src/engine/`: drawing a part, adding an option or a field to a look, the starter pets.
+- `src/hal/AGENTS.md`, also for the held buttons in `src/ui/hands.ts`: sensors, held keys and buttons, the device's size.
+- `src/ui/AGENTS.md`, also for `src/app/` and `src/components/`: controls that rest, panels, the line for a dead screen.
+- `src/styles/AGENTS.md`, also for `src/pages/`: the page's layout queries, sizes and contrast.
 
 The rest:
 
