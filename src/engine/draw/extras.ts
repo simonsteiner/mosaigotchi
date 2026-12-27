@@ -134,7 +134,12 @@ export function drawExtras(
     case "bangs":
       drawBangs(fb, view, at.headX - 30, high + 2);
       break;
-    default:
+    case "none":
       break;
+    default: {
+      // An ExtraId with no case above does not compile.
+      const missing: never = m.stage.extra;
+      return missing;
+    }
   }
 }

@@ -2,9 +2,9 @@
 
 A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 and 2 of its plan are built (see "Steps"); the rest is still a design.
 
-## What an activity costs today
+## What an activity cost before the steps
 
-The soup is four states. It is spread over twelve files:
+The soup is four states. Before step 1 it was spread over twelve files:
 
 | File | What went in |
 |---|---|
@@ -21,7 +21,7 @@ The soup is four states. It is spread over twelve files:
 | `components/LabDrawer.astro` | A button |
 | `accepts.test.ts` | Holds the blow rule to the engine |
 
-Each of those files holds a switch or a list over states. What one activity is cannot be read in one place, and a forgotten list shows only when a test happens to cover it.
+Each of those files held a switch or a list over states. What one activity is could not be read in one place, and a forgotten list showed only when a test happened to cover it. The steps below take them away one at a time.
 
 ## The idea
 

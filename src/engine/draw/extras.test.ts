@@ -11,6 +11,7 @@ import { createFb, type FrameBuffer } from "../fb.ts";
 import { ENV, pet, run } from "../testKit.ts";
 import { TICK_MS } from "../tuning.ts";
 import {
+  EXTRA_IDS,
   PetState,
   type ExtraId,
   type PetModel,
@@ -22,17 +23,8 @@ import { BAND_H } from "./hud.ts";
 import { createView, render } from "./scene.ts";
 
 const S = PetState;
-const EXTRAS: readonly ExtraId[] = [
-  "bubble",
-  "speech",
-  "bolt",
-  "battery",
-  "hand",
-  "cloud",
-  "stars",
-  "spark",
-  "bangs",
-];
+/** Every extra there is: the type is made from the same list. */
+const EXTRAS = EXTRA_IDS.filter((id) => id !== "none");
 
 function frame(m: PetModel): FrameBuffer {
   const view = createView();
@@ -61,7 +53,8 @@ test("a scene opens with no extra unless a beat asks for one", () => {
   assert.equal(m.stage.extra, "none");
 });
 
-test("every extra shows in whatever scene puts it on stage", () => {
+test("every extra shows where the stage draws the pet whole", () => {
+  assert.ok(EXTRAS.length >= 9);
   // A scene that has none of its own, standing and at a question.
   for (const state of [S.Adore, S.JokeAsk]) {
     const bare = pet(state);
@@ -74,7 +67,7 @@ test("every extra shows in whatever scene puts it on stage", () => {
   }
 });
 
-test("a scene whose beats name no extra draws none", () => {
+test("a scene's picture goes by the stage, not by its name", () => {
   for (const state of [S.Dizzy, S.Overthink, S.PatAsk, S.SpaceAsk]) {
     const m = pet(state);
     const bare = pet(state);
@@ -127,24 +120,37 @@ test("the low battery keeps its icon while the pet begs", () => {
   assert.equal(m.stage.extra, "battery");
 });
 
-test("only the scenes that had an extra have one", () => {
-  const with_ = (Object.entries(SCRIPTS) as [PetStateId, Script][])
-    .filter(([, s]) => s.beats.some((b) => b.extra && b.extra !== "none"))
-    .map(([id]) => id);
-  assert.deepEqual(
-    with_.sort(),
-    [
-      S.BatteryLow,
-      S.Charged,
-      S.ChoreIgnored,
-      S.Dizzy,
-      S.Flirt,
-      S.HotTake,
-      S.Overthink,
-      S.PatAsk,
-      S.Return,
-      S.SoupIntro,
-      S.SpaceAsk,
-    ].sort(),
-  );
+test("a script names an extra only where one is drawn", () => {
+  let named = 0;
+  for (const [state, script] of Object.entries(SCRIPTS) as [
+    PetStateId,
+    Script,
+  ][]) {
+    for (const beat of script.beats) {
+      if (!beat.extra || beat.extra === "none") continue;
+      named++;
+      const m = pet(state);
+      if (state === S.BatteryLow) {
+        m.plugged = false;
+        m.battery = 5;
+      }
+      while (m.stateMs <= beat.at) step(m, TICK_MS, [], ENV, []);
+      assert.equal(m.state, state, `${state} is over before ${beat.at} ms`);
+      assert.equal(m.stage.extra, beat.extra, state);
+      // A scene with a picture of its own, a card or a close-up shows no
+      // extra: a beat that names one there would do nothing. It has to
+      // show at some moment while it is on stage (the ignored chore opens
+      // on a close-up, and its cloud comes after).
+      let shown = false;
+      while (!shown && m.state === state && m.stage.extra === beat.extra) {
+        const with_ = frame(m);
+        m.stage.extra = "none";
+        shown = differ(with_, frame(m));
+        m.stage.extra = beat.extra;
+        step(m, TICK_MS, [], ENV, []);
+      }
+      assert.ok(shown, `${state}: ${beat.extra} is never drawn`);
+    }
+  }
+  assert.ok(named >= 11);
 });
