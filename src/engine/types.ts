@@ -306,6 +306,12 @@ export interface Choice {
   safe: "yes" | "no";
 }
 
+/** What a hand does on the screen: the events a tick brings in. */
+export type TouchDeed = "tap" | "swipe" | "rub";
+
+/** What an owner can do to the device; doing() in activities/activity.ts. */
+export type Deed = TouchDeed | "blow" | "shake";
+
 export interface Script {
   readonly beats: readonly Beat[];
   /** Length in ms; 0 holds the state until an input or the FSM moves on. */
@@ -313,6 +319,8 @@ export interface Script {
   /** State entered when the script runs out; IDLE when left out. */
   readonly next?: PetStateId;
   readonly choice?: Choice;
+  /** Where a touch leads: { tap: PetState.HiccupCured }. Not with a choice. */
+  readonly on?: Partial<Record<TouchDeed, PetStateId>>;
   /** Lines the placeholders {V0} to {V9} pick from, one row per run. */
   readonly variants?: readonly (readonly string[])[];
 }

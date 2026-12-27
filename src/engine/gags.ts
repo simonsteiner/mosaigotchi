@@ -44,6 +44,7 @@ export const GAG_SCRIPTS = {
   },
   [PetState.Hiccup]: {
     ms: 9000,
+    on: { tap: PetState.HiccupCured },
     beats: [
       {
         at: 0,
@@ -74,6 +75,7 @@ export const GAG_SCRIPTS = {
   [PetState.Chore]: {
     ms: 8000,
     next: PetState.ChoreIgnored,
+    on: { tap: PetState.ChorePraised },
     beats: [
       {
         at: 0,
@@ -302,6 +304,7 @@ export const GAG_SCRIPTS = {
   },
   [PetState.PatAsk]: {
     ms: 8000,
+    on: { rub: PetState.Pat },
     beats: [
       {
         at: 0,

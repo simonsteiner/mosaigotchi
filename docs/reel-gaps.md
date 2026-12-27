@@ -142,7 +142,7 @@ The reel was quicker than we are in four places ([NOTES.md](../tools/reel/NOTES.
 
 ## Plan
 
-Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 to 3 are built (see "Built from the plan" above); the steps that remain keep their numbers. Step 4 waits for three decisions of the owner's, listed at the end of [activities.md](activities.md).
+Smallest first, and the engine before the activities that need it. Each step is one pull request and leaves the pet whole; each ends with `npm test`, `npm run typecheck` and a look at `npm run shot`. Steps 1 to 3 are built (see "Built from the plan" above); the steps that remain keep their numbers. Step 4 is under way: its decisions are taken (the end of [activities.md](activities.md)), and that file's "Steps" says how far it is.
 
 ### 4. The engine takes activities
 

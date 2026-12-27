@@ -128,6 +128,8 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.Style]: {
     ms: 3200,
+    // Another tap, another outfit.
+    on: { tap: PetState.Style },
     beats: [
       {
         at: 0,
