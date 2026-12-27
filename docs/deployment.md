@@ -29,6 +29,8 @@ Needed only once, or for a copy of this project under another name:
 npx wrangler pages project create mosaigotchi --production-branch main --force
 ```
 
+For a copy, change the name here and in `wrangler.jsonc`, in the `deploy` script of `package.json` and in `.github/workflows/deploy.yml`, and the address in `deploy.yml`, `src/pages/index.astro` and the README.
+
 ## No `_redirects`
 
 There is no `public/_redirects`: the site is one page, so it needs no single page app fallback, and Pages rejects the usual `/* /index.html 200` rule as an infinite loop.

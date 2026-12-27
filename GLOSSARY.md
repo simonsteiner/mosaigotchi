@@ -12,7 +12,7 @@ _Avoid_: User, player
 
 **Pet**:
 The character that lives on the **Device**, with one name, one **Look** and three **Needs**.
-_Avoid_: Partner, character, avatar
+_Avoid_: Partner (only the tagline says "pocket partner"), character, avatar
 
 **Look**:
 Everything that decides how a **Pet** appears, one choice per field: its species, skin, hair, headwear, build, outfit and the rest.
@@ -72,7 +72,7 @@ _Avoid_: Gesture, action, input
 ### On the screen
 
 **Caption**:
-The text at the top of the screen, on a band the **Pet** never reaches into.
+The text at the top of the screen, on a band the **Pet** never reaches into. In a **Close-up** it stands on a strip under the face instead.
 _Avoid_: Title, headline
 
 **Sub**:

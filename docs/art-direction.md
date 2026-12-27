@@ -148,7 +148,7 @@ Decided on 2026-12-25, after captions ran over afros, puffs, buns, the turban, t
 
 - A caption stands on a band that is cleared to black: two lines take rows 0 to 16 (`CAPTION_ROWS`), and nothing of the pet or of a particle is drawn in it. There is no halo any more.
 - A standing pet is placed from the top of its picture, hair and hat included, right under that band (`standOf`). A pet of up to 63 rows stands whole, on ground row 77 to 79.
-- A taller pet moves down, at most to ground row 86 (`GROUND_MAX`), so its shoes leave the bottom of the screen; what is still too tall is cut off straight by the band (three rows of Zest's turban, five of the pom on Socks' beanie). `caption.test.ts` holds this.
+- A taller pet moves down, at most to ground row 86 (`GROUND_MAX`), so its shoes leave the bottom of the screen; what is still too tall is cut off straight by the band (five rows of the pom on Socks' beanie, three of Zest's turban, two of Fig's and Doodle's hair). `caption.test.ts` holds this.
 - A question above the choice buttons is one line, so the bust under it keeps the tip of a tall hat. The sub line stands on its own band of ten rows at the bottom, which covers the feet while it shows.
 - A pet keeps its place from scene to scene: the ground row is measured once per look, not per caption.
 
@@ -158,7 +158,7 @@ What it costs is under "Open decisions for the maintainer".
 
 The page is an electronics workbench. The ground is the blue of an ESD mat with its printed grid, a panel is a deeper cut of the same blue, and the one accent is the yellow of an ESD label. The maintainer confirmed on 2026-12-27 that this is a direction to hold to.
 
-- **A new panel inherits both:** the mat's blues and yellow as the only accent.
+- **A new panel inherits both:** the mat's blues and yellow as the only accent. Two things have colours of their own: errors and an armed reset button (`--alert`), and the lab's swatches, which follow the meters.
 - **The device stays the loud thing.** What stands beside it is bench furniture: native controls in the mat's palette.
 
 The tokens are at the top of [`src/styles/global.css`](../src/styles/global.css); the bench itself is in [`src/styles/bench.css`](../src/styles/bench.css).

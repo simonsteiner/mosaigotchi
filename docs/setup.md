@@ -13,6 +13,8 @@ The [README](../README.md) has the quickstart. This page has what it leaves out.
 
 There are no environment variables and no secrets to set up for local work.
 
+Claude Code reads the rules in `AGENTS.md` from version 2.1.277 on, and only while there is no `CLAUDE.md` or `CLAUDE.local.md` in the repo or a folder above it. If you add one of your own, start it with the line `@AGENTS.md`.
+
 ## Look at the built site
 
 `npm run dev` serves the page from source. To see it as Cloudflare Pages serves it, with the headers from `public/_headers`:

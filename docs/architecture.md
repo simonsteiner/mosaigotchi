@@ -20,6 +20,9 @@ What each folder does and how a frame comes about. The words are defined in [GLO
   - `props.ts` and `emotes.ts` are everything that is not the pet; `font.ts` and `fontDisplay.ts` are the fonts.
 - `src/hal/` is the hardware layer for the browser: the canvas that shows the framebuffer as lit pixels (a 5 px dot and a 1 px gap per cell, 480 px in all), touch gestures, the microphone, the motion sensor, sound, speech, vibration, storage, and the exporter that writes the art out as an ESP-IDF ready C header.
 - `src/store/` and `src/app/` hold the loop and the snapshot described above. `src/app/` also holds the rule for trying a look on (`lookTrial.ts`), which touches and lab scenes would do something right now (`controls.ts`), the text a screen reader hears for the screen (`caption.ts`), and the link preview picture, drawn from the engine's own frame when the site is built (`ogImage.ts`, served as `/og.png`).
-- `src/components/`, `src/pages/` and `src/ui/` are the Astro shell and its scripts: the device, the creator, the lab drawer.
+- `src/components/`, `src/pages/` and `src/ui/` are the Astro shell and its scripts: the device, the creator, the lab drawer. `src/styles/` has its CSS, one file per part of the page.
+- `public/` holds `_headers`, the response headers Pages sends.
+- `scripts/shot.ts` draws the contact sheets (`npm run shot`).
+- `tools/reel/` measures the reel. It is Python, and nothing in the site depends on it.
 
 The copy lives in `src/engine/dialogue.ts` and `src/engine/gags.ts`, and in the `lines.ts` of an activity that has a folder of its own (`src/engine/activities/`). `src/engine/dialogue.test.ts` fails when a line does not fit the screen.
