@@ -17,7 +17,7 @@ import { EXAMPLES, type Example } from "../src/engine/looks.ts";
 import { createModel } from "../src/engine/model.ts";
 import { rgbOf } from "../src/engine/palette.ts";
 import { adopt, enter, preview, step } from "../src/engine/petFsm.ts";
-import { TICK_MS } from "../src/engine/tuning.ts";
+import { METERS_MS, TICK_MS } from "../src/engine/tuning.ts";
 import {
   PetState,
   SCREEN,
@@ -70,8 +70,13 @@ const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([
   S.Trick,
 ]);
 
+/** When the idle pet's meters have gone: the bare screen. */
+const IDLE_BARE_MS = METERS_MS + 400;
+
 /** Exact moments to catch, for a state whose best frame is brief. */
 const MARKS: Partial<Record<PetStateId, number[]>> = {
+  // Fresh from a scene, bare once the meters have gone, then a need low.
+  [S.Idle]: [300, IDLE_BARE_MS, IDLE_BARE_MS + 700, IDLE_BARE_MS + 1000],
   [S.Hiccup]: [200, 1150, 1250, 1700, 2250, 2350, 3400, 6000],
   [S.Trick]: [100, 350, 600, 850, 1050, 1500, 3200, 5000],
   [S.Dead]: [100, 200, 1000, 2100],
@@ -138,7 +143,11 @@ function capture(
   const m = state === S.Boot || state === S.Adopt ? createModel(7) : named(who);
   if (state === S.BatteryLow || state === S.Dead) m.plugged = false;
   if (state === S.Dead) m.battery = 0;
-  if (state === S.Idle) m.stats = { fullness: 22, affection: 64, ego: 88 };
+  if (state === S.Idle) {
+    // A content pet on a full enough battery: nothing keeps its meters up.
+    m.stats = { fullness: 64, affection: 64, ego: 88 };
+    m.battery = 70;
+  }
   enter(m, state, out);
   // The engine draws the variant; ask again until it is the one wanted.
   while (variant !== undefined && m.variant !== variant) enter(m, state, out);
@@ -153,6 +162,7 @@ function capture(
     while (t < mark) {
       if (state === S.Adopt && t > total / 2)
         preview(m, EXAMPLES[1]!.name, EXAMPLES[1]!.look);
+      if (state === S.Idle && t > IDLE_BARE_MS) m.stats.fullness = 22;
       const { inputs, env } = drive(state, t);
       step(m, TICK_MS, inputs, env, out);
       render(fb, m, view, TICK_MS);
@@ -166,7 +176,8 @@ function capture(
 /** One row per example look: idle, a sub line, a held prop, a choice. */
 function captureLooks(): Uint8Array[][] {
   const states: [PetStateId, number][] = [
-    [S.Idle, 1],
+    // Fresh from a scene: the meters beside every look.
+    [S.Idle, 0],
     [S.Dizzy, 3],
     [S.Chore, 2],
     [S.JokeAsk, 1],

@@ -12,6 +12,7 @@ import {
   defaultStage,
   fill,
   moodLine,
+  news,
   setCaption,
   variantRows,
 } from "./model.ts";
@@ -283,11 +284,13 @@ export function step(
   for (const ev of inputs) {
     if (ev.type === "usb" && ev.plugged !== m.plugged) {
       m.plugged = ev.plugged;
+      news(m);
       out.push({ kind: "sfx", id: ev.plugged ? "charge" : "blip" });
       out.push({ kind: "save" });
     }
   }
   battery(m, scaled);
+  m.newsMs = Math.min(T.METERS_MS, m.newsMs + dtMs);
 
   if (m.state === S.Boot) {
     m.stateMs += dtMs;

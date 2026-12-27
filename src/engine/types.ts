@@ -381,6 +381,11 @@ export interface PetModel {
   state: PetStateId;
   /** Milliseconds since the state was entered. */
   stateMs: number;
+  /**
+   * Real ms since a meter last moved with no scene to show it (the cable
+   * going in or out, a hand on the lab's sliders); stops at METERS_MS.
+   */
+  newsMs: number;
   /** Index of the next beat to fire. */
   beat: number;
   stage: Stage;
