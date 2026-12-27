@@ -1,0 +1,10 @@
+# The page's scripts
+
+Rules for `src/ui/`, `src/components/` and `src/app/`. The layout is in `src/styles/AGENTS.md`.
+
+- **A control that would do nothing right now rests:** `aria-disabled="true"`, never `disabled`, so the focus stays where it is while scenes come and go (`rest` and `resting` in `dom.ts`). `src/app/controls.ts` works out what rests, from the engine's `acceptsOf`; the page reads `accepts` and `sceneBlock` off the snapshot and has no rule of its own.
+- **A handler that acts on its own returns early while its control rests** (the port, Change look, the lab's sensor buttons). A hand's press still goes to the engine, which swallows it, and a scene's to `canTrigger`.
+- **A sensor button rests while the browser asks** and comes back as soon as the ask settles; one that throws counts as a no (`answer` in `ask.ts`).
+- **An option that changes nothing on the look is marked, not removed.** `idleOptions` in `lookForm.ts` finds them by drawing; the option, the field and the fold each say it.
+- **Scripts set attributes on `body` and never an element's `display`:** `data-adopted`, `data-lab` and `data-creator` pick the panel, and CSS does the rest.
+- **A dead screen gets a line that says what wakes it** (`DEAD_LINE` in `src/app/caption.ts`). The markup holds three copies and CSS shows at most one, so a screen reader finds it once. No copy may move the layout when the battery runs out; `labFoot.ts` scrolls only the control in use clear of the lab's copy.
