@@ -313,11 +313,10 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         who: 0,
         face: "happy",
         say: "{V1}",
-        pitch: 0.8,
       },
-      { at: 3800, caption: "{V2}", who: 1, say: "{V3}", pitch: 1.5 },
-      { at: 5300, caption: "{V4}", who: 0, say: "{V5}", pitch: 0.8 },
-      { at: 6600, caption: "{V6}", who: 1, say: "{V7}", pitch: 1.5 },
+      { at: 3800, caption: "{V2}", who: 1, say: "{V3}" },
+      { at: 5300, caption: "{V4}", who: 0, say: "{V5}" },
+      { at: 6600, caption: "{V6}", who: 1, say: "{V7}" },
       {
         at: 8000,
         big: "{V8}",
@@ -500,4 +499,12 @@ export const CORE_MENU: readonly (MenuItem | PetStateId)[] = [
   { label: "VISIT", icon: "bell", go: PetState.Visit },
   { label: "STYLE", icon: "shirt", go: PetState.Style },
   { label: "SPACE", icon: "suitcase", go: PetState.SpaceAsk },
+];
+
+/** What a voice says while the owner tries it in the creator, in turn. */
+export const VOICE_LINES: readonly string[] = [
+  "Hello. I live here now.",
+  "I washed one mug. Praise me.",
+  "I have wilted. Water me with praise.",
+  "Never mind. I am immortal.",
 ];

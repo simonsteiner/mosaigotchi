@@ -38,7 +38,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 ## Hard constraints
 
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
-- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about its owner is sent anywhere. One known gap: with no local English voice installed, `src/hal/voice.ts` can pick an online browser voice, which is sent the spoken line.
+- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about its owner is sent anywhere. That is why the pet speaks with an engine of our own and never with the browser's `speechSynthesis`, which can send a line to a server without saying so.
 - **No real punishment.** The pet nags and sulks, but neglect never kills it or makes it ill, and it leaves only when its owner sends it away.
 - **No jokes about people.** A line is about the pet's habits and neediness, never about how a person or a group looks.
 - **No ads, purchases or unlocks.** Every part and activity is there from the start.
@@ -51,7 +51,8 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 
 - **The pre-commit hook blocks a file over 5,000 tokens** (about 20,000 bytes) and any em or en dash; CI checks neither. Split a file along a seam instead of trimming comments.
 - **Pixel art cannot be judged as ASCII.** After changing a drawing or a scene, run `npm run shot` and open the PNGs, at sheet size and at device size (480 px a screen). Throwaway render scripts go under `experiments/` (git-ignored).
-- **The licence is stated in four places:** `README.md`, the page's footer (`src/pages/index.astro`), `LICENSE-ART.md` and `package.json`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0. Change all four together.
+- **The licence is stated in four places:** `README.md`, the page's footer (`src/pages/index.astro`), `LICENSE-ART.md` and `package.json`. Code is MIT; art, lines and tunes are CC BY-NC-SA 4.0; the speech engine in `public/voice/` is not ours and is Apache-2.0. Change all four together.
+- **The files in `public/voice/` are built, never edited.** Browsers keep them for a year, so a change goes into a folder with a new number (`tools/voice/README.md`).
 
 ## Docs
 
@@ -71,4 +72,5 @@ The rest:
 - `docs/reel-gaps.md`: what we take from the reel and the plan for the rest; read before planning a feature. The measurements are in `tools/reel/NOTES.md`.
 - `docs/setup.md`: optional tools, git hooks.
 - `docs/deployment.md`: how the site goes live.
+- `docs/voice-research.md`: why the pet speaks with this engine; read before replacing it. Building it is in `tools/voice/README.md`.
 - `tools/reel/README.md`: the Python tools that measure the reel.

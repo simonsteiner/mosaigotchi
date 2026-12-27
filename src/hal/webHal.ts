@@ -96,7 +96,7 @@ export function createWebHal(els: WebHalElements): WebHal {
   function perform(effect: Effect): void {
     switch (effect.kind) {
       case "say":
-        voice.say(effect.text, effect.pitch);
+        voice.say(effect);
         break;
       case "sfx":
         audio.sfx(effect.id);
@@ -176,7 +176,15 @@ export function createWebHal(els: WebHalElements): WebHal {
       voice.setMuted(muted);
     },
     setVoice: voice.setMode,
-    unlockAudio: audio.unlock,
+    hear(text, petVoice) {
+      audio.unlock();
+      voice.hear({ text, voice: petVoice, pitch: 1, room: 0 });
+    },
+    speech: voice.state,
+    unlockAudio() {
+      audio.unlock();
+      voice.unlock();
+    },
     stopSound() {
       audio.stop();
       voice.stop();
@@ -193,7 +201,7 @@ export function createWebHal(els: WebHalElements): WebHal {
       motion.dispose();
       mic.dispose();
       audio.stop();
-      voice.stop();
+      voice.dispose();
     },
   };
 }

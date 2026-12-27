@@ -5,6 +5,7 @@
 
 import { PetState, type PetStateId, type PetStats } from "../engine/types.ts";
 import type { SceneBlock } from "../app/controls.ts";
+import type { SpeechState } from "../hal/speech.ts";
 import type { VoiceMode } from "../hal/types.ts";
 
 export type TimeScale = 1 | 10 | 60;
@@ -25,6 +26,8 @@ export interface SimSnapshot {
   readonly motionOn: boolean;
   readonly muted: boolean;
   readonly voice: VoiceMode;
+  /** Whether the speaking voice has loaded. */
+  readonly speech: SpeechState;
   readonly timeScale: TimeScale;
   /** True while the display is turned 180 degrees. */
   readonly flip: boolean;
@@ -52,6 +55,7 @@ let snapshot: SimSnapshot = {
   motionOn: false,
   muted: false,
   voice: "speech",
+  speech: "idle",
   timeScale: 1,
   flip: false,
   look: "",

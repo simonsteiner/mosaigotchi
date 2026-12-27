@@ -108,6 +108,23 @@
   color: var(--paper-dim);
 }
 
+/* ---- Voice ---- */
+
+.voice-status {
+  min-height: 1.45em;
+  margin: 0.5rem 0;
+}
+
+.dials {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dial-ends {
+  color: var(--paper-dim);
+  font-size: var(--step--1);
+}
+
 /* ---- Mix your own ---- */
 
 .mix-head {

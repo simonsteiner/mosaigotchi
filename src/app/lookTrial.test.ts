@@ -189,7 +189,7 @@ test("a try closes the device's menu when it starts and when it changes the pet"
   const m = home();
   const trial = createTrial();
   const out: Effect[] = [];
-  // Change look tries the pet's own look on. The menu closes although
+  // "Look and voice" tries the pet's own look on. The menu closes although
   // nothing changes yet: the form must not open over a pet nobody sees.
   enter(m, PetState.Menu, []);
   assert.ok(tryLook(m, trial, { ...m.look }, out));

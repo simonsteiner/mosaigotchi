@@ -1,0 +1,105 @@
+---
+// How the pet sounds, in the creator: ready-made voices to pick from, and
+// a fold with the tone and the four dials to tweak one. Built from the
+// engine's tables (voices.ts); ui/voiceForm.ts plays every change.
+import {
+  DIALS,
+  DIAL_MAX,
+  TONES,
+  VOICE_EXAMPLES,
+  sameVoice,
+} from "../engine/voices.ts";
+import { EXAMPLES } from "../engine/looks.ts";
+
+const start = EXAMPLES[0]!.voice;
+---
+
+<section class="voice" id="voice-picker" aria-labelledby="voice-title">
+  <div class="mix-head">
+    <h3 id="voice-title">Voice</h3>
+    <button class="btn" type="button" id="voice-hear">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5h3l5-4v13l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"></path>
+      </svg>
+      Hear it
+    </button>
+  </div>
+
+  <fieldset class="pick">
+    <legend class="visually-hidden">Ready-made voices</legend>
+    <div class="pills">
+      {VOICE_EXAMPLES.map((ex) => (
+        <label class="pill">
+          <input
+            type="radio"
+            name="voice-example"
+            value={ex.id}
+            checked={sameVoice(ex.voice, start)}
+          />
+          <span>{ex.label}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <p class="hint voice-status" id="voice-status" role="status"></p>
+
+  <details class="fold">
+    <summary>Tweak the voice</summary>
+    <div class="fold-body">
+      <div class="pick">
+        <label class="pick-label" for="voice-tone">
+          Tone
+        </label>
+        <div class="stepper">
+          <button
+            class="btn step"
+            type="button"
+            data-voice-step="-1"
+            aria-label="Previous: Tone"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <select id="voice-tone" name="voice-tone">
+            {TONES.map((t) => (
+              <option value={t.id} selected={t.id === start.tone}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <button
+            class="btn step"
+            type="button"
+            data-voice-step="1"
+            aria-label="Next: Tone"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="dials">
+        {DIALS.map((d) => (
+          <div class="slider">
+            <label for={`voice-${d.key}`}>{d.label}</label>
+            <span class="dial-ends" id={`voice-${d.key}-ends`}>
+              {d.low} to {d.high.toLowerCase()}
+            </span>
+            <input
+              id={`voice-${d.key}`}
+              name={`voice-${d.key}`}
+              type="range"
+              min="0"
+              max={DIAL_MAX}
+              step="1"
+              value={start[d.key]}
+              aria-describedby={`voice-${d.key}-ends`}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  </details>
+</section>

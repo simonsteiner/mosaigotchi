@@ -54,7 +54,7 @@
 }
 
 /* Narrower than this the credit's two lines no longer share a row. */
-@media (max-width: 83.99rem) {
+@media (max-width: 95.99rem) {
   :root {
     --chrome-h: 10.0625rem;
   }

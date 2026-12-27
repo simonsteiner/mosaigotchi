@@ -1,6 +1,8 @@
 # A local voice for the pet
 
-Research of 27 December 2026 on how the pet can speak without a line leaving the owner's machine. Nothing in the product has changed.
+Research of 27 December 2026 on how the pet can speak without a line leaving the owner's machine.
+
+**Decided the same day:** starchy, with a voice per pet, as recommended below. It is built in `tools/voice/`, and `speechSynthesis` is gone. "Today" below is the state before that. Two things came out differently: the voices went about a quarter faster, and pace did become a free choice, because a line that would outlast its scene is now spoken faster.
 
 Each claim is **measured** (tried here), **source** (the linked page or code says so) or **inferred** (our reading).
 

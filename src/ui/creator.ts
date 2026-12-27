@@ -1,5 +1,5 @@
 // The character creator's wiring. On first launch it moves a pet in; from
-// the lab's "Change look" it restyles the pet that lives here. Either way
+// the lab's "Look and voice" it restyles the pet that lives here. Either way
 // every change shows on the device at once: through the engine's adoption
 // preview before anyone is home, on the living pet itself afterwards.
 
@@ -7,6 +7,7 @@ import type { Simulator } from "../app/simulator.ts";
 import { lookKey } from "../app/lookTrial.ts";
 import { EXAMPLES, NAME_MAX, randomLook, type Look } from "../engine/looks.ts";
 import { PetState } from "../engine/types.ts";
+import { randomVoice } from "../engine/voices.ts";
 import { simStore, type SimSnapshot } from "../store/simStore.ts";
 import { byId, rest, resting } from "./dom.ts";
 import {
@@ -17,6 +18,7 @@ import {
   writeLook,
 } from "./lookForm.ts";
 import { drawPortraits } from "./portrait.ts";
+import { initVoiceForm } from "./voiceForm.ts";
 
 /** What the rest of the page may ask of the creator. */
 export interface Creator {
@@ -52,10 +54,10 @@ const COPY = {
     submit: "Move in",
   },
   edit: {
-    title: "A new look",
+    title: "Look and voice",
     lede: "Try things on. Needs and mood stay as they are.",
     hint: `Up to ${NAME_MAX} letters or digits. Leave it empty to keep the name.`,
-    submit: "Keep this look",
+    submit: "Keep it like this",
   },
 };
 
@@ -77,6 +79,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
   const starters = [
     ...form.querySelectorAll<HTMLInputElement>('input[name="starter"]'),
   ];
+  const voice = initVoiceForm(sim);
   let editing = false;
   /** The name in the field is ours to replace until the owner types one. */
   let suggested = true;
@@ -168,14 +171,20 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
 
   form.addEventListener("change", (e) => {
     const target = e.target;
+    if (voice.owns(target)) return;
     if (target instanceof HTMLInputElement && target.name === "starter") {
       const ex = EXAMPLES.find((x) => x.id === target.value);
-      if (ex) writeLook(form, ex.look);
+      if (ex) {
+        writeLook(form, ex.look);
+        voice.write(ex.voice);
+      }
     }
     if (target !== name) sync();
   });
 
-  for (const button of form.querySelectorAll<HTMLButtonElement>(".step")) {
+  for (const button of form.querySelectorAll<HTMLButtonElement>(
+    ".step[data-for]",
+  )) {
     button.addEventListener("click", () => {
       const select = form.elements.namedItem(button.dataset.for ?? "");
       if (!(select instanceof HTMLSelectElement)) return;
@@ -187,7 +196,9 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
   }
 
   byId("shuffle", HTMLButtonElement).addEventListener("click", () => {
-    writeLook(form, randomLook(Math.floor(Math.random() * 0x100000000)));
+    const seed = Math.floor(Math.random() * 0x100000000);
+    writeLook(form, randomLook(seed));
+    voice.write(randomVoice(seed));
     if (!editing && suggested) name.value = pick(NAMES) ?? "";
     sync();
   });
@@ -223,6 +234,7 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
     // A short form to start from, whatever was open the last time.
     closeFolds();
     writeLook(form, sim.look());
+    voice.write(sim.petVoice());
     sync();
     // The panel just changed under the pointer: start reading at its top.
     title.focus();
@@ -256,7 +268,9 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
     }
     // The look being tried is the one on the device: every change to the
     // controls went there at once, and so did STYLE in the device's menu.
-    const ok = editing ? sim.keepLook(typed) : sim.adopt(typed, look);
+    const ok = editing
+      ? sim.keepLook(typed, voice.read())
+      : sim.adopt(typed, look, voice.read());
     if (!ok) {
       setError("Use letters or digits the screen can show.");
       name.focus();
@@ -312,7 +326,10 @@ export function initCreator(sim: Simulator, screen: HTMLElement): Creator {
     reset(): void {
       close(false);
       const first = EXAMPLES[0];
-      if (first) writeLook(form, first.look);
+      if (first) {
+        writeLook(form, first.look);
+        voice.write(first.voice);
+      }
       suggested = true;
       name.value = first?.name ?? "";
       setError("");
