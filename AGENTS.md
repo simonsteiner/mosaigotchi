@@ -37,9 +37,9 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 
 ### The changelog
 
-- **A change a player can see, hear or do gets a line in `CHANGELOG.md`, in the same PR.** The site shows that file at `/changelog/`. Refactors, tests, docs and tools get none.
-- **Write it for a player, not from the commit:** what is different on the page or the device, with no file names or code words.
-- **Newest day first, a plain list under each:** `## 27 December 2026`, the day the change is merged. Every merge to `main` goes live, so there are no version numbers. A second change on the same day goes on top of that day's list. No links to files in the repo: they would break on the site.
+- **A change an owner can see, hear or do gets a line in `CHANGELOG.md`, in the same PR.** The site shows that file at `/changelog/`. Refactors, tests, docs and tools get none.
+- **Write it for an owner, not from the commit:** what is different on the page or the device, with no file names or code words.
+- **Newest day first, a plain list under each:** `## 27 December 2026`, the day the change is merged, in Central European time (GitHub and `git log` on `main` show UTC). Every merge to `main` goes live, so there are no version numbers. A second change on the same day goes on top of that day's list. No links to files in the repo: they would break on the site.
 
 ## Hard constraints
 
@@ -72,7 +72,7 @@ Folder rules load by themselves only in some tools, and only for files in that f
 
 The rest:
 
-- `CHANGELOG.md`: what changed for players, by day; the rules for it are above.
+- `CHANGELOG.md`: what changed for owners, by day; the rules for it are above.
 - `docs/art-direction.md`: the look of the pet and of the page, and what is still open; read before drawing or changing a screen.
 - `docs/architecture.md`: what each folder and module does; read when you don't know where something lives.
 - `docs/activities.md`: the design for adding activities, and which steps are built; read before adding one.
