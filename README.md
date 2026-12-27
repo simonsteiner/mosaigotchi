@@ -45,6 +45,7 @@ No option is tied to a gender, and no label says who a part is for.
 
 ## Docs
 
+- [CHANGELOG.md](CHANGELOG.md): what changed for the pet and its owner, also at <https://mosaigotchi.pages.dev/changelog/>.
 - [GLOSSARY.md](GLOSSARY.md): the words for the pet, what it does and what shows on its screen.
 - [docs/setup.md](docs/setup.md): optional tools, the built site locally, the git hooks.
 - [docs/architecture.md](docs/architecture.md): what each folder does and how a frame comes about.
