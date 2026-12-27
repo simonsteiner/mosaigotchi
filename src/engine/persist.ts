@@ -176,6 +176,20 @@ function lookV1(raw: unknown): Look {
 }
 
 /**
+ * A schema 2 cat had its muzzle, belly and paws in the light shade of its
+ * fur. The skin tone nearest to that: the browns are the very same colour.
+ */
+const MUZZLE_V2: Partial<Record<Look["hair"], Look["skin"]>> = {
+  ginger: "s3",
+  red: "s3",
+  brown: "s4",
+  darkbrown: "s5",
+};
+
+/** The hats whose rim cut off a plant's sprout in schema 2. */
+const CUT_SPROUT_V2: readonly string[] = ["beanie", "cap", "wrap"];
+
+/**
  * The look of a schema 2 save. A cat was fur and a neckerchief whatever
  * its clothes said, a plant a terracotta pot with a sprout: what the save
  * holds in those fields never showed, so it must not turn up now. The
@@ -187,11 +201,17 @@ function lookV2(raw: unknown): Look | null {
   look.outfit = "kerchief";
   look.legStyle = "socks";
   look.legs = look.top;
-  if (look.species === "cat") return look;
+  if (look.species === "cat") {
+    look.skin = MUZZLE_V2[look.hair] ?? "s1";
+    return look;
+  }
   look.skin = "s3";
   look.build = "slim";
   look.mobility = "none";
-  if (look.hairStyle === "none") look.hairStyle = "sprout";
+  // "None" still drew a sprout, but for a hat that cut it off.
+  if (look.hairStyle === "none" && !CUT_SPROUT_V2.includes(look.headwear)) {
+    look.hairStyle = "sprout";
+  }
   return look;
 }
 

@@ -161,7 +161,7 @@ test("a schema 1 save keeps the pet and gets a look the parts can draw", () => {
 });
 
 test("a schema 2 cat or plant looks as it did, whatever its save hid", () => {
-  const v2 = (look: Partial<Look>): Look =>
+  const v2 = (look: Partial<Record<keyof Look, string>>): Look =>
     restore(tampered({ schema: 2, look: { ...PLAIN_LOOK, ...look } }), T0, 5)
       .look;
   const hidden: Partial<Look> = {
@@ -180,6 +180,11 @@ test("a schema 2 cat or plant looks as it did, whatever its save hid", () => {
   assert.equal(cat.legs, "red");
   assert.equal(cat.build, "round");
   assert.equal(cat.mobility, "wheelchair");
+  // Its muzzle was the light shade of its fur, whatever the skin tone.
+  const muzzles = { white: "s1", ginger: "s3", brown: "s4", darkbrown: "s5" };
+  for (const [hair, skin] of Object.entries(muzzles)) {
+    assert.equal(v2({ ...hidden, species: "cat", hair }).skin, skin, hair);
+  }
   // A plant was a terracotta pot with a sprout, whatever else was picked.
   const plant = v2({ ...hidden, species: "plant", hairStyle: "none" });
   assert.deepEqual(
@@ -187,6 +192,11 @@ test("a schema 2 cat or plant looks as it did, whatever its save hid", () => {
     ["s3", "slim", "kerchief", "none", "sprout"],
   );
   assert.equal(v2({ species: "plant", hairStyle: "afro" }).hairStyle, "afro");
+  // These hats cut the sprout off, and it would grow through them now.
+  for (const headwear of ["beanie", "cap", "wrap"]) {
+    const hatted = v2({ species: "plant", hairStyle: "none", headwear });
+    assert.equal(hatted.hairStyle, "none", headwear);
+  }
   // A person keeps every pick, and so does anybody in a save of today.
   assert.deepEqual(v2(hidden), { ...PLAIN_LOOK, ...hidden });
   const now = { ...PLAIN_LOOK, ...hidden, species: "plant" } as Look;
