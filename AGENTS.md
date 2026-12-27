@@ -38,7 +38,7 @@ npm run shot -- FEED VISIT  # only these states; LOOKS for the cast only
 ## Hard constraints
 
 - **The stack is fixed:** Astro static output, plain TypeScript in the browser (no UI framework), oxlint and prettier, `node --test`, lefthook, npm.
-- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about its owner is sent anywhere. That is why the pet speaks with an engine of our own and never with the browser's `speechSynthesis`, which can send a line to a server without saying so.
+- **No server and no accounts.** The pet lives in the browser or on the device, and nothing about it, its lines or what its owner enters is sent anywhere. The one thing that is reported is basic usage: Cloudflare Web Analytics counts page views and load times (`docs/deployment.md`). That is why the pet speaks with an engine of our own and never with the browser's `speechSynthesis`, which can send a line to a server without saying so.
 - **No real punishment.** The pet nags and sulks, but neglect never kills it or makes it ill, and it leaves only when its owner sends it away.
 - **No jokes about people.** A line is about the pet's habits and neediness, never about how a person or a group looks.
 - **No ads, purchases or unlocks.** Every part and activity is there from the start.

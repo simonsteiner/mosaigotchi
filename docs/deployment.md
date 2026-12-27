@@ -21,6 +21,8 @@ In the GitHub repository:
 | `CLOUDFLARE_API_TOKEN` | Secret | A token with the permission Account: Cloudflare Pages edit. |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | The Cloudflare account. |
 
+In the Cloudflare dashboard, **Web Analytics** is on for the project, on purpose: basic usage statistics are wanted. Pages adds its script (`static.cloudflareinsights.com`) to the page when it serves it, so nothing in this repo shows it. It reports page views and load times, and never the pet, its lines or what its owner enters. On a preview address the report is refused (CORS) and the console shows an error, which is harmless.
+
 ## A new Pages project
 
 Needed only once, or for a copy of this project under another name:
