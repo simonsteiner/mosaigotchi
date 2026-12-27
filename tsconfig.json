@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "experiments"]
+  "exclude": ["dist", "experiments", "public/voice"]
 }

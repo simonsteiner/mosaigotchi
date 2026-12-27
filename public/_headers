@@ -5,3 +5,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
   Permissions-Policy: microphone=(self), accelerometer=(self), gyroscope=(self)
+
+# The pet's voice: the number in the path changes with the files.
+/voice/*
+  Cache-Control: public, max-age=31536000, immutable

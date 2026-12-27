@@ -1,0 +1,170 @@
+diff --git i/engine/tv.c w/engine/tv.c
+index c6d925a..fadd1dc 100644
+--- i/engine/tv.c
++++ w/engine/tv.c
+@@ -727,7 +727,7 @@ long tv_vocode(const tv_model *m, const float *ac, const float *pros, int T, con
+     linear_f(&c, &m->harmonic, q, T, acc, harm);
+     linear_f(&c, &m->noise, q, T, acc, nz);
+     for (int f = 0; f < T; f++) {
+-        float hz = 200.0f * expf(pros[f * 3]);
++        float hz = 200.0f * expf(pros[f * 3] + opt->pitch_shift);
+         f0[f] = hz < 50.0f ? 50.0f : hz > 600.0f ? 600.0f : hz;
+     }
+     int S = T * TV_HOP;
+@@ -748,11 +748,13 @@ int tv_synthesize(const tv_model *m, const int32_t *ids, const int32_t *stress,
+     ctx c = {opt, 0, &m->dims, NULL, NULL, 0};
+     memset(res, 0, sizeof *res);
+     if (N < 1 || voice < 0 || voice >= m->n_voices) return -1;
++    const float *voice_row = opt->voice_row ? opt->voice_row : m->voices + voice * TV_C;
++    const float *frame_voice_row = opt->frame_voice_row ? opt->frame_voice_row : m->frame_voices + voice * TV_C;
+     // ---- text encoder
+     float *x = xmalloc((size_t)N * TV_C * sizeof(float)), *hidden = xmalloc((size_t)N * TV_C * sizeof(float));
+     for (int t = 0; t < N; t++)
+         for (int i = 0; i < TV_C; i++)
+-            x[t * TV_C + i] = m->tokens[ids[t] * TV_C + i] + m->stress[stress[t] * TV_C + i] + m->voices[voice * TV_C + i];
++            x[t * TV_C + i] = m->tokens[ids[t] * TV_C + i] + m->stress[stress[t] * TV_C + i] + voice_row[i];
+     stack_forward(&c, &m->encoder, "encoder", x, N, hidden);
+     // ---- durations
+     int32_t *dur = xmalloc((size_t)N * sizeof(int32_t));
+@@ -767,6 +769,12 @@ int tv_synthesize(const tv_model *m, const int32_t *ids, const int32_t *stress,
+         tv_free(x); tv_free(hidden); tv_free(dur); tv_free(c.rot_cos); tv_free(c.rot_sin);
+         return TV_TOO_LONG;
+     }
++    if (opt->durations_only) {
++        res->n_frames = T;
++        res->durations = dur;
++        tv_free(x); tv_free(hidden); tv_free(c.rot_cos); tv_free(c.rot_sin);
++        return 0;
++    }
+     // ---- repeat token states by duration, add position-in-token and voice
+     float *frames = xmalloc((size_t)T * TV_C * sizeof(float)), *ph = xmalloc((size_t)T * TV_C * sizeof(float));
+     uint8_t *vowel = xmalloc(T);
+@@ -780,7 +788,7 @@ int tv_synthesize(const tv_model *m, const int32_t *ids, const int32_t *stress,
+             for (int i = 0; i < TV_C; i++) {
+                 const float *w = m->frame_pos_w + i * 3;
+                 frames[(size_t)f * TV_C + i] = hidden[t * TV_C + i] +
+-                    (w[0] * feat[0] + w[1] * feat[1] + w[2] * feat[2] + m->frame_pos_b[i]) + m->frame_voices[voice * TV_C + i];
++                    (w[0] * feat[0] + w[1] * feat[1] + w[2] * feat[2] + m->frame_pos_b[i]) + frame_voice_row[i];
+             }
+         }
+     }
+@@ -796,6 +804,16 @@ int tv_synthesize(const tv_model *m, const int32_t *ids, const int32_t *stress,
+             pros[f * 3 + o] = v;
+         }
+         if (vowel[f] && pros[f * 3 + 1] < 2.0f) pros[f * 3 + 1] = 2.0f;
++    }
++    if (opt->pitch_widen != 0) {                        // widen_pitch() of the model code: around the voiced mean
++        float sum = 0, count = 0;
++        for (int f = 0; f < T; f++)
++            if (pros[f * 3 + 1] > 0) sum += pros[f * 3], count += 1;
++        const float mean = sum / (count < 1 ? 1 : count);
++        for (int f = 0; f < T; f++) pros[f * 3] = mean + (pros[f * 3] - mean) * (1.0f + opt->pitch_widen);
++    }
++    for (int f = 0; f < T; f++) {
++        const float *row = ph + (size_t)f * TV_C;
+         float p0 = pros[f * 3], p2 = pros[f * 3 + 2];
+         float cond[3] = {p0 < -2.0f ? -2.0f : p0 > 1.5f ? 1.5f : p0, pros[f * 3 + 1] > 0 ? 1.0f : 0.0f,
+                          p2 < -4.5f ? -4.5f : p2 > 3.0f ? 3.0f : p2};
+diff --git i/engine/tv.h w/engine/tv.h
+index c7ea53d..4b78951 100644
+--- i/engine/tv.h
++++ w/engine/tv.h
+@@ -103,6 +103,11 @@ typedef struct {
+     const float *noise;             // NULL: engine's own Gaussian noise; else n_frames*TV_HOP values
+     uint32_t seed;
+     const int32_t *force_durations; // NULL: predicted
++    // mosaigotchi: a voice made for the call, and how it moves. All zero is the model's own voice.
++    const float *voice_row, *frame_voice_row;   // [C] each: used instead of the rows of `voice`
++    float pitch_shift;              // added to log F0 (0.058 is about a semitone)
++    float pitch_widen;              // -1 flattens the melody, 0 leaves it, 1 doubles it
++    int durations_only;             // stop after the durations: tv_result has n_frames and durations
+     int max_frames;                 // > 0: return TV_TOO_LONG instead of synthesizing more frames
+     tv_audio_fn on_audio;           // set: audio is streamed here and tv_result.audio stays NULL
+     void *audio_user;
+diff --git i/starchy/starchy.c w/starchy/starchy.c
+index 58ffde2..8a16e0c 100644
+--- i/starchy/starchy.c
++++ w/starchy/starchy.c
+@@ -388,6 +388,10 @@ static struct {
+     dz_phonemizer *phonemizer;
+     int voice;
+     float speed;
++    // mosaigotchi: the voice as mixed by starchy_voice(); not mixed, the rows of `voice` speak.
++    bool mixed;
++    float voice_row[TV_C_MAX], frame_voice_row[TV_C_MAX];
++    float pitch_shift, pitch_widen;
+     Stream stream;
+ } sp;
+ 
+@@ -398,10 +402,18 @@ static bool phonemize(const char *text, Tokens *t) {
+     return false;
+ }
+ 
++static void voice_options(tv_options *opt) {
++    opt->speed = sp.speed;
++    opt->voice_row = sp.mixed ? sp.voice_row : NULL;
++    opt->frame_voice_row = sp.mixed ? sp.frame_voice_row : NULL;
++    opt->pitch_shift = sp.pitch_shift;
++    opt->pitch_widen = sp.pitch_widen;
++}
++
+ // One sentence; split at clauses once when it is too long for one pass.
+ static bool say(char *text, int depth, const Tokens *t) {
+     tv_options opt = {0};
+-    opt.speed = sp.speed;
++    voice_options(&opt);
+     opt.max_frames = 3000;
+     opt.on_audio = on_audio;
+     opt.audio_user = &sp.stream;
+@@ -580,6 +592,51 @@ EMSCRIPTEN_KEEPALIVE int starchy_load(const void *model, int model_n, const void
+ 
+ EMSCRIPTEN_KEEPALIVE int starchy_voices(void) { return sp.model.n_voices; }
+ 
++// mosaigotchi: sets the voice of the calls that follow: `share` (0 to 1) of voice b mixed into voice
++// a, moved by `shift` (log F0) with its melody widened by `widen` (-1 flat, 0 as it is). 0 on success.
++EMSCRIPTEN_KEEPALIVE int starchy_voice(int a, int b, float share, float shift, float widen) {
++    const int n = sp.model.n_voices, C = sp.model.dims.C;
++    if (a < 0 || a >= n || b < 0 || b >= n || C > TV_C_MAX) return 2;
++    if (!(share >= 0 && share <= 1) || !(shift >= -1 && shift <= 1) || !(widen >= -1 && widen <= 2)) return 2;
++    for (int i = 0; i < C; i++) {
++        sp.voice_row[i] = sp.model.voices[a * C + i] * (1 - share) + sp.model.voices[b * C + i] * share;
++        sp.frame_voice_row[i] = sp.model.frame_voices[a * C + i] * (1 - share) + sp.model.frame_voices[b * C + i] * share;
++    }
++    sp.mixed = true;
++    sp.pitch_shift = shift;
++    sp.pitch_widen = widen;
++    return 0;
++}
++
++// mosaigotchi: how long the text would take at `speed`, in ms, without making the audio: the text
++// encoder and the durations only. The silence speak() trims off is counted, so it is never less than
++// what is heard. -1 when nothing in it can be spoken.
++EMSCRIPTEN_KEEPALIVE int starchy_measure(const char *utf8, float speed) {
++    if (!(speed >= 0.5f && speed <= 2.0f)) return -1;
++    sp.speed = speed;
++    const size_t n = strlen(utf8);
++    char *text = must(malloc(n + 2));
++    memcpy(text, utf8, n);
++    text[n] = text[n + 1] = '\0';
++    tv_finish_text(text);
++    char *parts[256];
++    const int k = tv_split_sentences(text, parts, 256);
++    Tokens *t = must(malloc(sizeof(Tokens)));
++    long frames = 0;
++    for (int s = 0; s < k; s++) {
++        if (!phonemize(parts[s], t) || t->n > MAX_TOKENS) continue;
++        tv_options opt = {0};
++        voice_options(&opt);
++        opt.durations_only = 1;
++        tv_result r = {0};
++        if (tv_synthesize(&sp.model, t->ids, t->stress, t->n, 0, &opt, &r) == 0) frames += r.n_frames;
++        free(r.durations);
++    }
++    free(t);
++    free(text);
++    return frames ? (int)(frames * TV_HOP * 1000 / TV_SAMPLE_RATE) : -1;
++}
++
+ // rate 16000 or 24000; 0 on success.
+ EMSCRIPTEN_KEEPALIVE int starchy_speak(const char *utf8, int voice, float speed, int rate) {
+     if (rate != 16000 && rate != 24000) return 2;

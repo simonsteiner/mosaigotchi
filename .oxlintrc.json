@@ -13,7 +13,8 @@
     ".astro/",
     ".wrangler/",
     "node_modules/",
-    "experiments/"
+    "experiments/",
+    "public/voice/"
   ],
   "rules": {
     "constructor-super": "error",

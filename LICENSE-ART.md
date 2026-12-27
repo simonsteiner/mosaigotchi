@@ -10,7 +10,7 @@ The creative content of this repository is licensed under [Creative Commons Attr
 - **The writing:** every line the pet shows or says, and the names and descriptions of the starter pets.
 - **The tunes:** the melodies the device plays.
 
-Everything else, which is the code that draws, runs and serves all of this, is under the MIT licence in `LICENSE`. Where one file holds both, the code in it is MIT and the sprite data or text in it falls under this licence.
+Everything else, which is the code that draws, runs and serves all of this, is under the MIT licence in `LICENSE`, except the speech engine in `public/voice/`, which is by others and under the Apache License 2.0 (its `NOTICE.txt` names them). Where one file holds both, the code in it is MIT and the sprite data or text in it falls under this licence.
 
 ## What you may do
 
