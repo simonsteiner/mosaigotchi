@@ -8,14 +8,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  ADOPT_PROMPT,
-  FEED_LINES,
-  MENU,
-  MOODS,
-  SCRIPTS,
-  SOUP_LINES,
-} from "./dialogue.ts";
+import { ADOPT_PROMPT, FEED_LINES, MOODS, SCRIPTS } from "./dialogue.ts";
+import { GAGS, MENU } from "./activities/index.ts";
+import { SOUP_LINES } from "./activities/soup/lines.ts";
 import { captionLines } from "./draw/hud.ts";
 import { hasGlyph, wrap } from "./font.ts";
 import { HICCUP_LINE } from "./gags.ts";
@@ -28,7 +23,7 @@ import {
   variantRows,
 } from "./model.ts";
 import { PROPS } from "./props.ts";
-import { GAGS, REACTION_MS } from "./tuning.ts";
+import { REACTION_MS } from "./tuning.ts";
 import {
   PetState,
   type PetModel,

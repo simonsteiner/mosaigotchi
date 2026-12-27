@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { MENU, SCRIPTS } from "../engine/dialogue.ts";
+import { MENU } from "../engine/activities/index.ts";
+import { SCRIPTS } from "../engine/dialogue.ts";
 import { DEFAULT_LOOK } from "../engine/looks.ts";
 import { createModel } from "../engine/model.ts";
 import { adopt, enter, step } from "../engine/petFsm.ts";

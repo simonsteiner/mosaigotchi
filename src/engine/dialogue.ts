@@ -1,6 +1,7 @@
 // Every line the pet shows or says, with its timing: the scripts of the
-// care actions and the bigger modes. The idle gags are in gags.ts; the
-// numbers that pace the simulation are in tuning.ts.
+// care actions and the bigger modes. The idle gags are in gags.ts, an
+// activity with a folder of its own has its lines there (activities/), and
+// the numbers that pace the simulation are in tuning.ts.
 //
 // Limits the 80 pixel screen sets (dialogue.test.ts checks them): a caption
 // is at most two lines of 12 characters. One that opens with {N} gets the
@@ -14,6 +15,7 @@
 // REACTION_MS (tuning.ts), then the beat that takes it down (big: "") and starts the
 // scene. That beat sets the tone again, since a card and a caption share it.
 
+import { ACTIVITY_SCRIPTS } from "./activities/scripts.ts";
 import { GAG_SCRIPTS } from "./gags.ts";
 import { C } from "./palette.ts";
 import { REACTION_MS } from "./tuning.ts";
@@ -28,6 +30,7 @@ const HOLD = { ms: 0, beats: [] } as const satisfies Script;
 
 export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   ...GAG_SCRIPTS,
+  ...ACTIVITY_SCRIPTS,
   [PetState.Boot]: {
     ms: 1900,
     beats: [
@@ -246,68 +249,6 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
       },
       { at: 700, say: "I saw my whole life. It was short." },
       { at: 2800, sub: "LOST A SNACK" },
-    ],
-  },
-  [PetState.SoupIntro]: {
-    ms: 2500,
-    next: PetState.SoupBlow,
-    beats: [
-      {
-        at: 0,
-        caption: "{N} HAS SOUP",
-        face: "happy",
-        pose: "hold",
-        prop: "bowl",
-        fx: "steam",
-        tune: "soup",
-      },
-      { at: 500, say: "I cooked." },
-      {
-        at: 1300,
-        extra: "bangs",
-        sub: "IT IS LAVA",
-        face: "shock",
-        sfx: "sizzle",
-        tone: C.Orange,
-      },
-    ],
-  },
-  [PetState.SoupBlow]: {
-    ms: 0,
-    beats: [{ at: 0, caption: "BLOW ON IT", sfx: "select", tone: C.Mint }],
-  },
-  [PetState.SoupDone]: {
-    ms: 4500,
-    beats: [
-      {
-        at: 0,
-        caption: "LUKEWARM!",
-        sub: "PERFECT.",
-        face: "love",
-        pose: "cheer",
-        fx: "confetti",
-        tune: "win",
-        tone: C.Yellow,
-        buzz: [30, 40, 30],
-        stats: { fullness: 30, affection: 10 },
-      },
-      { at: 1200, say: "Lukewarm. Perfect." },
-    ],
-  },
-  [PetState.SoupFail]: {
-    ms: 4500,
-    beats: [
-      {
-        at: 0,
-        caption: "{N} ATE IT HOT",
-        face: "shock",
-        fx: "sweat",
-        sfx: "sizzle",
-        tone: C.Orange,
-        stats: { fullness: 15, ego: -5 },
-      },
-      { at: 900, say: "No regrets. Some regrets." },
-      { at: 2400, sub: "NO REGRETS", face: "cry" },
     ],
   },
   [PetState.Visit]: {
@@ -533,9 +474,6 @@ export const FEED_LINES = {
   balloon: "{N} IS A BALLOON",
 } as const;
 
-/** The soup caption as the bowl cools: coolest first. */
-export const SOUP_LINES = ["NEARLY SOUP", "STILL MAGMA", "BLOW ON IT"] as const;
-
 /** What the adoption screen shows until a name is typed. */
 export const ADOPT_PROMPT = "TYPE A NAME";
 
@@ -546,11 +484,15 @@ export interface MenuItem {
   readonly go: PetStateId;
 }
 
-/** The on-device menu: swipe to browse, tap to start. */
-export const MENU: readonly MenuItem[] = [
+/**
+ * The device's menu, in its order: the core's own items, and the entry
+ * state of an activity where that activity's item stands (the item itself
+ * is in its folder). MENU in activities/index.ts is the list as shown.
+ */
+export const CORE_MENU: readonly (MenuItem | PetStateId)[] = [
   { label: "FEED", icon: "apple", go: PetState.Feed },
   { label: "JOKE", icon: "speech", go: PetState.JokeTell },
-  { label: "SOUP", icon: "bowl", go: PetState.SoupIntro },
+  PetState.SoupIntro,
   { label: "VISIT", icon: "bell", go: PetState.Visit },
   { label: "STYLE", icon: "shirt", go: PetState.Style },
   { label: "SPACE", icon: "suitcase", go: PetState.SpaceAsk },

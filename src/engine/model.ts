@@ -54,7 +54,7 @@ export function createModel(seed: number = 1): PetModel {
     seed: seed >>> 0,
     menu: 0,
     cursor: 0,
-    heat: 1,
+    scratch: [0, 0, 0, 0],
     timer: 0,
     shakeMs: 0,
     snacks: [-1, -1, -1],

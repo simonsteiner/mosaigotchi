@@ -4,6 +4,7 @@
 // browser in here: the same function runs in the tests and on the device.
 
 import { doing } from "./activities/activity.ts";
+import { GAGS, activityOf, isCalm } from "./activities/index.ts";
 import { SCRIPTS } from "./dialogue.ts";
 import { EXAMPLES, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import {
@@ -40,11 +41,11 @@ const NO_DECAY: ReadonlySet<PetStateId> = new Set([
 ]);
 
 /**
- * States a shake does not interrupt. DIZZY is one of them: a shake that
- * outlasts SHAKE_MAX_MS would otherwise restart SHAKE on the very next tick
- * and the dizzy scene would never play.
+ * States of the core that a shake does not interrupt. DIZZY is one of
+ * them: a shake that outlasts SHAKE_MAX_MS would otherwise restart SHAKE
+ * on the very next tick and the dizzy scene would never play.
  */
-export const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
+const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
   S.Boot,
   S.Adopt,
   S.Dead,
@@ -52,11 +53,15 @@ export const NO_SHAKE: ReadonlySet<PetStateId> = new Set([
   S.Gone,
   S.Shake,
   S.Dizzy,
-  S.SoupBlow,
   S.SpaceAsk,
   S.SpaceSure,
   S.JokeAsk,
 ]);
+
+/** True in a state a shake can start in: an activity names its calm ones. */
+export function takesShake(state: PetStateId): boolean {
+  return !NO_SHAKE.has(state) && !isCalm(state);
+}
 
 /** Applies every beat whose time has come. */
 export function fireBeats(m: PetModel, out: Effect[]): void {
@@ -105,7 +110,8 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
   m.beat = 0;
   m.timer = 0;
   m.stage = defaultStage();
-  m.flip = state === S.SoupBlow;
+  m.flip = false;
+  m.scratch.fill(0);
   const rows = variantRows(m, state);
   m.variant = rows.length > 0 ? randInt(m, rows.length) : 0;
   const choice = SCRIPTS[state].choice;
@@ -118,9 +124,6 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
       break;
     case S.Feed:
       m.snacks = [T.SNACK_START_Y, -1, -1];
-      break;
-    case S.SoupBlow:
-      m.heat = 1;
       break;
     case S.Visit: {
       let v = randInt(m, EXAMPLES.length);
@@ -152,6 +155,7 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
     default:
       break;
   }
+  activityOf(state)?.enter?.(m, out);
   fireBeats(m, out);
 }
 
@@ -202,7 +206,7 @@ export function choose(m: PetModel, pick: 0 | 1, out: Effect[]): void {
 }
 
 function pickGag(m: PetModel): PetStateId {
-  const pool = T.GAGS.filter((g) => g.state !== m.lastGag);
+  const pool = GAGS.filter((g) => g.state !== m.lastGag);
   let total = 0;
   for (const g of pool) total += g.weight(m);
   let roll = rand(m) * total;
@@ -262,7 +266,7 @@ function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
  * at a question must not land on the scene that follows it.
  */
 function shaken(m: PetModel, dtMs: number, env: SensorFrame): boolean {
-  const counts = env.shaking && !NO_SHAKE.has(m.state);
+  const counts = env.shaking && takesShake(m.state);
   m.shakeMs = counts ? m.shakeMs + dtMs : 0;
   return doing(m, "shake", [], env);
 }

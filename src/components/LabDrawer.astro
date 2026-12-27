@@ -5,44 +5,12 @@
 // that open one by one, so the lab is a short list until it is used.
 // ui/lab.ts wires every control here by its id or data attribute.
 import { DEAD_LINE } from "../app/caption.ts";
+import { labGroups } from "../app/labScenes.ts";
 import { C, hexOf } from "../engine/palette.ts";
 import { TAKE_CHARS, TAKES_MAX } from "../ui/takes.ts";
 import { MIC_BLOW } from "../engine/tuning.ts";
-import { PetState } from "../engine/types.ts";
 
-const SCENES = [
-  {
-    label: "The pet starts these",
-    scenes: [
-      { label: "Overthinks", state: PetState.Overthink },
-      { label: "Hiccups", state: PetState.Hiccup },
-      { label: "Washed a mug", state: PetState.Chore },
-      { label: "Hot take", state: PetState.HotTake },
-      { label: "Scrolling", state: PetState.Scroll },
-      { label: "Deployed", state: PetState.Deploy },
-      { label: "Brings a gift", state: PetState.Gift },
-      { label: "Tells a joke", state: PetState.JokeTell },
-      { label: "Soup", state: PetState.SoupIntro },
-      { label: "Visit", state: PetState.Visit },
-    ],
-  },
-  {
-    label: "You start these",
-    scenes: [
-      { label: "Feed", state: PetState.Feed },
-      { label: "Pats", state: PetState.Pat },
-      { label: "Shake", state: PetState.Shake },
-      { label: "Needs space", state: PetState.SpaceAsk },
-    ],
-  },
-  {
-    label: "The device",
-    scenes: [
-      { label: "Battery low", state: PetState.BatteryLow },
-      { label: "Boot", state: PetState.Boot },
-    ],
-  },
-];
+const SCENES = labGroups();
 
 // The swatches are the colours of the three meters on the idle screen.
 const NEEDS = [

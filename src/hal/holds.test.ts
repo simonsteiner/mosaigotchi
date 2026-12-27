@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { acceptsOf } from "../engine/accepts.ts";
+import { heatOf } from "../engine/activities/soup/rules.ts";
 import { SCRIPTS } from "../engine/dialogue.ts";
 import { EXAMPLES } from "../engine/looks.ts";
 import { createModel } from "../engine/model.ts";
@@ -100,13 +101,13 @@ test("a click on Blow cools the soup a little", () => {
   latch.up("hand");
   const m = pet();
   enter(m, S.SoupBlow, []);
-  const before = m.heat;
+  const before = heatOf(m);
   for (let t = 0; t < BLOW_PRESS_MS * 2; t += TICK_MS) {
     const env = { mic: latch.on(t) ? 1 : 0, shaking: false, timeScale: 1 };
     assert.ok(env.mic === 0 || env.mic >= MIC_BLOW);
     step(m, TICK_MS, [], env, []);
   }
-  assert.ok(m.heat < before);
+  assert.ok(heatOf(m) < before);
 });
 
 test("losing the window drops every hold", () => {

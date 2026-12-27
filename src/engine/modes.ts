@@ -1,10 +1,10 @@
 // What each interactive state does with a touch and with the passing of
-// time: the menu, feeding, pats, the soup game, the shake. petFsm.ts calls
+// time: the menu, feeding, pats, the shake. petFsm.ts calls
 // in here once per input and once per tick. A touch that only leads to
 // another state is not here: the state's script names it (`on`).
 
-import { doing } from "./activities/activity.ts";
-import { FEED_LINES, MENU, SCRIPTS, SOUP_LINES } from "./dialogue.ts";
+import { MENU, activityOf } from "./activities/index.ts";
+import { FEED_LINES, SCRIPTS } from "./dialogue.ts";
 import { addStats, setCaption } from "./model.ts";
 import { choose, enter } from "./petFsm.ts";
 import * as T from "./tuning.ts";
@@ -142,21 +142,6 @@ function feed(m: PetModel, dtMs: number, out: Effect[]): void {
   if (m.timer > 2800) enter(m, S.Idle, out);
 }
 
-function soup(
-  m: PetModel,
-  dtMs: number,
-  env: SensorFrame,
-  out: Effect[],
-): void {
-  m.timer += dtMs;
-  if (doing(m, "blow", [], env)) m.heat -= dtMs / T.SOUP_COOL_MS;
-  else m.heat = Math.min(1, m.heat + dtMs / 20000);
-  const stage = m.heat > 0.66 ? 2 : m.heat > 0.33 ? 1 : 0;
-  setCaption(m, SOUP_LINES[stage]);
-  if (m.heat <= 0) enter(m, S.SoupDone, out);
-  else if (m.timer >= T.SOUP_TIMEOUT_MS) enter(m, S.SoupFail, out);
-}
-
 function shake(
   m: PetModel,
   dtMs: number,
@@ -179,6 +164,12 @@ export function update(
   env: SensorFrame,
   out: Effect[],
 ): void {
+  // An activity's own tick names the state to move to, if any.
+  const go = activityOf(m.state)?.tick?.(m, dtMs, env, out);
+  if (go) {
+    enter(m, go, out);
+    return;
+  }
   switch (m.state) {
     case S.Menu:
       m.timer += dtMs;
@@ -197,9 +188,6 @@ export function update(
       if (every(m, dtMs, 1100)) {
         out.push({ kind: "sfx", id: "hic" }, { kind: "buzz", pattern: [25] });
       }
-      break;
-    case S.SoupBlow:
-      soup(m, dtMs, env, out);
       break;
     case S.Shake:
       shake(m, dtMs, env, out);

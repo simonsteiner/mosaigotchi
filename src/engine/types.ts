@@ -388,8 +388,11 @@ export interface PetModel {
   menu: number;
   /** Choice cursor: 0 is the left button. */
   cursor: 0 | 1;
-  /** Soup heat, 1 (lava) to 0 (lukewarm). */
-  heat: number;
+  /**
+   * Four numbers for the activity that is on: zeroed when a state is
+   * entered, and each activity names the slots it uses (SOUP_HEAT).
+   */
+  scratch: number[];
   /** General purpose timer of the current state, in ms. */
   timer: number;
   /** How long the shake sensor has read true without a break, in ms. */

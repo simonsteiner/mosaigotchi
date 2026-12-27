@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { MENU, SCRIPTS } from "./dialogue.ts";
+import { MENU } from "./activities/index.ts";
+import { SCRIPTS } from "./dialogue.ts";
 import { EXAMPLES } from "./looks.ts";
 import { adopt, enter, step } from "./petFsm.ts";
 import { ENV, near, pet, rub, run, swipe, tap } from "./testKit.ts";
@@ -165,61 +166,6 @@ test("a sustained shake tumbles the pet, a blip does not", () => {
   const leaving = pet(S.Leaving);
   run(leaving, 1000, { shaking: true });
   assert.equal(leaving.state, S.Leaving);
-});
-
-test("blowing cools the soup; not blowing lets the pet eat it hot", () => {
-  const m = pet(S.SoupBlow);
-  m.stats.fullness = 20;
-  assert.equal(m.heat, 1);
-  assert.equal(m.stage.caption, "BLOW ON IT");
-  run(m, T.SOUP_COOL_MS / 2, { mic: T.MIC_BLOW + 0.1 });
-  near(m.heat, 0.5, 0.03);
-  assert.equal(m.stage.caption, "STILL MAGMA");
-  run(m, 500, { mic: T.MIC_BLOW - 0.05 });
-  assert.ok(m.heat > 0.5, "a pause lets it warm up again");
-  run(m, T.SOUP_COOL_MS, {
-    mic: T.MIC_BLOW,
-    until: (x) => x.state !== S.SoupBlow,
-  });
-  assert.equal(m.state, S.SoupDone);
-  near(m.stats.fullness, 50, 1);
-
-  const cold = pet(S.SoupBlow);
-  run(cold, T.SOUP_TIMEOUT_MS - 500, { mic: 0.05 });
-  assert.equal(cold.state, S.SoupBlow);
-  run(cold, 1000, { mic: 0.05 });
-  assert.equal(cold.state, S.SoupFail);
-
-  const intro = pet(S.SoupIntro);
-  run(intro, SCRIPTS[S.SoupIntro].ms + 100);
-  assert.equal(intro.state, S.SoupBlow);
-});
-
-test("the soup asks for breath 2.5 s after it is served", () => {
-  const m = pet(S.SoupIntro);
-  let lava = 0;
-  let ms = 0;
-  while (m.state === S.SoupIntro && ms < 10_000) {
-    step(m, T.TICK_MS, [], ENV, []);
-    ms += T.TICK_MS;
-    if (m.state === S.SoupIntro && m.stage.sub) lava += T.TICK_MS;
-  }
-  assert.equal(m.state, S.SoupBlow);
-  assert.ok(ms > 2300 && ms < 2700, `${Math.round(ms)} ms to the prompt`);
-  // The line that says why it needs blowing still gets a second.
-  assert.ok(lava >= 1000, `the lava line stood for ${Math.round(lava)} ms`);
-  // What it says is said before the alarm of that line cuts in.
-  const [, says, warns] = SCRIPTS[S.SoupIntro].beats;
-  assert.ok(says?.say && warns?.sub);
-  assert.ok(warns.at - says.at >= 700);
-});
-
-test("the display flips only while the microphone side is up", () => {
-  for (const state of Object.values(S)) {
-    const m = pet();
-    enter(m, state, []);
-    assert.equal(m.flip, state === S.SoupBlow, state);
-  }
 });
 
 test("the breakup path ends in an empty house and a new adoption", () => {

@@ -1,7 +1,8 @@
 // The screens with nobody on the stage, or nobody yet: boot, adoption, the
 // menu, the empty room after the pet has left, the flat battery.
 
-import { ADOPT_PROMPT, MENU } from "../dialogue.ts";
+import { MENU } from "../activities/index.ts";
+import { ADOPT_PROMPT } from "../dialogue.ts";
 import { EMOTES } from "../emotes.ts";
 import {
   blit,

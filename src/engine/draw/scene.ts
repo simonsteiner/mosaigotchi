@@ -2,6 +2,7 @@
 // model as it stands. Pure drawing into the framebuffer; putting that on a
 // screen is the display driver's job (hal/display.ts here).
 
+import { drawOf } from "../activities/index.ts";
 import { SCRIPTS } from "../dialogue.ts";
 import { clear, type FrameBuffer } from "../fb.ts";
 import {
@@ -16,7 +17,6 @@ import {
   drawDance,
   drawFeed,
   drawShake,
-  drawSoup,
   drawStyle,
   drawTrick,
 } from "./play.ts";
@@ -85,9 +85,6 @@ export function render(
     case S.Shake:
       drawShake(fb, m, view);
       break;
-    case S.SoupBlow:
-      drawSoup(fb, m, view);
-      break;
     case S.Visit:
       drawVisit(fb, m, view);
       break;
@@ -101,7 +98,7 @@ export function render(
       drawDead(fb, m);
       break;
     default:
-      drawStage(fb, m, view);
+      (drawOf(m.state) ?? drawStage)(fb, m, view);
       break;
   }
   emitFx(view.parts, m.stage.fx, dtMs, view.ox, view.oy, view.floor);

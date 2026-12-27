@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { GAGS } from "./activities/index.ts";
 import { SCRIPTS } from "./dialogue.ts";
 import { EXAMPLES } from "./looks.ts";
 import { addStats, createModel } from "./model.ts";
@@ -114,7 +115,7 @@ test("a gag starts once the idle clock passes its mark, never twice in a row", (
   run(m, 300);
   assert.notEqual(m.state, S.Idle);
   assert.equal(m.lastGag, m.state);
-  assert.ok(T.GAGS.some((g) => g.state === m.state));
+  assert.ok(GAGS.some((g) => g.state === m.state));
 
   const seen = new Set<PetStateId>();
   let last: PetStateId = m.state;
@@ -129,7 +130,7 @@ test("a gag starts once the idle clock passes its mark, never twice in a row", (
   }
   assert.ok(!seen.has(S.Gift), "a gift needs affection above the mark");
   assert.ok(!seen.has(S.Trick), "a trick needs every need above the mark");
-  assert.equal(seen.size, T.GAGS.filter((g) => g.weight(m) > 0).length);
+  assert.equal(seen.size, GAGS.filter((g) => g.weight(m) > 0).length);
 
   let gifts = 0;
   for (let i = 0; i < 100; i++) {

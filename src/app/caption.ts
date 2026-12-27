@@ -4,7 +4,8 @@
 // answers of a choice with the one that is picked. A dead screen shows
 // nothing: there it is what wakes the device.
 
-import { MENU, SCRIPTS } from "../engine/dialogue.ts";
+import { MENU } from "../engine/activities/index.ts";
+import { SCRIPTS } from "../engine/dialogue.ts";
 import { PetState, type PetModel } from "../engine/types.ts";
 
 /**
