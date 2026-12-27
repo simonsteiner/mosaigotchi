@@ -46,8 +46,20 @@ export function writeLook(form: HTMLFormElement, look: Look): void {
   showValues(form, look);
 }
 
-/** The name of the picked colour, beside each swatch field's label. */
+/** What a field is called on a look: a plant's skin tone is its pot's. */
+export function labelOf(field: LookField, look: Look): string {
+  return field.labelOn?.[look.species] ?? field.label;
+}
+
+/**
+ * The name of the picked colour beside each swatch field's label, and the
+ * labels themselves, which follow the species.
+ */
 export function showValues(form: HTMLFormElement, look: Look): void {
+  for (const name of form.querySelectorAll<HTMLElement>("[data-label]")) {
+    const field = LOOK_FIELDS.find((f) => f.key === name.dataset.label);
+    if (field) name.textContent = labelOf(field, look);
+  }
   for (const out of form.querySelectorAll<HTMLElement>("[data-readout]")) {
     const field = LOOK_FIELDS.find((f) => f.key === out.dataset.readout);
     const option = field?.options.find((o) => o.id === look[field.key]);

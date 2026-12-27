@@ -293,7 +293,9 @@ const PATCH_STEPS = 3;
 /**
  * The colours of a look. A human's skin slot is its skin tone. A cat has
  * fur and a plant leaves: the skin slot takes the hair colour, with an
- * ink line and a blush that read on any of those. A cat's hair slot is
+ * ink line and a blush that read on any of those. The tone slot is the
+ * picked skin tone on every species: a cat's muzzle, belly and paws are
+ * drawn in it, and the clay of a plant's pot. A cat's hair slot is
  * its coat a step darker (tuftOf); a plant's is its leaves again, which
  * are drawn in it. An unknown id falls back to the first entry of its
  * table.
@@ -318,6 +320,7 @@ export function paintOf(look: PaintLook): Paint {
       pick<Ramp>(COLORS, look.legs, COLORS.yellow),
       pick<Ramp>(COLORS, look.accent, COLORS.yellow),
       pick<Ramp>(COLORS, look.gear, COLORS.yellow),
+      tone.ramp,
     ],
     line: human ? tone.line : C.Off,
     blush: human ? tone.blush : coatBlush(coat),

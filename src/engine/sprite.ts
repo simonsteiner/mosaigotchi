@@ -64,6 +64,9 @@ export const LEGEND: Readonly<Record<string, number>> = {
   "1": PX.Gear, // glasses, hearing device, wheel rims, beads
   "2": PX.Gear + 1,
   "3": PX.Gear + 2,
+  X: PX.Tone, // a cat's muzzle, belly and paws, a plant's pot
+  Y: PX.Tone + 1,
+  Z: PX.Tone + 2,
   // Colours of the look and the soft shadow.
   "#": PX.Line,
   "*": PX.Blush,

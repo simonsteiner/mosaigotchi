@@ -51,6 +51,8 @@ interface Hair {
   readonly front?: Part;
   /** Rows the crown stands above the head: a small cap rides up on it. */
   readonly crown?: number;
+  /** Pokes out through a hat that would cut hair off at its rim. */
+  readonly pokes?: boolean;
 }
 
 export const HAIR = {
@@ -96,7 +98,7 @@ export const HAIR = {
     crown: 2,
   },
   bun: { label: "Bun", front: HAIRS2.BUN },
-  sprout: { label: "Sprout", front: HAIRS2.SPROUT },
+  sprout: { label: "Sprout", front: HAIRS2.SPROUT, pokes: true },
 } as const satisfies Record<string, Hair>;
 export type HairStyleId = keyof typeof HAIR;
 
@@ -217,6 +219,11 @@ export const HEARING = {
 } as const satisfies Record<string, EarPart>;
 export type HearingId = keyof typeof HEARING;
 
+interface Mark extends Extra {
+  /** Over cheeks and beard: no hair grows on it. */
+  readonly over?: boolean;
+}
+
 export const MARKS = {
   none: { label: "None", parts: [] },
   // Drawn twice, the second time as shadow: two steps darker than the skin.
@@ -224,10 +231,10 @@ export const MARKS = {
     label: "Freckles",
     parts: [MARK.FRECKLES, shaded(MARK.FRECKLES)],
   },
-  mole: { label: "Mole", parts: [MARK.MOLE] },
+  mole: { label: "Mole", parts: [MARK.MOLE], over: true },
   vitiligo: { label: "Vitiligo", parts: [MARK.VITILIGO] },
-  scar: { label: "Scar", parts: [MARK.SCAR] },
-} as const satisfies Record<string, Extra>;
+  scar: { label: "Scar", parts: [MARK.SCAR], over: true },
+} as const satisfies Record<string, Mark>;
 export type MarksId = keyof typeof MARKS;
 
 export const EARRINGS = {
@@ -252,13 +259,16 @@ export type EarringsId = keyof typeof EARRINGS;
 /** The head half of a look: one id per field. */
 export interface HeadLook {
   species: SpeciesId;
-  /** A human's skin tone (palette SKIN). A cat or plant ignores it. */
+  /**
+   * A human's skin tone (palette SKIN), a cat's muzzle, belly and paws, the
+   * clay of a plant's pot.
+   */
   skin: SkinId;
   /** Hair colour (palette HAIR_COLORS); fur or leaves on a cat or plant. */
   hair: HairColorId;
   hairStyle: HairStyleId;
   headwear: HeadwearId;
-  /** Headwear colour (palette COLORS). */
+  /** Colour of the headwear and of trim on some outfits (COLORS). */
   accent: ColorId;
   facialHair: FacialHairId;
   /** The shape of the open eyes. */
@@ -292,7 +302,13 @@ export const HEAD_FIELDS: readonly LookField[] = [
     kind: "pick",
     options: partOptions(SPECIES),
   },
-  { key: "skin", label: "Skin", kind: "swatch", options: skinOptions },
+  {
+    key: "skin",
+    label: "Skin",
+    labelOn: { cat: "Muzzle and paws", plant: "Pot" },
+    kind: "swatch",
+    options: skinOptions,
+  },
   {
     key: "hairStyle",
     label: "Hair",
@@ -302,6 +318,7 @@ export const HEAD_FIELDS: readonly LookField[] = [
   {
     key: "hair",
     label: "Hair colour",
+    labelOn: { cat: "Fur colour", plant: "Leaf colour" },
     kind: "swatch",
     options: rampOptions(HAIR_COLORS),
   },
@@ -327,7 +344,7 @@ export const HEAD_FIELDS: readonly LookField[] = [
   },
   {
     key: "accent",
-    label: "Headwear colour",
+    label: "Accent colour",
     kind: "swatch",
     options: rampOptions(COLORS),
   },
@@ -424,7 +441,7 @@ export interface HeadStack {
   readonly under: Part[];
   /** The cheeks of the face; empty for a null face. */
   readonly cheeks: Part[];
-  /** Facial hair: over the cheeks, under the mouth. */
+  /** Facial hair and marks that part it: over the cheeks, under the mouth. */
   readonly chin: Part[];
   /** Mouth, eyes and what lies on them; empty for a null face. */
   readonly face: Part[];
@@ -446,9 +463,7 @@ function onEars(p: EarPart, look: HeadLook, wrapped: boolean): readonly Part[] {
 }
 
 export function headStack(look: HeadLook, face: FaceId | null): HeadStack {
-  const plant = look.species === "plant";
-  const style = plant && look.hairStyle === "none" ? "sprout" : look.hairStyle;
-  const hair: Hair = HAIR[style];
+  const hair: Hair = HAIR[look.hairStyle];
   const wear: Headwear = HEADWEAR[look.headwear];
   const wrapped = wear.wraps === true;
   const rim = wear.hair === "hide" ? 99 : (wear.hair ?? -99);
@@ -466,23 +481,30 @@ export function headStack(look: HeadLook, face: FaceId | null): HeadStack {
   if (look.species === "cat" && !wrapped) under.push(CAT.CAT_EARS);
   under.push(look.species === "human" ? HEADS.HEAD : HEADS.HEAD_PLAIN);
   if (look.species === "cat") under.push(CAT.CAT_FACE);
-  under.push(...MARKS[look.marks].parts);
+  const mark: Mark = MARKS[look.marks];
+  if (!mark.over) under.push(...mark.parts);
 
   over.push(...onEars(GLASSES[look.glasses], look, false));
+  const pokes = hair.pokes === true && wear.hair !== "hide";
+  if (!pokes) add(over, below(hair.front, rim));
+  // Over the hair, so they show under every style that covers the ears.
   over.push(...onEars(EARRINGS[look.earrings ?? "none"], look, wrapped));
-  add(over, below(hair.front, rim));
   const hearing = onEars(HEARING[look.hearing], look, wrapped);
   // A hat is pulled over the device; anything else is worn under it.
   if (wear.covers) over.push(...hearing);
   const crown = hair.crown ?? 0;
   const up = wear.rides ? crown - (crown >= NEST_FROM ? NEST : 0) : 0;
   for (const p of wear.parts) over.push(up ? shifted(p, 0, -up) : p);
+  if (pokes) add(over, hair.front);
   if (!wear.covers) over.push(...hearing);
   return {
     back,
     under,
     cheeks: f ? [f.cheeks] : [],
-    chin: [...FACIAL_HAIR[look.facialHair].parts],
+    chin: [
+      ...FACIAL_HAIR[look.facialHair].parts,
+      ...(mark.over ? mark.parts : []),
+    ],
     face: f ? [f.mouth, f.eyes, ...f.over] : [],
     over,
     brows: f?.brows ? [f.brows] : [],

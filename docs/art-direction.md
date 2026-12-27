@@ -20,7 +20,7 @@ So the screen grew, the palette grew, the art was redone from nothing, and showi
 | Caption font | 3 x 5 | 5 x 7 | Twelve columns of 5 x 7 fit the wider screen and match the weight of the art. 3 x 5 stays for small print. |
 | Display font | none | 8 x 12 | For the words on a card and the menu: eight columns, one flat colour per word. |
 
-A look never names a palette colour directly. A part is drawn in slots (skin, hair, top, legs, accent, gear), each with a rim, a fill and a shade letter, and `paintOf` in `src/engine/palette.ts` resolves them for one look, together with that skin tone's own line and blush colour and the iris colour.
+A look never names a palette colour directly. A part is drawn in slots (skin, hair, top, legs, accent, gear, tone), each with a rim, a fill and a shade letter, and `paintOf` in `src/engine/palette.ts` resolves them for one look, together with that skin tone's own line and blush colour and the iris colour.
 
 ## Three directions
 
@@ -107,7 +107,7 @@ Done:
 - Long hair has a parting, a shine band, side locks that taper to a point, and ends of different lengths below the shoulders.
 - The turban takes all hair in. A kippah nests into high hair instead of perching on it.
 - Vitiligo is three uneven patches, three steps up the skin chain from the tone they are on, clear of the mouth and the cheeks. Stubble is dots in the tone's line colour, so it shows on every tone and on fur and leaves.
-- The cat wears a neckerchief in the top colour, so a change of outfit shows on it, and hair on a cat is its coat one step darker (`tuftOf` in `palette.ts`).
+- Hair on a cat is its coat one step darker (`tuftOf` in `palette.ts`).
 - A plant's leaves are never a skin tone: brown turns to burgundy and dark brown to wine (`leafOf`). A brown hair colour that would melt into the skin moves two steps darker; on the deepest tones, where the chain ends, dark brown becomes a night fill and brown a caramel lighter than the skin (`hairOn`).
 - The caption no longer runs over hair and hats: see "Captions and the standing pet" below.
 
@@ -122,7 +122,7 @@ Still open:
 - **The edge on the real screen.** Nothing has been seen on the AMOLED. The pale tints (cream, foam, sky, lilac, rose, silver) are bright and may bloom. The fallback is grey for every look: `EDGE` in `palette.ts`, which is what a prop already gets.
 - **Big hair.** Afro, curls, crop and bun are B's first drawings with only a forehead shadow added. The afro's texture is sparse dashes. A beanie, a cap or a head wrap over big hair cuts it off in a straight line.
 - **Builds.** Broad and slim are close at device size; arms do not get thicker with the build.
-- **The cat** shows of its outfit only the colour, on its neckerchief, and ignores leg wear. A grey cat merges with the grey frame of the wheelchair.
+- **The cat.** A grey cat merges with the grey frame of the wheelchair.
 - **Small marks.** The scar and the mole are faint on the deepest tones. On the lightest tone the skin chain ends one step above the skin, so vitiligo patches are faint there.
 - **Facial hair on a plant** is a pale outline, and a pink or red moustache sits close to the colour of the lips.
 - **The visit's small figures** are schematic: 2 x 3 eyes, and big hair becomes a plain hood.
@@ -136,11 +136,23 @@ Asked for and not taken up:
 
 ## Open decisions for the maintainer
 
-- **Tall pets lose their feet.** This is the cost of the caption rule below. Of the ten starters, Zest, Doodle, Fig, Crumb and Socks stand six or seven rows below the screen on every standing scene, the creator's preview included: no shoes, and of Zest no legs at all. Kiwi, the only starter with a prosthesis, used to be one of them; Kiwi and Doodle swapped hair styles (braids and puffs) so that Kiwi stands whole and the prosthesis shows. Moss loses only the lowest two rows of its pot. A custom pet with tall hair and a prosthesis still loses the pylon. The ways out each cost something: a smaller figure for tall looks, or a caption of one line while a tall pet stands.
+- **Tall pets lose their feet.** This is the cost of the caption rule below. Of the ten starters, Zest, Doodle, Fig, Crumb, Socks and Moss stand six or seven rows below the screen on every standing scene, the creator's preview included: no shoes, and of Zest no legs at all. Kiwi, the only starter with a prosthesis, used to be one of them; Kiwi and Doodle swapped hair styles (braids and puffs) so that Kiwi stands whole and the prosthesis shows. A custom pet with tall hair and a prosthesis still loses the pylon. The ways out each cost something: a smaller figure for tall looks, or a caption of one line while a tall pet stands.
 - **The sub band hides the legs** while it shows, and with them a prosthesis or the wheels of a chair.
 - **The battery as a fourth meter** on the idle screen. The scenes put it there, on the right under the ego meter, beside the three needs the owner looks after. It is an addition nobody asked for: keep it or drop it.
-- **A dressed cat.** Any outfit on any head would be a small change in `bodyLayers`.
 - **Old saves.** A save of the 48 x 48 version keeps its pet and gets the nearest look in the new parts, not the same one. Its sixteen colours map to today's by a spelled-out table (`V1_CLOTH`, `V1_HAIRS`, `V1_SKIN` in `src/engine/persist.ts`), so a hue stays the hue its owner picked.
+
+## Every part on every species
+
+Decided on 2026-12-27. Until then a cat ignored the skin tone, the outfit and the leg wear, and a plant those and the build, the wheelchair and the prosthesis: the creator offered picks that did nothing. The choice was to remove such fields or to give them a meaning. The maintainer preferred new combinations, so a field is marked as not seen only when a hat covers it or there is nothing to colour.
+
+- **The skin tone** is a slot of its own (`tone`): the muzzle, belly, paws and tail tip of a cat, the clay of a plant's pot. The creator calls the field by what it colours (`labelOn`).
+- **The cat is dressed** like anybody, with paws for shoes. Its old look, fur and a neckerchief, is an outfit now, which people and pots wear as well.
+- **The plant has legs.** Its pot takes the place of the torso, one shape per build, with cloth between a bare lip and a bare foot, leaves for arms and roots for feet. Leg wear, a wheelchair and a prosthesis then fit without a drawing of their own. The cost: it is nine rows taller, so Moss joins the tall pets that lose their feet.
+- **Knee socks** are new leg wear, so a cat or a plant can go without trousers and still show the legs colour.
+- **Small parts that were hidden now show:** earrings lie over long hair, a mole and a scar over a beard, a sprout pokes out through a beanie, a tunic ends above a skirt, and vitiligo has a patch between the eyes that nothing covers.
+- **Old saves** (schema 2) keep the picture their owner knew: `lookV2` in `src/engine/persist.ts` sets the fields that never showed.
+
+What is left are colours that share a shade where only that shade shows: puffs under a head wrap look the same in red and pink, or in black and dark brown, and so does the button of a cap in yellow and green. The creator marks such an option (`idleOptions` in `src/ui/lookForm.ts`).
 
 ## Captions and the standing pet
 

@@ -1,5 +1,6 @@
 // What bodies.ts does to a drawn part to get the parts nobody has to draw
-// twice: the arm of the other side, an outfit on each build, a cat's fur.
+// twice: the arm of the other side, an outfit on each build and each pot,
+// a cat's fur.
 // Each returns a new part; all of them run once, when bodies.ts loads.
 
 import { DARKER } from "../palette.ts";
@@ -31,6 +32,14 @@ export function recoloured(p: Part, from: number, to: number): Part {
     c >= from && c < from + 3 ? c - from + to : c,
   );
   return { x: p.x, y: p.y, w: p.w, h: p.h, data };
+}
+
+/** Rows y0 to y1 of a part (inclusive, from the head's corner). */
+export function rowsOf(p: Part, y0: number, y1: number): Part {
+  const from = Math.max(0, y0 - p.y);
+  const to = Math.min(p.h, y1 - p.y + 1);
+  const data = p.data.slice(from * p.w, to * p.w);
+  return { x: p.x, y: p.y + from, w: p.w, h: to - from, data };
 }
 
 /** Which of its slot's three steps a code is; a fixed colour counts as fill. */

@@ -15,9 +15,11 @@ import { cleanVoice } from "./voices.ts";
  * 2: a look is one string id per field. A save of schema 1 held four
  * palette numbers, a hair style and three switches; it still loads, and
  * lookV1() gives its pet the nearest look the new parts can draw.
+ * 3: a cat and a plant wear every part. In schema 2 they ignored some
+ * fields; lookV2() sets those to what the pet looked like.
  */
-export const SCHEMA = 2;
-const OLD_SCHEMAS: readonly number[] = [1];
+export const SCHEMA = 3;
+const OLD_SCHEMAS: readonly number[] = [1, 2];
 
 const TAKES_MAX = 5;
 const TAKE_CHARS = 40;
@@ -173,6 +175,51 @@ function lookV1(raw: unknown): Look {
   return cleanLook(guess) ?? { ...PLAIN_LOOK };
 }
 
+/**
+ * A schema 2 cat had its muzzle, belly and paws in the light shade of its
+ * fur. The skin tone nearest to that: the browns are the very same colour.
+ */
+const MUZZLE_V2: Partial<Record<Look["hair"], Look["skin"]>> = {
+  ginger: "s3",
+  red: "s3",
+  brown: "s4",
+  darkbrown: "s5",
+};
+
+/** The hats whose rim cut off a plant's sprout in schema 2. */
+const CUT_SPROUT_V2: readonly string[] = ["beanie", "cap", "wrap"];
+
+/**
+ * The look of a schema 2 save. A cat was fur and a neckerchief whatever
+ * its clothes said, a plant a terracotta pot with a sprout: what the save
+ * holds in those fields never showed, so it must not turn up now. The
+ * socks are new, in the colour of the top their owner did pick.
+ */
+function lookV2(raw: unknown): Look | null {
+  const look = cleanLook(raw);
+  if (!look || look.species === "human") return look;
+  look.outfit = "kerchief";
+  look.legStyle = "socks";
+  look.legs = look.top;
+  if (look.species === "cat") {
+    look.skin = MUZZLE_V2[look.hair] ?? "s1";
+    return look;
+  }
+  look.skin = "s3";
+  look.build = "slim";
+  look.mobility = "none";
+  // "None" still drew a sprout, but for a hat that cut it off.
+  if (look.hairStyle === "none" && !CUT_SPROUT_V2.includes(look.headwear)) {
+    look.hairStyle = "sprout";
+  }
+  return look;
+}
+
+function lookOf(schema: number, raw: unknown): Look | null {
+  if (schema === 1) return lookV1(raw);
+  return schema === 2 ? lookV2(raw) : cleanLook(raw);
+}
+
 function parse(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -197,7 +244,7 @@ export function restore(
   const schema = num(raw.schema);
   if (schema === null) return m;
   if (schema !== SCHEMA && !OLD_SCHEMAS.includes(schema)) return m;
-  const look = schema === SCHEMA ? cleanLook(raw.look) : lookV1(raw.look);
+  const look = lookOf(schema, raw.look);
   const stats = readStats(raw.stats);
   const battery = num(raw.battery);
   const savedAt = num(raw.savedAt);

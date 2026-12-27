@@ -23,7 +23,7 @@ One drawn piece of a **Look**, such as a hair style, a hat or an outfit.
 _Avoid_: Asset, layer
 
 **Slot**:
-One of the six materials a **Look** recolours: skin, hair, top, legs, accent and gear.
+One of the seven materials a **Look** recolours: skin, hair, top, legs, accent, gear and tone. The last is the picked skin tone, which a cat shows on its muzzle and a plant on its pot; it has nothing to do with the **Tone** of a **Voice**.
 
 **Voice**:
 How a **Pet** sounds when it speaks: one **Tone** and four dials (pitch, size, delivery and pace).

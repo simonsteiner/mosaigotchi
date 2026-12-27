@@ -52,7 +52,7 @@ test("a save round-trips the pet and comes back booting", () => {
   const before = saved();
   const text = serialize(before, T0);
   assert.equal(JSON.parse(text).schema, SCHEMA);
-  assert.equal(SCHEMA, 2);
+  assert.equal(SCHEMA, 3);
 
   const m = restore(text, T0, 5);
   assert.equal(m.state, PetState.Boot);
@@ -76,8 +76,8 @@ test("no save, or one that does not parse, gives a fresh device", () => {
 
 test("a save of another schema or shape gives a fresh device", () => {
   const bad: Record<string, unknown>[] = [
-    { schema: 3 },
-    { schema: "2" },
+    { schema: 4 },
+    { schema: "3" },
     { name: 7 },
     { look: null },
     { look: "mira" },
@@ -160,6 +160,49 @@ test("a schema 1 save keeps the pet and gets a look the parts can draw", () => {
   assert.equal(m.look.outfit, PLAIN_LOOK.outfit);
 });
 
+test("a schema 2 cat or plant looks as it did, whatever its save hid", () => {
+  const v2 = (look: Partial<Record<keyof Look, string>>): Look =>
+    restore(tampered({ schema: 2, look: { ...PLAIN_LOOK, ...look } }), T0, 5)
+      .look;
+  const hidden: Partial<Look> = {
+    skin: "s6",
+    build: "round",
+    outfit: "hoodie",
+    top: "red",
+    legStyle: "skirt",
+    legs: "mint",
+    mobility: "wheelchair",
+  };
+  // A cat ignored its clothes, and showed its build and its chair.
+  const cat = v2({ ...hidden, species: "cat" });
+  assert.equal(cat.outfit, "kerchief");
+  assert.equal(cat.legStyle, "socks");
+  assert.equal(cat.legs, "red");
+  assert.equal(cat.build, "round");
+  assert.equal(cat.mobility, "wheelchair");
+  // Its muzzle was the light shade of its fur, whatever the skin tone.
+  const muzzles = { white: "s1", ginger: "s3", brown: "s4", darkbrown: "s5" };
+  for (const [hair, skin] of Object.entries(muzzles)) {
+    assert.equal(v2({ ...hidden, species: "cat", hair }).skin, skin, hair);
+  }
+  // A plant was a terracotta pot with a sprout, whatever else was picked.
+  const plant = v2({ ...hidden, species: "plant", hairStyle: "none" });
+  assert.deepEqual(
+    [plant.skin, plant.build, plant.outfit, plant.mobility, plant.hairStyle],
+    ["s3", "slim", "kerchief", "none", "sprout"],
+  );
+  assert.equal(v2({ species: "plant", hairStyle: "afro" }).hairStyle, "afro");
+  // These hats cut the sprout off, and it would grow through them now.
+  for (const headwear of ["beanie", "cap", "wrap"]) {
+    const hatted = v2({ species: "plant", hairStyle: "none", headwear });
+    assert.equal(hatted.hairStyle, "none", headwear);
+  }
+  // A person keeps every pick, and so does anybody in a save of today.
+  assert.deepEqual(v2(hidden), { ...PLAIN_LOOK, ...hidden });
+  const now = { ...PLAIN_LOOK, ...hidden, species: "plant" } as Look;
+  assert.deepEqual(restore(tampered({ look: now }), T0, 5).look, now);
+});
+
 test("a schema 1 colour keeps its hue", () => {
   const v1 = (look: Record<string, unknown>): Look =>
     restore(tampered({ schema: 1, look }), T0, 5).look;
@@ -239,6 +282,7 @@ test("garbage of any kind never throws and never half-restores", () => {
     "undefined",
     "true",
     "[1,2,3]",
+    '{"schema":3}',
     '{"schema":2}',
     '{"schema":1}',
     '{"schema":2,"look":{"__proto__":{"skin":"s1"}}}',
