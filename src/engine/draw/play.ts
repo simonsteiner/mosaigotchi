@@ -168,14 +168,15 @@ interface TrickMove {
 }
 
 /**
- * The moves a row of the trick's script can name in its first cell: a
- * somersault, two turns on the spot, and a roll along the floor that
- * comes in from beyond the left edge.
+ * The moves a row of the trick's script can name in its first cell, by
+ * id: a somersault, two turns on the spot, and a roll along the floor
+ * that comes in from beyond the left edge. The word the caption shows for
+ * a move is the row's own, as a gift's row names its prop and its lines.
  */
 export const TRICK_MOVES = {
-  FLIP: { quarters: 4, lift: 8, from: 0 },
-  SPIN: { quarters: 8, lift: 0, from: 0 },
-  ROLL: { quarters: 4, lift: 0, from: -36 },
+  flip: { quarters: 4, lift: 8, from: 0 },
+  spin: { quarters: 8, lift: 0, from: 0 },
+  roll: { quarters: 4, lift: 0, from: -36 },
 } as const satisfies Record<string, TrickMove>;
 
 /** Where the trick's pet is at one moment of its move. */
@@ -215,7 +216,7 @@ export function trickAt(
   ms: number,
 ): TrickPose {
   const moves: Record<string, TrickMove> = TRICK_MOVES;
-  const move = moves[name] ?? TRICK_MOVES.FLIP;
+  const move = moves[name] ?? TRICK_MOVES.flip;
   const p = Math.min(1, Math.max(0, ms / TRICK_MS));
   const quarter = Math.min(move.quarters - 1, Math.floor(p * move.quarters));
   const lift = Math.sin(p * Math.PI) * move.lift;
