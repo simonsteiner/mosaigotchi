@@ -27,7 +27,7 @@ tools/voice/build.sh 1   # into public/voice/1/, needs podman or docker
 
 It takes a few minutes and some 2 GB of downloads the first time, kept in `experiments/voice-build/`. The same pins give the same bytes.
 
-**Changed files need a new number.** Browsers keep them for a year (`public/_headers`), so build into the next folder, delete the old one and raise `BASE` in `src/hal/speech.ts`.
+**Changed files need a new number.** Browsers keep them for a year (`public/_headers`), so build into the next folder and raise `BASE` in `src/hal/speech.ts`. Keep the folder before it until the next change: a page that was open during the deploy still asks for it, and Pages answers a missing file with the start page, which the browser would then keep for a year under that name.
 
 ## Changing how the voices sound
 
