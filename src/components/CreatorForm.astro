@@ -110,7 +110,7 @@ const folds = foldsOf(LOOK_FIELDS);
               return (
                 <div class="pick" data-field={field.key}>
                   <label class="pick-label" for={name}>
-                    {field.label}
+                    <span data-label={field.key}>{field.label}</span>
                     <span class="pick-note" hidden>
                       not seen on this look
                     </span>
@@ -152,7 +152,7 @@ const folds = foldsOf(LOOK_FIELDS);
             return (
               <fieldset class="pick" data-field={field.key}>
                 <legend class="pick-label">
-                  {field.label}
+                  <span data-label={field.key}>{field.label}</span>
                   {kind === "swatch" && (
                     <span
                       class="pick-value"

@@ -83,8 +83,8 @@ const CAST: readonly (readonly [string, Look])[] = [
 /**
  * A short pet that writes its name in the same colour and gets around
  * the same way: bald and bare headed, so its picture ends well under any
- * caption. A plant keeps a leaf on its head whatever it wears, so a
- * person in a top of the leaf's colour stands in for it; `sameTop`
+ * caption. A plant writes its name in its leaves' colour, so a person in a
+ * top of that colour stands in for it; `sameTop`
  * keeps the plant's own top instead, where the scene shows the wardrobe.
  */
 function shortOf(look: Look, sameTop = false): Look {

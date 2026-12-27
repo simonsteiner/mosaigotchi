@@ -234,6 +234,7 @@ export const EXAMPLES: readonly Example[] = [
     look: {
       ...BASE,
       species: "cat",
+      skin: "s2",
       hair: "grey",
       headwear: "beanie",
       accent: "orange",
@@ -241,7 +242,10 @@ export const EXAMPLES: readonly Example[] = [
       glasses: "round",
       gear: "yellow",
       build: "small",
+      outfit: "kerchief",
       top: "red",
+      legStyle: "socks",
+      legs: "yellow",
     },
   },
   {
@@ -252,10 +256,15 @@ export const EXAMPLES: readonly Example[] = [
     look: {
       ...BASE,
       species: "plant",
+      skin: "s3",
       hair: "green",
       hairStyle: "sprout",
       eyes: "relaxed",
+      outfit: "sweater",
       top: "orange",
+      accent: "blue",
+      legStyle: "socks",
+      legs: "red",
     },
   },
 ];

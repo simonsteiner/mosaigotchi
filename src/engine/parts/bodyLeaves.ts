@@ -1,15 +1,15 @@
-// The plant's body in each pose: the pot and one leaf a side. The leaves
-// do what arms do; the pot rocks from side to side for a step.
+// The plant's leaves in each pose, one a side: they do what arms do, on
+// foot and in a wheelchair alike.
 
 import type { Part, PoseId } from "../types.ts";
-import type { BodyLayers } from "./bodies.ts";
-import { flipped, moved } from "./bodyOps.ts";
+import { flipped } from "./bodyOps.ts";
+import type { Point } from "./bodyPose.ts";
 import * as PLANT from "./bodyPlant.ts";
 
 interface Leaf {
   readonly sides: readonly [Part, Part];
   /** The tip, from the head's corner. */
-  readonly tip: { readonly x: number; readonly y: number };
+  readonly tip: Point;
 }
 
 const leaf = (p: Part, x: number, y: number): Leaf => ({
@@ -54,18 +54,15 @@ const POSES: Readonly<Record<PoseId, readonly [Pair, Pair]>> = {
   ],
 };
 
-/** The plant's parts in draw order: see bodyLayers. */
-export function leafLayers(pose: PoseId, frame: 0 | 1): BodyLayers {
+/** A plant's two leaves in a pose, and the tip that holds things. */
+export function leavesOf(
+  pose: PoseId,
+  frame: 0 | 1,
+): { readonly left: Part; readonly right: Part; readonly tip: Point } {
   const [left, right] = POSES[pose][frame];
-  const rock = pose === "walk" || pose === "dance" ? (frame === 0 ? -1 : 1) : 0;
   return {
-    back: [],
-    front: [
-      moved(PLANT.POT, rock, 0),
-      LEAVES[left].sides[0],
-      LEAVES[right].sides[1],
-    ],
-    hand: LEAVES[right].tip,
-    turn: pose === "lie",
+    left: LEAVES[left].sides[0],
+    right: LEAVES[right].sides[1],
+    tip: LEAVES[right].tip,
   };
 }

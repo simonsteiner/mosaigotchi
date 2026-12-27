@@ -115,7 +115,7 @@ function lookBlock(): string[] {
     " * its feature line (PX_LINE) and its blush (PX_BLUSH). HAIR: hair,",
     " * fur and leaves. CLOTH: top, legs, accent (headwear) and gear. IRIS:",
     " * one colour (PX_IRIS). paintOf() in src/engine/palette.ts picks the",
-    " * six ramps of a look from these; the firmware ports it by hand, with",
+    " * seven ramps of a look from these; the firmware ports it by hand, with",
     " * its rules for a brown on a brown skin (hairOn), for fur and leaves",
     " * (coatOf, leafOf, tuftOf, coatBlush) and for PX_PATCH: three steps",
     " * up the skin chain from a tone's fill, a coat's own rim light.",

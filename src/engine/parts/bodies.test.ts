@@ -44,10 +44,6 @@ function bodies(): Look[] {
     for (const build of ids(BUILD)) {
       for (const mobility of ids(MOBILITY)) {
         const base = { ...PLAIN, species, build, mobility };
-        if (species !== "human") {
-          out.push(base);
-          continue;
-        }
         for (const outfit of ids(OUTFIT)) {
           for (const legStyle of ids(LEG_STYLE)) {
             out.push({ ...base, outfit, legStyle });
@@ -140,7 +136,7 @@ test("walking and dancing have two different frames", () => {
 
 test("only a pet that can lie down is turned over", () => {
   for (const look of bodies()) {
-    const seated = look.species !== "plant" && look.mobility === "wheelchair";
+    const seated = look.mobility === "wheelchair";
     assert.equal(
       bodyLayers(look, "lie", 0).turn,
       !seated,
@@ -227,6 +223,40 @@ test("a cat's tail stays beside its own body", () => {
     const look: Look = { ...PLAIN, species: "cat", build };
     const box = boxOf(bodyLayers(look, "stand", 0).back);
     assert.ok(box.x0 >= -8, `${build}: tail starts at ${box.x0}`);
+  }
+});
+
+test("every outfit and leg wear is its own picture on every species", () => {
+  for (const species of ids(SPECIES)) {
+    for (const mobility of ids(MOBILITY)) {
+      for (const build of ids(BUILD)) {
+        const seen = new Set<string>();
+        for (const outfit of ids(OUTFIT)) {
+          for (const legStyle of ids(LEG_STYLE)) {
+            const look = { ...PLAIN, species, mobility, build };
+            const worn: Look = { ...look, outfit, legStyle };
+            seen.add(petImage(worn, "neutral", "stand").img.data.join());
+          }
+        }
+        const all = ids(OUTFIT).length * ids(LEG_STYLE).length;
+        assert.equal(seen.size, all, `${species} ${mobility} ${build}`);
+      }
+    }
+  }
+});
+
+test("a dressed pot keeps a lip and a foot of bare clay", () => {
+  for (const build of ids(BUILD)) {
+    for (const outfit of ids(OUTFIT)) {
+      const look: Look = { ...PLAIN, species: "plant", build, outfit };
+      const flat = { edge: false, rim: false } as const;
+      const pet = petImage(look, null, "stand", flat);
+      const clay = paintOf(look).ramps[6]!;
+      const where = `${build} ${outfit}`;
+      assert.ok(count(pet, clay, 0, HEAD_Y + 32, HEAD_Y + 35) >= 40, where);
+      if (OUTFIT[outfit] === OUTFIT.tunic) continue; // its hem hangs over
+      assert.ok(count(pet, clay, 0, HEAD_Y + 42, HEAD_Y + 44) >= 20, where);
+    }
   }
 });
 

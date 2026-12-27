@@ -8,10 +8,18 @@ import { petImage } from "../engine/draw/pet.ts";
 import {
   EXAMPLES,
   LOOK_FIELDS,
+  PLAIN_LOOK,
   randomLook,
   type Look,
 } from "../engine/looks.ts";
-import { foldNote, idleFieldsOf, idleOptions, starterOf } from "./lookForm.ts";
+import type { PoseId } from "../engine/types.ts";
+import {
+  foldNote,
+  idleFieldsOf,
+  idleOptions,
+  labelOf,
+  starterOf,
+} from "./lookForm.ts";
 
 function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -66,6 +74,77 @@ test("what kind of pet it is always shows", () => {
   }
 });
 
+const SPECIES = ["human", "cat", "plant"] as const;
+/** A look that wears something in every colour. */
+const WORN: Look = {
+  ...PLAIN_LOOK,
+  hairStyle: "crop",
+  headwear: "headband",
+  glasses: "round",
+};
+
+test("every option of every field shows on every species", () => {
+  for (const species of SPECIES) {
+    const look: Look = { ...WORN, species };
+    for (const field of LOOK_FIELDS) {
+      const seen = new Map<string, string>();
+      for (const o of field.options) {
+        const key = drawn(look, field.key, o.id).join();
+        const where = `${species} ${field.key}: ${o.id} is ${seen.get(key)}`;
+        assert.ok(!seen.has(key), where);
+        seen.set(key, o.id);
+      }
+    }
+  }
+});
+
+test("only what is covered or has nothing to colour is ever idle", () => {
+  const colours = ["accent", "gear", "hair"];
+  const covered = ["hairStyle", "earrings"];
+  const wraps = ["hijab", "turban"];
+  for (let seed = 0; seed < 60; seed++) {
+    const look = randomLook(seed);
+    for (const key of idleFieldsOf(idleOptions(look))) {
+      const why = `${key} on ${JSON.stringify(look)}`;
+      if (colours.includes(key)) continue;
+      assert.ok(covered.includes(key) && wraps.includes(look.headwear), why);
+    }
+  }
+});
+
+test("a field that is not seen shows in no other pose either", () => {
+  const poses: readonly PoseId[] = ["cheer", "walk", "lie"];
+  const looks = [
+    ...EXAMPLES.map((ex) => ex.look),
+    ...SPECIES.map((species): Look => ({
+      ...WORN,
+      species,
+      headwear: "hijab",
+    })),
+  ];
+  for (const look of looks) {
+    for (const key of idleFieldsOf(idleOptions(look))) {
+      const field = LOOK_FIELDS.find((f) => f.key === key)!;
+      for (const pose of poses) {
+        const now = petImage(look, "happy", pose).img.data;
+        for (const o of field.options) {
+          const other = { ...look, [key]: o.id } as Look;
+          const then = petImage(other, "happy", pose).img.data;
+          assert.ok(same(now, then), `${key} ${o.id} in ${pose}`);
+        }
+      }
+    }
+  }
+});
+
+test("a field is named after what it colours on the species", () => {
+  const skin = LOOK_FIELDS.find((f) => f.key === "skin")!;
+  const names = SPECIES.map((species) => labelOf(skin, { ...WORN, species }));
+  assert.deepEqual(names, ["Skin", "Muzzle and paws", "Pot"]);
+  const eyes = LOOK_FIELDS.find((f) => f.key === "eyes")!;
+  assert.equal(labelOf(eyes, { ...WORN, species: "cat" }), "Eye shape");
+});
+
 test("a colour with nothing to colour is idle, and wakes with its part", () => {
   // Found by looking, not by knowing the parts: a starter with an idle
   // colour field, and the pick field whose other option brings it back.
@@ -113,16 +192,10 @@ test("an idle option is one that would change nothing if it were picked", () => 
 });
 
 test("a single option can rest in a field that otherwise shows", () => {
-  // Found by looking: some starter has a field with an option that shows
-  // and one that does not (a mark under the hair, say).
-  const partly = EXAMPLES.some((ex) => {
-    const idle = idleOptions(ex.look);
-    const fields = idleFieldsOf(idle);
-    return LOOK_FIELDS.some(
-      (f) => !fields.has(f.key) && (idle.get(f.key)?.size ?? 0) > 0,
-    );
-  });
-  assert.equal(partly, true);
+  // The button of a cap is all rim light, and yellow and green share one.
+  const idle = idleOptions({ ...PLAIN_LOOK, headwear: "cap", gear: "yellow" });
+  assert.deepEqual([...idle.get("gear")!], ["green"]);
+  assert.equal(idleFieldsOf(idle).has("gear"), false);
 });
 
 test("a fold says how many of its fields are not seen", () => {

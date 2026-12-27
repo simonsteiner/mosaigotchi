@@ -13,8 +13,16 @@ export const SCREEN = 80;
 /** An index into the fixed 32 colour palette (palette.ts): 0 to 31. */
 export type ColorIndex = number;
 
-/** The six materials a look recolours, in slot order. */
-export const SLOTS = ["skin", "hair", "top", "legs", "accent", "gear"] as const;
+/** The seven materials a look recolours, in slot order. */
+export const SLOTS = [
+  "skin",
+  "hair",
+  "top",
+  "legs",
+  "accent",
+  "gear",
+  "tone",
+] as const;
 export type SlotName = (typeof SLOTS)[number];
 
 /**
@@ -30,22 +38,24 @@ export const PX = {
   Legs: 41,
   Accent: 44,
   Gear: 47,
+  /** The picked skin tone itself: muzzle and paws, or the clay of a pot. */
+  Tone: 50,
   /** The skin tone's feature line: brows, closed mouths. */
-  Line: 50,
+  Line: 53,
   /** The skin tone's blush. */
-  Blush: 51,
+  Blush: 54,
   /** The look's iris colour. */
-  Iris: 52,
+  Iris: 55,
   /** A soft shadow: darkens whatever is under it by one step. */
-  Shade: 53,
+  Shade: 56,
   /** A patch of lighter skin, fur or leaf: the look's patch colour. */
-  Patch: 54,
+  Patch: 57,
   Clear: 255,
 } as const;
 
 /** First slot code; code = SLOT_BASE + slot * 3 + shade. */
 export const SLOT_BASE = 32;
-export const SLOT_END = 50;
+export const SLOT_END = 53;
 
 export interface SpriteFrame {
   readonly w: number;
@@ -136,6 +146,8 @@ export interface LookOption {
 export interface LookField {
   readonly key: keyof Look;
   readonly label: string;
+  /** What the field is called on a species where it colours something else. */
+  readonly labelOn?: Partial<Record<HeadLook["species"], string>>;
   /** "swatch": a row of colours. "pick": a list of named parts. */
   readonly kind: "swatch" | "pick";
   readonly options: readonly LookOption[];

@@ -20,7 +20,7 @@ import {
   rgbOf,
   tuftOf,
 } from "./palette.ts";
-import type { Look } from "./types.ts";
+import { SLOTS, type Look } from "./types.ts";
 
 const SKINS = Object.keys(SKIN) as (keyof typeof SKIN)[];
 const HAIRS = Object.keys(HAIR_COLORS) as (keyof typeof HAIR_COLORS)[];
@@ -112,6 +112,15 @@ test("a face reads on every coat and every leaf", () => {
   }
 });
 
+test("the picked skin tone is a colour of its own on every species", () => {
+  for (const species of ["human", "cat", "plant"] as const) {
+    for (const skin of SKINS) {
+      const ramps = paintOf({ ...PLAIN_LOOK, species, skin }).ramps;
+      assert.deepEqual(ramps[SLOTS.indexOf("tone")], SKIN[skin].ramp);
+    }
+  }
+});
+
 test("a human's features read on its tone", () => {
   for (const skin of SKINS) {
     const p = paintOf({ ...PLAIN_LOOK, skin });
@@ -136,7 +145,7 @@ test("an unknown id falls back to a colour, never to nothing", () => {
     gear: "constructor",
     iris: "x",
   });
-  assert.equal(odd.ramps.length, 6);
+  assert.equal(odd.ramps.length, SLOTS.length);
   for (const ramp of odd.ramps) {
     assert.equal(ramp.length, 3);
     for (const c of ramp) assert.ok(c >= 0 && c < PALETTE.length);

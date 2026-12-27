@@ -66,6 +66,46 @@ export const LEG_BARE = part(
   `,
 );
 
+/** A leg in a knee sock with a white stripe, below short shorts. 7 x 12. */
+export const LEG_SOCKS = part(
+  21,
+  44,
+  `
+    llllllq
+    llllllq
+    qqqqqqq
+    .ssssz.
+    .ssssz.
+    .LLLLL.
+    .llllq.
+    .wwwwg.
+    .llllq.
+    .llllq.
+    .llllq.
+    .llllq.
+  `,
+);
+
+/** The same sock on a bare leg: a cat or a plant wears no shorts to it. 7 x 12. */
+export const LEG_SOCKS_BARE = part(
+  21,
+  44,
+  `
+    .ssssz.
+    .ssssz.
+    .ssssz.
+    .ssssz.
+    .ssssz.
+    .LLLLL.
+    .llllq.
+    .wwwwg.
+    .llllq.
+    .llllq.
+    .llllq.
+    .llllq.
+  `,
+);
+
 /**
  * A prosthetic leg below shorts: a short socket in the gear colour at
  * the knee, the joint with its bolt, then the metal pylon down to the
@@ -99,6 +139,26 @@ export const LEG_PROSTHESIS_BARE = part(
     .ssssz.
     .ssssz.
     .ssssz.
+    .ssssz.
+    .12223.
+    .12223.
+    .gGeGG.
+    ..gG...
+    ..gG...
+    ..gG...
+    ..gG...
+    ..gG...
+  `,
+);
+
+/** The same leg below short shorts; the sock is on the other foot. 7 x 12. */
+export const LEG_PROSTHESIS_SOCKS = part(
+  21,
+  44,
+  `
+    llllllq
+    llllllq
+    qqqqqqq
     .ssssz.
     .12223.
     .12223.
@@ -156,14 +216,14 @@ export const SHOE_PYLON = part(
   `,
 );
 
-/** A cat's foot. 8 x 3. */
+/** A cat's foot, in the picked skin tone. 8 x 3. */
 export const PAW = part(
   21,
   56,
   `
-    .ssssss.
-    SSSSSSSs
-    SzSSzSSz
+    .YYYYYY.
+    XXXXXXXY
+    XZXXZXXZ
   `,
 );
 
@@ -218,5 +278,41 @@ export const SEAT_BARE = part(
     ..ssssz.
     ..wwwwg.
     ..wwwwg.
+  `,
+);
+
+/** A seated leg in short shorts and a knee sock. 8 x 10. */
+export const SEAT_SOCKS = part(
+  20,
+  44,
+  `
+    lllllllq
+    lllllllq
+    qqqqqqqq
+    .ssssssz
+    .zzzzzzz
+    ..LLLLL.
+    ..llllq.
+    ..wwwwg.
+    ..llllq.
+    ..llllq.
+  `,
+);
+
+/** A seated leg in a knee sock alone. 8 x 10. */
+export const SEAT_SOCKS_BARE = part(
+  20,
+  44,
+  `
+    .ssssssz
+    .ssssssz
+    .ssssssz
+    .ssssssz
+    .zzzzzzz
+    ..LLLLL.
+    ..llllq.
+    ..wwwwg.
+    ..llllq.
+    ..llllq.
   `,
 );

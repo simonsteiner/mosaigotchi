@@ -1,36 +1,111 @@
-// The plant's body: a terracotta pot with a lip in the top colour, and
-// two leaves that do what arms do. A leaf is the one on the screen's right
-// (bodies.ts mirrors it). Offsets are from the top left corner of the
-// head.
+// The plant's body: one pot per build, its clay in the picked skin tone,
+// roots for feet, and two leaves that do what arms do. bodies.ts dresses
+// the pot between its lip and its foot. A leaf is the one on the screen's
+// right (bodyLeaves.ts mirrors it). Offsets are from the top left corner
+// of the head.
 
 import { part } from "../sprite.ts";
 
-/**
- * The pot: terracotta with one shade band, its whole lip glazed in the
- * top colour, so a change of outfit shows on a plant. 30 x 18.
- */
-export const POT = part(
-  4,
-  31,
+/** Pot: small build: a slim cup. 22 x 15. */
+export const POT_SMALL = part(
+  8,
+  30,
   `
-    .TTTTTTTTTTTTTTTTTTTTTTTTTTyy.
-    ttttttttttttttttttttttttttttyy
-    ttttttttttttttttttttttttttttyy
-    ttttttttttttttttttttttttttttyy
-    ttttttttttttttttttttttttttttyy
-    .yyyyyyyyyyyyyyyyyyyyyyyyyyyy.
-    ..FFFFFFFFFFFFFFFFFFFFFFFFII..
-    ..FFFFFFFFFFFFFFFFFFFFFFFFII..
-    ..FFFFFFFFFFFFFFFFFFFFFFFFII..
-    ...FFFFFFFFFFFFFFFFFFFFFFII...
-    ...FFFFFFFFFFFFFFFFFFFFFFII...
-    ...FFFFFFFFFFFFFFFFFFFFFFII...
-    ....FFFFFFFFFFFFFFFFFFFFII....
-    ....FFFFFFFFFFFFFFFFFFFFII....
-    ....FFFFFFFFFFFFFFFFFFFFII....
-    .....FFFFFFFFFFFFFFFFFFII.....
-    .....FFFFFFFFFFFFFFFFIIII.....
-    ......IIIIIIIIIIIIIIIIII......
+    .XXXXXXXXXXXXXXXXXXZZ.
+    XYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYZZ
+    .ZZZZZZZZZZZZZZZZZZZZ.
+    ..XXYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYZZZ..
+    ...XXYYYYYYYYYYYZZZ...
+    ...XYYYYYYYYYYZZZZZ...
+    ...XYYYYYYYYYYZZZZZ...
+    ....ZZZZZZZZZZZZZZ....
+  `,
+);
+
+/** Pot: slim build: the classic flower pot. 28 x 15. */
+export const POT_SLIM = part(
+  5,
+  30,
+  `
+    .XXXXXXXXXXXXXXXXXXXXXXXXZZ.
+    XYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    .ZZZZZZZZZZZZZZZZZZZZZZZZZZ.
+    ..XXYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYZZZ..
+    ...XXYYYYYYYYYYYYYYYYYZZZ...
+    ...XXYYYYYYYYYYYYYYYYYZZZ...
+    ...XXYYYYYYYYYYYYYYYYYZZZ...
+    ....XYYYYYYYYYYYYYYZZZZZ....
+    ....XYYYYYYYYYYYYYYZZZZZ....
+    .....ZZZZZZZZZZZZZZZZZZ.....
+  `,
+);
+
+/** Pot: round build: a bowl. 32 x 15. */
+export const POT_ROUND = part(
+  3,
+  30,
+  `
+    ....XXXXXXXXXXXXXXXXXXXXXXZZ....
+    ...XYYYYYYYYYYYYYYYYYYYYYYYZZ...
+    ...XYYYYYYYYYYYYYYYYYYYYYYYZZ...
+    ...XYYYYYYYYYYYYYYYYYYYYYYYZZ...
+    ...XYYYYYYYYYYYYYYYYYYYYYYYZZ...
+    ....ZZZZZZZZZZZZZZZZZZZZZZZZ....
+    .XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ.
+    XXYYYYYYYYYYYYYYYYYYYYYYYYYYYZZZ
+    XXYYYYYYYYYYYYYYYYYYYYYYYYYYYZZZ
+    XXYYYYYYYYYYYYYYYYYYYYYYYYYYYZZZ
+    XXYYYYYYYYYYYYYYYYYYYYYYYYYYYZZZ
+    .XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ.
+    ..XYYYYYYYYYYYYYYYYYYYYYYZZZZZ..
+    ..XYYYYYYYYYYYYYYYYYYYYYYZZZZZ..
+    ....ZZZZZZZZZZZZZZZZZZZZZZZZ....
+  `,
+);
+
+/** Pot: broad build: a wide planter. 34 x 15. */
+export const POT_BROAD = part(
+  2,
+  30,
+  `
+    .XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXZZ.
+    XYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    XYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYZZ
+    .ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ.
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ..XXYYYYYYYYYYYYYYYYYYYYYYYYYZZZ..
+    ...XYYYYYYYYYYYYYYYYYYYYYYZZZZZ...
+    ...XYYYYYYYYYYYYYYYYYYYYYYZZZZZ...
+    ....ZZZZZZZZZZZZZZZZZZZZZZZZZZ....
+  `,
+);
+
+/** Feet of a plant: a knot of roots, toes to the right. 8 x 3. */
+export const ROOTS = part(
+  21,
+  56,
+  `
+    .hhhhhj.
+    hhhjhhhj
+    hj.hj.hj
   `,
 );
 
