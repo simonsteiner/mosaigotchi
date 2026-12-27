@@ -314,6 +314,13 @@ export function emitFx(
   p.floor = floor;
   const period = PERIOD[fx];
   if (p.fx !== fx) {
+    // Rain ends with its effect: a drop left in the air would land on a
+    // floor that is no longer there.
+    if (p.fx === "rain") {
+      for (const q of p.list) {
+        if (q.kind === K.Rain || q.kind === K.Splash) q.life = 0;
+      }
+    }
     // A full period banked, so a new effect shows on its first tick.
     p.fx = fx;
     p.acc = period;

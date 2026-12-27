@@ -119,12 +119,18 @@ test("a drop ends on the floor, with a splash of one frame", () => {
   assert.ok(splashes > 100, `${splashes} splashes in six seconds`);
 });
 
-test("rain stops when the effect does, and a new scene clears the air", () => {
+test("rain ends with its effect, at once, and a new scene clears the air", () => {
   const p = createParticles();
   run("rain", 2000, p);
-  const after = run("none", 1500, p);
+  // No drop is left to land on a floor that is gone.
+  const after = run("none", TICK_MS, p);
   assert.equal(p.list.filter((q) => q.life > 0).length, 0);
-  assert.ok(after.frames.at(-1)!.every((c) => c === 0));
+  assert.ok(after.frames[0]!.every((c) => c === 0));
+  // Anything else that is in the air stays there.
+  run("confetti", 300, p);
+  run("none", TICK_MS, p);
+  assert.ok(p.list.filter((q) => q.life > 0).length > 0);
+  clearParticles(p);
   run("rain", 500, p);
   clearParticles(p);
   assert.equal(p.list.filter((q) => q.life > 0).length, 0);
@@ -201,7 +207,7 @@ test("it rains on the goodbye, from the walk to the note", () => {
   for (let y = 0; y < view.cap; y++) {
     assert.deepEqual(rowOf(fb, y), dryRow(m, view, y), `row ${y}`);
   }
-  while (m.stateMs < 7700 + 1300) tick();
+  while (m.stateMs < 7700 + 2 * TICK_MS) tick();
   assert.ok(m.stage.big.startsWith("KEEP"));
   assert.equal(m.stage.fx, "none");
   assert.equal(view.parts.list.filter((q) => q.life > 0).length, 0);
