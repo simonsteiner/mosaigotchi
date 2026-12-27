@@ -2,9 +2,9 @@
 
 A design for adding activities (a game, a care action, a gag with a touch in it) without editing the engine in ten places. Written on 2026-12-26, next to [reel-gaps.md](reel-gaps.md), whose plan adds several. Steps 1 to 3 of its plan are built (see "Steps"), with the soup as the first folder; steps 4 to 6 are still a design.
 
-## What an activity costs today
+## What an activity cost before the steps
 
-The soup is four states. It is spread over twelve files:
+The soup is four states. Before step 1 it was spread over twelve files:
 
 | File | What went in |
 |---|---|
@@ -21,7 +21,7 @@ The soup is four states. It is spread over twelve files:
 | `components/LabDrawer.astro` | A button |
 | `accepts.test.ts` | Holds the blow rule to the engine |
 
-Each of those files holds a switch or a list over states. What one activity is cannot be read in one place, and a forgotten list shows only when a test happens to cover it.
+Each of those files held a switch or a list over states. What one activity is could not be read in one place, and a forgotten list showed only when a test happened to cover it. The steps below take them away one at a time.
 
 ## The idea
 
@@ -138,10 +138,10 @@ The interface is what the tests cross. Four generic tests replace a list of spec
 
 Each step replaces what it supersedes; nothing is layered on top of the old switches. The tests pass after each.
 
-1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK` and `STYLE` move to data. No behaviour changes. Built, narrower than drawn above in two places: `on` takes the three touches only (a breath or a shake that leads on comes with `fill`, its first user), and `Deed` has no `still` and `quiet` yet (they come with the first activity that asks for one). `doing()` is in `activities/activity.ts`; the soup asks it for the breath and the state machine for the shake. `activities/activity.test.ts` holds every `on` to the engine.
+1. **`on` in `Script`, `doing()`, derived `acceptsOf`.** The input rules of `HICCUP`, `CHORE`, `PAT_ASK`, `STYLE`, `BOOP` and `PAT_END` move to data. No behaviour changes. Built, narrower than drawn above in three places: `on` takes the three touches only (a breath or a shake that leads on comes with `fill`, its first user), `Deed` has no `still` and `quiet` yet (they come with the first activity that asks for one), and only the soup (for the breath) and the state machine (for the shake) ask `doing()`: `onInput` and `acceptsOf` read `on` from the script, and the touch branch of `doing()` waits for `fill`. `doing()` is in `activities/activity.ts`. `activities/activity.test.ts` holds every `on` to the engine.
 2. **`extra` as a stage field.** The switch over states in `draw/extras.ts` goes. Built: a beat says `extra: "bubble"`, and `"none"` takes it away again, which is how the return's cloud ends with the sulk and the wink's sparkle after 600 ms. Only the hiccup's hop still goes by the state there: it moves the pet, and leaves with the gags.
 3. **The `Activity` type and the table,** with the soup as the first folder. `scratch` replaces `heat`. The lab, the menu, the gag pool and the sheets read the table. Built. Until step 5 has moved the rest, the core keeps its own lists (`CORE_MENU`, `CORE_GAGS`, the lab's in `app/labScenes.ts`, the sheets' in `scripts/shot.ts`), and `placed` in `index.ts` puts the activities' items in: an entry state in a core list marks the place of that activity's item, and an activity no list names goes last. So the soup is third in the menu as before, and a seed picks the same gags. Still outside the soup's folder: its four ids, its two lines in `index.ts` and `scripts.ts`, the three places it keeps in those lists, `blow` in `accepts.ts` (until `fill`), and the two numbers its picture remembers between frames (`View`).
-4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together.
+4. **`fill`,** with the soup as its first user. A second user (see the new activities in `reel-gaps.md`) is what proves the shape, so this step and that activity go together. A `fill` by a shake needs a count of its own: `m.shakeMs` runs only in a state that takes a shake, and a state that is not to be interrupted takes none, so `doing(m, "shake")` is never true there.
 5. **The rest move over** one at a time: feed, pat, shake, the visit, space and leaving, the joke, the gags.
 6. **`AGENTS.md`** gets the new rule for adding an activity, and its rule about `dialogue.ts` and `gags.ts` names every `lines.ts` instead.
 

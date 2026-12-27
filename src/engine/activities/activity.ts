@@ -1,8 +1,10 @@
 // What an activity is, and what an owner does to the device. An activity
 // is a row of the table in index.ts: its scripts, and the code its scripts
-// cannot say (a tick, a picture of its own). doing() says whether the owner
-// does a deed in this tick: a script names the touch that leads on (`on`
-// in Script), the soup asks for a breath, the state machine for a shake.
+// cannot say (a tick, a picture of its own). `doing` says whether the
+// owner does a deed in this tick: the soup asks it for a breath and the
+// state machine for a shake. A touch that leads on is not asked for here:
+// `onInput` reads it from the script (`on` in Script) as the event comes
+// in. The touch branch waits for `fill`, which counts a deed tick by tick.
 // docs/activities.md has where this folder is going.
 
 import type { View } from "../draw/view.ts";
@@ -75,7 +77,9 @@ export interface Activity {
 /**
  * True when the owner does `deed` in this tick: a touch is one of the
  * tick's events, a breath is the microphone over its level, and a shake is
- * one that has lasted (the state machine counts it in `m.shakeMs`).
+ * one that has lasted. The state machine counts that in `m.shakeMs`, and
+ * only in a state that takes a shake: one that is not to be interrupted
+ * never sees a shake here.
  */
 export function doing(
   m: PetModel,

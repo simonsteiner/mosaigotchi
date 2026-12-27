@@ -31,7 +31,6 @@ export const GAG_SCRIPTS = {
         extra: "bubble",
         caption: "{N} OVERTHINKS",
         face: "down",
-        prop: "bubble",
         sfx: "blip",
       },
       {
@@ -140,7 +139,6 @@ export const GAG_SCRIPTS = {
         extra: "speech",
         caption: "{N} HAS A TAKE",
         face: "smug",
-        prop: "speech",
         sfx: "select",
       },
       { at: 1400, big: "{V0}", say: "{V0}", tone: C.Yellow },
