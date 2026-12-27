@@ -90,11 +90,13 @@ test("every way of the trick names a move, and each move has a way", () => {
   const named = ROWS.map((row) => row[0]!);
   for (const name of named) assert.ok(Object.hasOwn(TRICK_MOVES, name), name);
   assert.deepEqual([...new Set(named)].sort(), Object.keys(TRICK_MOVES).sort());
-  // The caption says which one it was.
+  // The caption says which one it was, in the row's own word: no id of a
+  // move is on the screen.
   ROWS.forEach((row, v) => {
     const m = trick(v);
-    assert.equal(fill("{V0}", m), row[0]);
-    assert.ok(m.stage.caption.endsWith(row[0]!), m.stage.caption);
+    assert.equal(fill("{V1}", m), row[1]);
+    assert.ok(m.stage.caption.endsWith(` A ${row[1]!}`), m.stage.caption);
+    assert.ok(!m.stage.caption.includes(row[0]!), m.stage.caption);
   });
   // The bow comes when the move is over.
   const bow = SCRIPTS[S.Trick].beats.find((b) => b.pose === "cheer");
@@ -125,10 +127,10 @@ test("the picture is the pet where the pose says it is", () => {
 });
 
 test("the flip is the one that leaves the floor, and turns once", () => {
-  assert.ok(TRICK_MOVES.FLIP.lift > 0);
-  assert.equal(TRICK_MOVES.SPIN.lift + TRICK_MOVES.ROLL.lift, 0);
+  assert.ok(TRICK_MOVES.flip.lift > 0);
+  assert.equal(TRICK_MOVES.spin.lift + TRICK_MOVES.roll.lift, 0);
   for (const { look, name } of EXAMPLES) {
-    const { poses } = watch("FLIP", look);
+    const { poses } = watch("flip", look);
     assert.deepEqual(quarters(poses), [0, 1, 2, 3], name);
     for (const p of poses) {
       assert.equal(p.mid, PET_CX, `${name}: it stays where it stands`);
@@ -143,7 +145,7 @@ test("the flip is the one that leaves the floor, and turns once", () => {
 
 test("the spin turns twice where it stands", () => {
   for (const { look, name } of EXAMPLES) {
-    const { poses } = watch("SPIN", look);
+    const { poses } = watch("spin", look);
     assert.deepEqual(quarters(poses), [0, 1, 2, 3, 4, 5, 6, 7], name);
     for (const p of poses) {
       assert.equal(p.mid, PET_CX, name);
@@ -152,7 +154,7 @@ test("the spin turns twice where it stands", () => {
     }
   }
   // Twice round: the picture of the first quarter comes back in the fifth.
-  const { frames } = watch("SPIN");
+  const { frames } = watch("spin");
   const n = frames.length;
   const at = (p: number): FrameBuffer => frames[Math.floor(p * n)]!;
   assert.deepEqual(at(0.05), at(0.55));
@@ -161,7 +163,7 @@ test("the spin turns twice where it stands", () => {
 
 test("the roll comes in from the left and never rolls back", () => {
   for (const { look, name } of EXAMPLES) {
-    const { poses } = watch("ROLL", look);
+    const { poses } = watch("roll", look);
     assert.deepEqual(quarters(poses), [0, 1, 2, 3], name);
     const first = poses[0]!;
     const last = poses.at(-1)!;
@@ -179,7 +181,7 @@ test("the roll comes in from the left and never rolls back", () => {
 test("a rolling pet lies on the floor, with its shadow and its dust", () => {
   const puff = EMOTES.puff;
   for (const { look, name } of EXAMPLES) {
-    const { poses, frames } = watch("ROLL", look);
+    const { poses, frames } = watch("roll", look);
     let dusty = 0;
     poses.forEach((p, i) => {
       const at = `${name}, tick ${i}`;
