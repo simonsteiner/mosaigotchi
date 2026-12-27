@@ -16,7 +16,7 @@ Most of what the reel shows has a counterpart of our own.
 | A question about the pet's own work, with a wrong answer that hurts | `JOKE_TELL`, `JOKE_ASK`, `JOKE_YES`, `JOKE_NO` |
 | A declaration of love | `ADORE` |
 | A present | `GIFT`: a rock, a sock, a key or a leaf, each with its own lines |
-| A silly show of skill, a dance | `TRICK`, `DANCE` |
+| A silly show of skill, a dance | `TRICK`: a flip, a spin or a roll, each with its own lines; `DANCE` |
 | A bodily mishap | `HICCUP`, which the owner can cure |
 | A second pet comes by | `VISIT`, one of four conversations |
 | Shaking the device | `SHAKE`, `DIZZY` |
@@ -96,7 +96,7 @@ The reel uses each sensor one way. The same patterns turned around give activiti
 | Love, unasked | A declaration | `ADORE` | Have |
 | It names its own insecurity | A caption | `OVERTHINK`, the mood lines | Have |
 | A grand gesture with a flaw | A present got the wrong way | `GIFT`, four finds, each with a flaw of its own | Have |
-| A show of skill nobody asked for | A spin, a dance | `TRICK` (one flip), `DANCE` | Variants of the trick, a spin among them |
+| A show of skill nobody asked for | A spin, a dance | `TRICK` (a flip, a spin or a roll), `DANCE` | Have |
 | Two pets who cannot say it | One word each | `VISIT`, four conversations | Have; the greeting is device 7 |
 | The pet has a job | At a laptop | `DEPLOY`, `SCROLL` | Have |
 | Melodrama about the battery | Dying | `BATTERY_LOW` | Have |

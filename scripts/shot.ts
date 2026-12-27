@@ -4,7 +4,8 @@
 // A screen is drawn at device size: 6 px a cell, 480 px across. A sheet is
 // four screens wide and three high, so it can be read without zooming; a
 // state fills one row, or two when it has a lot to show, and time runs left
-// to right. The gift and the visit get that for each of their variants. Writes shots/<name>.png (a .ppm when ffmpeg is not installed).
+// to right. The gift, the visit and the trick get that for each of their
+// variants. Writes shots/<name>.png (a .ppm when ffmpeg is not installed).
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
@@ -61,7 +62,11 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
 ]);
 
 /** States that get rows for every variant: each is a scene of its own. */
-const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([S.Gift, S.Visit]);
+const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([
+  S.Gift,
+  S.Visit,
+  S.Trick,
+]);
 
 /** Exact moments to catch, for a state whose best frame is brief. */
 const MARKS: Partial<Record<PetStateId, number[]>> = {

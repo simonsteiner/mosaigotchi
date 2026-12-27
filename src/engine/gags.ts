@@ -262,18 +262,37 @@ export const GAG_SCRIPTS = {
   },
   [PetState.Trick]: {
     ms: 5200,
+    // The move (its id in TRICK_MOVES of draw/play.ts, which knows how it
+    // goes), the word for it, then what is said of it.
+    variants: [
+      ["flip", "FLIP", "TA-DAA", "Ta-daa. Please clap.", "PLEASE CLAP"],
+      [
+        "spin",
+        "SPIN",
+        "NAILED IT",
+        "Nailed it. The floor moved, not me.",
+        "FLOOR MOVED",
+      ],
+      [
+        "roll",
+        "ROLL",
+        "ON PURPOSE",
+        "That was on purpose. All of it.",
+        "ALL OF IT",
+      ],
+    ],
     beats: [
-      { at: 0, caption: "{N} DID A FLIP", face: "shock", sfx: "boing" },
+      { at: 0, caption: "{N} DID A {V1}", face: "shock", sfx: "boing" },
       {
         at: 1100,
-        sub: "TA-DAA",
+        sub: "{V2}",
         face: "happy",
         pose: "cheer",
         fx: "sparkle",
-        say: "Ta-daa. Please clap.",
+        say: "{V3}",
         tone: C.Yellow,
       },
-      { at: 3000, sub: "PLEASE CLAP" },
+      { at: 3000, sub: "{V4}" },
     ],
   },
   [PetState.Flirt]: {
