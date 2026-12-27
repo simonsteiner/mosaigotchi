@@ -46,7 +46,10 @@ export const CHOICE_Y = 64;
 export const REACTION_MS = 700;
 /**
  * How long the idle screen shows its meters after the pet comes back from
- * a scene. After that it is bare until a need runs low.
+ * a scene, and after the cable or the lab moves one. After that it is bare
+ * until a need runs low. Real time, like a scene's clock: at the lab's
+ * faster clocks the next gag comes sooner than this, so the screen is
+ * hardly ever bare there.
  */
 export const METERS_MS = 4000;
 /** A card builds: it gets its next line this long after the last. */

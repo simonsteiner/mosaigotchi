@@ -6,7 +6,7 @@
 import { acceptsOf } from "../engine/accepts.ts";
 import { createView, render } from "../engine/draw/scene.ts";
 import { createFb } from "../engine/fb.ts";
-import { clamp, createModel } from "../engine/model.ts";
+import { clamp, createModel, news } from "../engine/model.ts";
 import { cleanTakes, restore, serialize } from "../engine/persist.ts";
 import { adopt, enter, preview, step } from "../engine/petFsm.ts";
 import { TICK_MS } from "../engine/tuning.ts";
@@ -175,10 +175,13 @@ export function createSimulator(hal: WebHal) {
     },
     setStat(key: StatKey, value: number): void {
       m.stats[key] = clamp(value, 0, 100);
+      // No scene shows what the slider did: the idle meters come back.
+      news(m);
       publish();
     },
     setBattery(value: number): void {
       m.battery = clamp(value, 0, 100);
+      news(m);
       publish();
     },
     setPlugged(plugged: boolean): void {

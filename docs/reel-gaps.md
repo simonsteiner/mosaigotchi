@@ -82,7 +82,7 @@ Having a counterpart is not the same as having the concept. Read by layer, the r
 | Looks need care | The pet's hair is wrong and a rub fixes it | Nothing about the look ever needs the owner | Yes, with our own cause: a shake leaves the hair a mess, a rub tidies it |
 | Made for you, finish it | The pet makes a thing and the owner completes it with a sensor | The soup | Yes, as a family: more things made, each finished by another deed |
 | Judge the pet's work | A question where honesty hurts | The joke | Yes, as a family: a tune it wrote (the tunes exist), a drawing |
-| A status check on demand | A line that sums up how the pet is; one menu icon looks like a chart | The meters on the idle screen | Yes, small: one scene that says how it is in a sentence |
+| A status check on demand | A line that sums up how the pet is; one menu icon looks like a chart | The meters, which the idle screen shows only when they have news | Yes, small: one scene that says how it is in a sentence |
 | The arc | Break up in three questions, a new pet, a pledge | Two questions, a new pet | The pledge, and the escalation |
 | An occasion | A cake | Nothing knows how long the pet has lived here | Yes: milestones in days together |
 
@@ -129,7 +129,7 @@ Four screens the reel lays out differently. Each is worth a sheet before a decis
 
 | Layout | In the reel | Ours | Bring |
 |---|---|---|---|
-| A bare idle screen | The pet and nothing else | The mood line always; the four meters for `METERS_MS` (4 s) after the pet comes back from a scene, and while a need or the battery is low (`metersShow` in `draw/hud.ts`) | Tried on 2026-12-27, the mood line kept. A scene is what moves the meters, and a touch starts a scene, so "after a scene" covers "after a touch" with no clock of its own |
+| A bare idle screen | The pet and nothing else | The mood line always; the four meters for `METERS_MS` (4 s) after the pet comes back from a scene, after the cable goes in or out or the lab moves a meter, and while a need or the battery is low (`metersShow` in `draw/hud.ts`) | Tried on 2026-12-27, the mood line kept. A scene is what raises a need, and a touch starts a scene, so "after a scene" covers "after a touch". The cable and the lab's sliders start no scene, so they count as news on a clock of their own (`newsMs`). Decay shows only once it has made a need low |
 | The pet stays in the menu | Every item at once, around the pet, tapped directly | One item at a time, the pet gone | Try: six small icons around a pet that looks at the one under the cursor |
 | A choice that fills the screen | Two halves, yes and no | Two buttons under a bust | For the decisions that matter: the pledge |
 | Something circles the pet | A heart on a ring path | Hearts rise in a stream beside the head | Use it where it says more than the stream |
@@ -182,7 +182,7 @@ Each is a folder with its lines, its rules and its picture.
 ### 10. Layouts and pace
 
 - **The pace** is numbers in `tuning.ts`, the scripts and the draw code; it can go with any step that touches the scene.
-- **The layouts** are drawn on a sheet first, one at a time: the bare idle screen, then the menu with the pet in it. Each changes `caption.test.ts` or the menu's rules in `modes.ts`, so each is its own pull request.
+- **The layouts** are drawn on a sheet first, one at a time: the bare idle screen (tried, see "Layouts"), then the menu with the pet in it. Each changes `caption.test.ts` or the menu's rules in `modes.ts`, so each is its own pull request.
 
 ## What the reel cannot tell us
 

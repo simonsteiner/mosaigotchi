@@ -3,7 +3,13 @@
 
 import { SCRIPTS, MOODS } from "./dialogue.ts";
 import { DEFAULT_LOOK } from "./looks.ts";
-import { MOOD_HIGH, MOOD_LOW, START_BATTERY, START_STATS } from "./tuning.ts";
+import {
+  METERS_MS,
+  MOOD_HIGH,
+  MOOD_LOW,
+  START_BATTERY,
+  START_STATS,
+} from "./tuning.ts";
 import {
   PetState,
   type PetModel,
@@ -34,6 +40,14 @@ export function defaultStage(): Stage {
   };
 }
 
+/**
+ * Says that a meter moved with no scene to show it: the idle screen brings
+ * its meters back for METERS_MS.
+ */
+export function news(m: PetModel): void {
+  m.newsMs = 0;
+}
+
 /** A device fresh out of the box: booting, nobody home yet. */
 export function createModel(seed: number = 1): PetModel {
   return {
@@ -44,6 +58,7 @@ export function createModel(seed: number = 1): PetModel {
     plugged: false,
     state: PetState.Boot,
     stateMs: 0,
+    newsMs: METERS_MS,
     beat: 0,
     stage: defaultStage(),
     variant: 0,

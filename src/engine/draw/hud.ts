@@ -212,12 +212,15 @@ export const METER_Y: readonly number[] = [20, 50];
 
 /**
  * True while the idle screen shows its meters: for METERS_MS after the pet
- * comes back from a scene, since a scene is what moves them, and for as
- * long as a need or the battery is low.
+ * comes back from a scene (a scene is what raises a need), for as long
+ * after the cable goes in or out or the lab moves a meter (`news`), and
+ * while a need or the battery is low. Decay alone brings them back only
+ * once it has made a need low.
  */
 export function metersShow(m: PetModel): boolean {
   const s = m.stats;
-  if (m.stateMs < METERS_MS || m.battery < BATTERY_LOW) return true;
+  if (m.stateMs < METERS_MS || m.newsMs < METERS_MS) return true;
+  if (m.battery < BATTERY_LOW) return true;
   return s.fullness < MOOD_LOW || s.affection < MOOD_LOW || s.ego < MOOD_LOW;
 }
 
