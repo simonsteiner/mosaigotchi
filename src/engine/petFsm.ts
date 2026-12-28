@@ -349,6 +349,8 @@ export function step(
   if (script.ms > 0 && m.stateMs >= script.ms) {
     enter(m, script.next ?? S.Idle, out);
   } else if (script.choice && m.stateMs >= T.CHOICE_TIMEOUT_MS) {
+    // Whoever asked has gone: silence is no touch, and forgives nothing.
+    m.untouched = Math.max(m.untouched, 1);
     choose(m, script.choice.safe === "yes" ? 0 : 1, out);
   }
   if (m.state === S.Idle) idle(m, scaled, out);

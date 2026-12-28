@@ -346,3 +346,22 @@ test("a joke nobody answered forgives nothing", () => {
   assert.equal(m.runs[S.JokeNo], 1);
   assert.equal(subAt(m, S.Overthink, 2000), "YOU SAID NO");
 });
+
+test("a joke asked for and then left alone forgives nothing either", () => {
+  const m = pet();
+  enter(m, S.JokeNo, []);
+  // The owner asks for the next joke from the menu, then walks away.
+  m.untouched = 0;
+  enter(m, S.JokeTell, []);
+  runUntil(m, 40000, (p) => p.state === S.JokeYes);
+  assert.equal(m.state, S.JokeYes);
+  assert.equal(m.slight, S.JokeNo);
+  assert.equal(m.runs[S.JokeNo], 1);
+
+  // Asked again, and answered this time: that laugh settles it.
+  enter(m, S.JokeAsk, []);
+  m.untouched = 0;
+  choose(m, 0, []);
+  assert.equal(m.slight, S.Idle);
+  assert.equal(m.runs[S.JokeNo], 0);
+});

@@ -456,7 +456,10 @@ export interface PetModel {
   nextGagMs: number;
   /** The last GAG_MEMORY gags the pet started on its own, newest last. */
   recentGags: PetStateId[];
-  /** Gags since the owner last touched the device, for the longer waits. */
+  /**
+   * Gags since the owner last touched the device, for the longer waits.
+   * A question nobody answered counts as one.
+   */
   untouched: number;
   /**
    * Per state with variants: a bit for each row already played in this
