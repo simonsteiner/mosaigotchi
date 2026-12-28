@@ -4,7 +4,7 @@
 
 import { EMOTES } from "../emotes.ts";
 import { blit, blitImg, rect, type FrameBuffer } from "../fb.ts";
-import { variantRows } from "../model.ts";
+import { rowInPlay } from "../model.ts";
 import { C, COLORS, type ColorId } from "../palette.ts";
 import { PROPS } from "../props.ts";
 import { OUTFITS, SNACK_MOUTH_Y, SNACK_START_Y } from "../tuning.ts";
@@ -48,7 +48,7 @@ export function drawFeed(fb: FrameBuffer, m: PetModel, view: View): void {
   const tone = METER_TONES.fullness;
   drawMeter(fb, EMOTES.iconFood, mx, my, m.stats.fullness, tone, false);
   const at = drawFigure(fb, m, view);
-  const s = propOf(variantRows(m, m.state)[m.variant]?.[1]);
+  const s = propOf(rowInPlay(m)[1]);
   if (!s) return;
   for (const y of m.snacks) {
     if (y < 0) continue;
@@ -258,7 +258,7 @@ export function drawTrick(fb: FrameBuffer, m: PetModel, view: View): void {
     drawStage(fb, m, view);
     return;
   }
-  const name = variantRows(m, m.state)[m.variant]?.[0] ?? "";
+  const name = rowInPlay(m)[0] ?? "";
   const face = m.stage.face;
   const pose = trickAt(m.look, face, name, m.stateMs);
   // The shadow and the dust go where the pet is, not where it was sent.

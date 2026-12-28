@@ -78,6 +78,8 @@ const MARKS: Partial<Record<PetStateId, number[]>> = {
   // Fresh from a scene, bare once the meters have gone, then a need low.
   [S.Idle]: [300, IDLE_BARE_MS, IDLE_BARE_MS + 700, IDLE_BARE_MS + 1000],
   [S.Hiccup]: [200, 1150, 1250, 1700, 2250, 2350, 3400, 6000],
+  // What it did, its line, then the hint to praise while its pulse is lit.
+  [S.Chore]: [240, 2720, 4400, 7300],
   [S.Trick]: [100, 350, 600, 850, 1050, 1500, 3200, 5000],
   [S.Dead]: [100, 200, 1000, 2100],
 };
@@ -150,7 +152,10 @@ function capture(
   }
   enter(m, state, out);
   // The engine draws the variant; ask again until it is the one wanted.
-  while (variant !== undefined && m.variant !== variant) enter(m, state, out);
+  // A special for this run would stand in front of it: wait for a dealt row.
+  while (variant !== undefined && (m.special >= 0 || m.variant !== variant)) {
+    enter(m, state, out);
+  }
   const view = createView();
   const hold = HOLD_MS[state] ?? demoOf(state)?.holdMs;
   const total = SCRIPTS[state].ms || hold || 2400;

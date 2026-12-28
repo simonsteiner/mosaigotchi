@@ -1,7 +1,7 @@
 // The screen is 80 pixels wide: 12 characters of the 5 x 7 font with a
 // margin, 8 of the display font, so every line of dialogue has a budget.
 // These checks run each script with the longest name the owner can type and
-// every variant row, and fail when a line would not fit the place the scene
+// every row it can play (variants and specials), and fail when a line would not fit the place the scene
 // draws it in, uses a character the fonts lack, or points at a state that
 // has no script.
 
@@ -43,24 +43,30 @@ const BUBBLE_LINES = 3;
 const STATES = Object.values(PetState);
 const entries = Object.entries(SCRIPTS) as [PetStateId, Script][];
 
-/** A pet with the longest name and the widest numbers, in `state`. */
-function petIn(state: PetStateId, variant: number): PetModel {
+/**
+ * A pet with the longest name and the widest numbers, in `state`, playing
+ * variant row `variant` or, when given, the special `special`.
+ */
+function petIn(state: PetStateId, variant: number, special = -1): PetModel {
   const m = createModel();
   m.name = LONG_NAME;
   m.state = state;
   m.variant = variant;
+  m.special = special;
   m.battery = 100;
   m.awayMs = 89 * 60 * 1000;
   return m;
 }
 
-/** Calls `check` once per variant row of every script. */
+/** Calls `check` once per row every script can play. */
 function eachRun(
   check: (state: PetStateId, script: Script, m: PetModel) => void,
 ) {
   for (const [state, script] of entries) {
     const rows = Math.max(1, variantRows(petIn(state, 0), state).length);
     for (let v = 0; v < rows; v++) check(state, script, petIn(state, v));
+    const specials = script.specials?.length ?? 0;
+    for (let s = 0; s < specials; s++) check(state, script, petIn(state, 0, s));
   }
 }
 
@@ -269,11 +275,40 @@ test("a card is taken down only while one is up, and only a short one", () => {
   assert.equal(SCRIPTS[PetState.JokeNo].beats[1]?.big, "");
 });
 
-test("variant rows of one script all have the same number of lines", () => {
+test("the rows of one script all have the same number of lines", () => {
   for (const [state, script] of entries) {
-    const rows = script.variants ?? [];
+    const specials = (script.specials ?? []).map((s) => s.row);
+    const rows = [...(script.variants ?? []), ...specials];
     for (const row of rows) {
       assert.equal(row.length, rows[0]?.length, state);
+    }
+  }
+});
+
+test("a special says when it plays, and what it answers exists", () => {
+  for (const [state, script] of entries) {
+    // A state with specials counts its runs, so it needs rows to deal too.
+    if (script.specials) assert.ok(script.variants?.length, state);
+    const runs = new Set<number>();
+    for (const s of script.specials ?? []) {
+      assert.ok((s.run === undefined) !== (s.after === undefined), state);
+      if (s.run !== undefined) {
+        assert.ok(Number.isInteger(s.run) && s.run >= 1, state);
+        assert.ok(!runs.has(s.run), `${state}: two rows for run ${s.run}`);
+        runs.add(s.run);
+      } else if (s.after !== undefined) {
+        assert.ok(SCRIPTS[s.after].slight, `${state}: ${s.after} is no slight`);
+      }
+      // A script that counts one kind of row has specials of that kind.
+      if (script.counts !== undefined) assert.equal(s.row[0], script.counts);
+    }
+    if (script.counts !== undefined) {
+      const kinds = (script.variants ?? []).map((row) => row[0]);
+      assert.ok(script.specials, `${state}: counts without specials`);
+      assert.ok(kinds.includes(script.counts), `${state}: nothing to count`);
+    }
+    for (const id of script.forgives ?? []) {
+      assert.ok(SCRIPTS[id].specials, `${state}: ${id} keeps no count`);
     }
   }
 });

@@ -67,7 +67,13 @@ The course of one **State**: its **Beats**, how long it lasts and what comes nex
 One timed step of a **Script**, changing what shows or sounds from that moment on.
 
 **Variant**:
-One of several sets of lines a **Script** picks from each time it runs.
+One of several sets of lines a **Script** plays, one each time it runs. They are dealt like cards: each has its turn before any comes back.
+
+**Special**:
+A set of lines a **Script** plays in place of a **Variant** on one certain run (the second rock), or once after a **Slight**.
+
+**Slight**:
+Something the **Owner** did that the **Pet** has not got over: a joke not laughed at, a washed mug not praised. It brings it up once, later.
 
 **Activity**:
 One thing the **Pet** and its **Owner** can do, over one or more **States**, with rules or a picture of its own. The soup is one.

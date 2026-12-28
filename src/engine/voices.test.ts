@@ -157,6 +157,11 @@ test("a line knows how long it has: until the next one or the end", () => {
 });
 
 test("the lines for trying a voice are the pet's own", () => {
-  const all = Object.values(SCRIPTS).flatMap((s) => s.beats.map((b) => b.say));
+  // A line is spoken from a beat, or from the row a beat fills in.
+  const all = Object.values(SCRIPTS).flatMap((s) => [
+    ...s.beats.map((b) => b.say),
+    ...(s.variants ?? []).flat(),
+    ...(s.specials ?? []).flatMap((sp) => sp.row),
+  ]);
   for (const line of VOICE_LINES) assert.ok(all.includes(line), line);
 });

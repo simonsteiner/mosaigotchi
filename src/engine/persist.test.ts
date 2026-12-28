@@ -17,7 +17,14 @@ import {
 import { createModel } from "./model.ts";
 import { SCHEMA, cleanTakes, restore, serialize } from "./persist.ts";
 import { step } from "./petFsm.ts";
-import { AWAY_CAP_MS, DECAY_PER_S, START_STATS, TICK_MS } from "./tuning.ts";
+import {
+  AWAY_CAP_MS,
+  DECAY_PER_S,
+  GAG_MEMORY,
+  RUNS_MAX,
+  START_STATS,
+  TICK_MS,
+} from "./tuning.ts";
 import { PetState, type Look, type PetModel } from "./types.ts";
 
 const T0 = 1_800_000_000_000;
@@ -322,6 +329,56 @@ test("values a tampered save could carry are cleaned on the way in", () => {
   assert.equal(m.takes.length, 5);
   assert.equal(m.takes[0], "OK THEN");
   assert.equal(m.takes[1], "X".repeat(40));
+});
+
+test("what the pet played lately survives a reload, cleaned", () => {
+  const before = saved();
+  before.recentGags = [PetState.Scroll, PetState.HotTake];
+  before.dealt = { [PetState.HotTake]: 5, [PetState.JokeTell]: 2 };
+  before.runs = { [PetState.Gift]: 4, [PetState.JokeNo]: 1 };
+  before.slight = PetState.JokeNo;
+  const m = restore(serialize(before, T0), T0, 5);
+  assert.deepEqual(m.recentGags, before.recentGags);
+  assert.deepEqual(m.dealt, before.dealt);
+  assert.deepEqual(m.runs, before.runs);
+  assert.equal(m.slight, PetState.JokeNo);
+
+  const old = restore(
+    tampered({ recentGags: undefined, dealt: undefined }),
+    T0,
+    5,
+  );
+  assert.equal(old.name, "BÄRLI", "a save from before the decks still loads");
+  assert.deepEqual(old.recentGags, []);
+  assert.deepEqual(old.dealt, {});
+  assert.deepEqual(old.runs, {});
+  assert.equal(old.slight, PetState.Idle);
+
+  const gags = Array.from({ length: 9 }, () => PetState.Dance);
+  const odd = restore(
+    tampered({
+      recentGags: ["NOPE", 3, PetState.Idle, ...gags],
+      dealt: { NOPE: 1, [PetState.HotTake]: "7", [PetState.Feed]: 2 ** 40 + 3 },
+      runs: {
+        NOPE: 2,
+        [PetState.Gift]: 3.7,
+        [PetState.Chore]: -4,
+        [PetState.Scroll]: 1e9,
+      },
+      slight: PetState.Gift,
+    }),
+    T0,
+    5,
+  );
+  assert.equal(odd.recentGags.length, GAG_MEMORY);
+  assert.ok(odd.recentGags.every((g) => g === PetState.Dance));
+  assert.deepEqual(odd.dealt, { [PetState.Feed]: 3 });
+  assert.deepEqual(odd.runs, {
+    [PetState.Gift]: 3,
+    [PetState.Chore]: 0,
+    [PetState.Scroll]: RUNS_MAX,
+  });
+  assert.equal(odd.slight, PetState.Idle, "a rock is no slight");
 });
 
 test("time away costs what the same time awake would", () => {

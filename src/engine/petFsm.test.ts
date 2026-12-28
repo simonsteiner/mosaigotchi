@@ -107,25 +107,22 @@ test("nothing decays while nobody is home or the screen is off", () => {
   assert.deepEqual(dead.stats, stats);
 });
 
-test("a gag starts once the idle clock passes its mark, never twice in a row", () => {
+test("a gag starts once the idle clock passes its mark, by its weight", () => {
   const m = pet();
   m.nextGagMs = 500;
   run(m, 400);
   assert.equal(m.state, S.Idle);
   run(m, 300);
   assert.notEqual(m.state, S.Idle);
-  assert.equal(m.lastGag, m.state);
+  assert.equal(m.recentGags.at(-1), m.state);
   assert.ok(GAGS.some((g) => g.state === m.state));
 
   const seen = new Set<PetStateId>();
-  let last: PetStateId = m.state;
   for (let i = 0; i < 300; i++) {
     m.stats = { fullness: 50, affection: 50, ego: 50 };
     enter(m, S.Idle, []);
     m.nextGagMs = 0;
     run(m, 0);
-    assert.notEqual(m.state, last, "the same gag ran twice in a row");
-    last = m.state;
     seen.add(m.state);
   }
   assert.ok(!seen.has(S.Gift), "a gift needs affection above the mark");
@@ -140,7 +137,8 @@ test("a gag starts once the idle clock passes its mark, never twice in a row", (
     run(m, 0);
     if (stateOf(m) === S.Gift) gifts++;
   }
-  assert.ok(gifts > 10, `only ${gifts} gifts in 100 gags`);
+  // A gag stays out for GAG_MEMORY gags, so 16 would be every chance taken.
+  assert.ok(gifts > 5, `only ${gifts} gifts in 100 gags`);
 });
 
 test("the owner's own takes join the hot take gag", () => {

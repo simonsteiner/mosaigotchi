@@ -22,9 +22,25 @@ export const BATTERY_LOW = 20;
 /** How long the pet is idle on a low battery before it begs (again). */
 export const BATTERY_NAG_PAUSE_MS = 3000;
 
-/** The first gag comes after MIN ms of idling, plus up to SPREAD more. */
+/** A gag comes after MIN ms of idling, plus up to SPREAD more. */
 export const GAG_MIN_MS = 9000;
 export const GAG_SPREAD_MS = 12000;
+/**
+ * The pet settles when left alone: every gag nobody answers with a touch
+ * adds STEP times that wait, up to MAX gags (9 to 21 s at first, 54 to
+ * 126 s in the end). A touch or a shake makes it lively again.
+ */
+export const GAG_SLOW_STEP = 0.5;
+export const GAG_SLOW_MAX = 10;
+/** A gag does not come back while it is one of the last this many. */
+export const GAG_MEMORY = 5;
+/**
+ * A slight only counts while somebody is there to mean it: at most this
+ * many gags since the last touch. A mug nobody saw is not a mug ignored.
+ */
+export const SLIGHT_UNTOUCHED = 1;
+/** Where a state stops counting its runs. */
+export const RUNS_MAX = 9999;
 
 /** Below this a stat sets the idle mood line. */
 export const MOOD_LOW = 30;
@@ -112,7 +128,12 @@ export interface Gag {
  * (its weight is in its folder); GAGS in activities/index.ts is the pool.
  */
 export const CORE_GAGS: readonly (Gag | PetStateId)[] = [
-  { state: PetState.Overthink, weight: (m) => (m.stats.ego < 50 ? 2 : 1.2) },
+  {
+    // A slight the pet has not brought up yet is worth overthinking soon.
+    state: PetState.Overthink,
+    weight: (m) =>
+      m.slight !== PetState.Idle ? 4 : m.stats.ego < 50 ? 2 : 1.2,
+  },
   { state: PetState.Hiccup, weight: () => 1 },
   { state: PetState.Chore, weight: () => 1.5 },
   { state: PetState.HotTake, weight: () => 1.5 },
