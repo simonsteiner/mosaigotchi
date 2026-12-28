@@ -310,6 +310,13 @@ test("a special says when it plays, and what it answers exists", () => {
     for (const id of script.forgives ?? []) {
       assert.ok(SCRIPTS[id].specials, `${state}: ${id} keeps no count`);
     }
+    // A slight nothing brings up would stay with the pet for good.
+    if (script.slight) {
+      const answered = entries.some(([, other]) =>
+        other.specials?.some((s) => s.after === state),
+      );
+      assert.ok(answered, `${state}: a slight no script brings up`);
+    }
   }
 });
 

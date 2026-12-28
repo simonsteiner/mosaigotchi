@@ -130,15 +130,16 @@ test("a gag starts once the idle clock passes its mark, by its weight", () => {
   assert.equal(seen.size, GAGS.filter((g) => g.weight(m) > 0).length);
 
   let gifts = 0;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 600; i++) {
     m.stats.affection = T.GIFT_AFFECTION + 10;
     enter(m, S.Idle, []);
     m.nextGagMs = 0;
     run(m, 0);
     if (stateOf(m) === S.Gift) gifts++;
   }
-  // A gag stays out for GAG_MEMORY gags, so 16 would be every chance taken.
-  assert.ok(gifts > 5, `only ${gifts} gifts in 100 gags`);
+  // A gag stays out for GAG_MEMORY gags, so 100 would be every chance
+  // taken. At the weight of a plain gag the gift comes 32 to 53 times.
+  assert.ok(gifts > 60, `only ${gifts} gifts in 600 gags`);
 });
 
 test("the owner's own takes join the hot take gag", () => {
