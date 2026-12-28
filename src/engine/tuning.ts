@@ -35,10 +35,11 @@ export const GAG_SLOW_MAX = 10;
 /** A gag does not come back while it is one of the last this many. */
 export const GAG_MEMORY = 5;
 /**
- * A slight only counts while somebody is there to mean it: at most this
- * many gags since the last touch. A mug nobody saw is not a mug ignored.
+ * The owner is around at this many gags since the last touch, at most.
+ * Only then does a run count or a slight register: a mug nobody saw is
+ * not the second mug, and not a mug ignored.
  */
-export const SLIGHT_UNTOUCHED = 1;
+export const AROUND_UNTOUCHED = 1;
 /** Where a state stops counting its runs. */
 export const RUNS_MAX = 9999;
 

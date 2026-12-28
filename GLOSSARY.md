@@ -67,7 +67,7 @@ The course of one **State**: its **Beats**, how long it lasts and what comes nex
 One timed step of a **Script**, changing what shows or sounds from that moment on.
 
 **Variant**:
-One of several sets of lines a **Script** plays, one each time it runs. They are dealt like cards: each has its turn before any comes back.
+One of several sets of lines a **Script** plays, one each time it runs. They are dealt like cards, a round at a time, so none plays twice in a row and none is left out for long.
 
 **Special**:
 A set of lines a **Script** plays in place of a **Variant** on one certain run (the second rock), or once after a **Slight**.

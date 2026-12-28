@@ -14,7 +14,7 @@ import { createModel, variantRows } from "./model.ts";
 import { adopt, choose, enter, step } from "./petFsm.ts";
 import * as T from "./tuning.ts";
 import { PetState, type PetModel, type PetStateId } from "./types.ts";
-import { DECK_MAX, dealVariant } from "./variety.ts";
+import { DECK_MAX, dealVariant, nextGag, replaceTakes } from "./variety.ts";
 
 const S = PetState;
 const ENV = { mic: 0, shaking: false, timeScale: 1 };
@@ -69,7 +69,7 @@ const subAt = (m: PetModel, state: PetStateId, ms: number): string =>
 const weightOf = (m: PetModel, state: PetStateId): number =>
   GAGS.find((g) => g.state === state)!.weight(m);
 
-test("every row of a script plays before one comes back", () => {
+test("a round deals every row once, and no row twice in a row", () => {
   assert.ok(WITH_ROWS.length >= 3);
   for (const seed of [1, 2, 3, 77]) {
     const m = pet(seed);
@@ -141,10 +141,28 @@ test("a gag stays out while it is one of the last few", () => {
 
 test("with few gags open the memory shrinks instead of running dry", () => {
   const m = pet();
-  const open = GAGS.filter((g) => g.weight(m) > 0).map((g) => g.state);
-  // Everything but two gags played a moment ago.
-  m.recentGags = open.slice(2, 2 + T.GAG_MEMORY);
-  assert.ok(open.includes(gag(m)));
+  const two = [S.Hiccup, S.Scroll].map((state) => ({ state, weight: () => 1 }));
+  const played = Array.from({ length: 6 }, () => nextGag(m, two));
+  // Fewer gags than the memory holds: they take turns.
+  played.forEach((state, i) => {
+    assert.equal(state, i % 2 === 0 ? played[0] : played[1]);
+  });
+  assert.deepEqual([played[0], played[1]].sort(), [S.Hiccup, S.Scroll]);
+});
+
+test("the owner's takes open a round, and a new take is the next one", () => {
+  const m = pet();
+  const built = SCRIPTS[S.HotTake].variants?.length ?? 0;
+  replaceTakes(m, ["CATS ARE LIQUID", "SOCKS ARE A SCAM"]);
+  const opening = [dealVariant(m, S.HotTake), dealVariant(m, S.HotTake)];
+  assert.deepEqual(opening.sort(), [built, built + 1]);
+  assert.ok(dealVariant(m, S.HotTake) < built, "then the built-in ones");
+
+  // Typed into a slot this round already dealt: it is dealt again.
+  replaceTakes(m, ["CATS ARE LIQUID", "MUGS ARE BOWLS"]);
+  assert.ok(dealVariant(m, S.HotTake) >= built);
+  assert.ok(dealVariant(m, S.HotTake) >= built);
+  assert.ok(dealVariant(m, S.HotTake) < built);
 });
 
 test("a pet left alone waits longer before each gag, up to a limit", () => {
@@ -225,6 +243,25 @@ test("the mugs are counted, and the hint to praise comes after the line", () => 
   assert.equal(m.runs[S.Chore], 3);
 });
 
+test("a pet left alone counts nothing: nobody saw that mug", () => {
+  const m = pet();
+  const mugs = SCRIPTS[S.Chore].variants?.map((row) => row[1]) ?? [];
+  const plain = SCRIPTS[S.ChoreIgnored].variants?.map((r) => r[1]) ?? [];
+  m.untouched = T.AROUND_UNTOUCHED + 1;
+  for (let i = 0; i < 4; i++) {
+    assert.ok(mugs.includes(subAt(m, S.Chore, 2000)), m.stage.sub);
+    assert.ok(plain.includes(subAt(m, S.ChoreIgnored, 2000)), m.stage.sub);
+    enter(m, S.Gift, []);
+  }
+  assert.deepEqual(m.runs, {});
+
+  // The owner is back: this is the first mug, and the first one ignored.
+  m.untouched = T.AROUND_UNTOUCHED;
+  assert.equal(subAt(m, S.Chore, 2000), "JUST THE ONE");
+  assert.ok(plain.includes(subAt(m, S.ChoreIgnored, 2000)));
+  assert.equal(subAt(m, S.ChoreIgnored, 2000), "THAT'S TWO");
+});
+
 test("a count stops at its limit and a new pet starts from nothing", () => {
   const m = pet();
   m.runs[S.Chore] = T.RUNS_MAX;
@@ -254,12 +291,17 @@ test("praise withheld is counted in a row, and praise starts it over", () => {
 
 test("a joke nobody laughed at comes up once, the next time it overthinks", () => {
   const m = pet();
-  const before = weightOf(m, S.Overthink);
+  // With its ego kept up, so that only the slight can move the weight.
+  const weight = (): number => {
+    m.stats.ego = 90;
+    return weightOf(m, S.Overthink);
+  };
+  const before = weight();
   enter(m, S.JokeAsk, []);
   choose(m, 1, []);
   assert.equal(m.state, S.JokeNo);
   assert.equal(m.slight, S.JokeNo);
-  assert.ok(weightOf(m, S.Overthink) > before, "it overthinks sooner");
+  assert.ok(weight() > before, "it overthinks sooner");
 
   assert.equal(subAt(m, S.Overthink, 2000), "YOU SAID NO");
   assert.equal(m.slight, S.Idle);
@@ -291,4 +333,16 @@ test("a laugh settles the joke, and the second no in a row quits comedy", () => 
   assert.equal(m.slight, S.Idle);
   assert.notEqual(subAt(m, S.Overthink, 2000), "YOU SAID NO");
   assert.equal(play(m, S.JokeNo, after).stage.caption, "MIRA HAS WILTED");
+});
+
+test("a joke nobody answered forgives nothing", () => {
+  const m = pet();
+  enter(m, S.JokeNo, []);
+  // The next joke comes as a gag, and the question runs out on its own.
+  m.untouched = 1;
+  enter(m, S.JokeAsk, []);
+  runUntil(m, T.CHOICE_TIMEOUT_MS + 1000, (p) => p.state === S.JokeYes);
+  assert.equal(m.slight, S.JokeNo);
+  assert.equal(m.runs[S.JokeNo], 1);
+  assert.equal(subAt(m, S.Overthink, 2000), "YOU SAID NO");
 });

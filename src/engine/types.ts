@@ -375,7 +375,10 @@ export interface Script {
   readonly on?: Partial<Record<TouchDeed, PetStateId>>;
   /** Lines the placeholders {V0} to {V9} pick from, one row per run. */
   readonly variants?: readonly (readonly string[])[];
-  /** Rows for a certain run or after a slight; the state counts its runs. */
+  /**
+   * Rows for a certain run or after a slight. The state counts its runs,
+   * those the owner was around for (AROUND_UNTOUCHED in tuning.ts).
+   */
   readonly specials?: readonly Special[];
   /**
    * When set, only a run counts whose dealt row opens with this cell: the
@@ -385,10 +388,13 @@ export interface Script {
   readonly counts?: string;
   /**
    * True when the owner let the pet down here: it will bring that up,
-   * unless nobody was around (SLIGHT_UNTOUCHED in tuning.ts).
+   * unless nobody was around (AROUND_UNTOUCHED in tuning.ts).
    */
   readonly slight?: boolean;
-  /** States whose run count starts over, and whose slight is settled. */
+  /**
+   * States whose run count starts over, and whose slight is settled, when
+   * a touch brought the pet here; a choice that timed out forgives nothing.
+   */
   readonly forgives?: readonly PetStateId[];
 }
 
@@ -437,7 +443,10 @@ export interface PetModel {
   variant: number;
   /** Which of the script's specials this run plays instead; -1 for none. */
   special: number;
-  /** How often each state with specials has run (variety.ts). */
+  /**
+   * How often each state with specials has run with the owner around
+   * (variety.ts). In C, an array with a number per state.
+   */
   runs: Partial<Record<PetStateId, number>>;
   /** The slight the pet has not brought up yet; IDLE when there is none. */
   slight: PetStateId;
