@@ -3,11 +3,19 @@
 // hardware layer's business. Anything that does not read as a valid save
 // gives a fresh device rather than a half-restored pet.
 
+import { GAGS } from "./activities/index.ts";
+import { SCRIPTS } from "./dialogue.ts";
 import { hasGlyph } from "./font.ts";
 import { LOOK_FIELDS, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import { addStats, clamp, createModel } from "./model.ts";
-import { AWAY_CAP_MS, DECAY_PER_S } from "./tuning.ts";
-import type { Look, PetModel, PetStats } from "./types.ts";
+import { AWAY_CAP_MS, DECAY_PER_S, GAG_MEMORY, RUNS_MAX } from "./tuning.ts";
+import {
+  PetState,
+  type Look,
+  type PetModel,
+  type PetStateId,
+  type PetStats,
+} from "./types.ts";
 import { cleanVoice } from "./voices.ts";
 
 /**
@@ -17,6 +25,9 @@ import { cleanVoice } from "./voices.ts";
  * lookV1() gives its pet the nearest look the new parts can draw.
  * 3: a cat and a plant wear every part. In schema 2 they ignored some
  * fields; lookV2() sets those to what the pet looked like.
+ * What the pet has played and remembers (recentGags, dealt, runs, slight)
+ * joined later without a new number: a save that lacks them loads with
+ * fresh decks and a pet that remembers nothing.
  */
 export const SCHEMA = 3;
 const OLD_SCHEMAS: readonly number[] = [1, 2];
@@ -35,6 +46,10 @@ export function serialize(m: PetModel, nowMs: number): string {
     plugged: m.plugged,
     left: m.left,
     takes: m.takes,
+    recentGags: m.recentGags,
+    dealt: m.dealt,
+    runs: m.runs,
+    slight: m.slight,
     seed: m.seed,
     savedAt: nowMs,
   });
@@ -220,6 +235,35 @@ function lookOf(schema: number, raw: unknown): Look | null {
   return schema === 2 ? lookV2(raw) : cleanLook(raw);
 }
 
+const STATES: readonly string[] = Object.values(PetState);
+
+/** The saved gag memory: only gags that still exist, the newest few. */
+function readRecent(v: unknown): PetStateId[] {
+  if (!Array.isArray(v)) return [];
+  const gags = GAGS.map((g) => g.state);
+  return v
+    .filter((id): id is PetStateId => gags.includes(id))
+    .slice(-GAG_MEMORY);
+}
+
+/** A saved number per state that exists, each passed through `clean`. */
+function readPerState(
+  v: unknown,
+  clean: (n: number) => number,
+): Partial<Record<PetStateId, number>> {
+  const out: Partial<Record<PetStateId, number>> = {};
+  if (!isRec(v)) return out;
+  for (const [id, value] of Object.entries(v)) {
+    const n = num(value);
+    if (n !== null && STATES.includes(id)) out[id as PetStateId] = clean(n);
+  }
+  return out;
+}
+
+/** A deck is 31 bits; a run count a whole number up to RUNS_MAX. */
+const deckBits = (n: number): number => n & 0x7fffffff;
+const runCount = (n: number): number => clamp(Math.floor(n), 0, RUNS_MAX);
+
 function parse(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -265,6 +309,12 @@ export function restore(
     const lines = raw.takes.filter((t): t is string => typeof t === "string");
     m.takes = cleanTakes(lines.join("\n"));
   }
+  m.recentGags = readRecent(raw.recentGags);
+  m.dealt = readPerState(raw.dealt, deckBits);
+  m.runs = readPerState(raw.runs, runCount);
+  const slight = STATES.find((id) => id === raw.slight) as
+    PetStateId | undefined;
+  if (slight && SCRIPTS[slight].slight) m.slight = slight;
 
   // The pet kept getting hungry while the page was closed, up to a cap, so
   // a week away leaves it sulking rather than at zero forever.

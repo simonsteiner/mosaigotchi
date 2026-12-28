@@ -11,6 +11,7 @@ import { clamp, createModel, news } from "../engine/model.ts";
 import { cleanTakes, restore, serialize } from "../engine/persist.ts";
 import { adopt, enter, preview, step } from "../engine/petFsm.ts";
 import { TICK_MS } from "../engine/tuning.ts";
+import { replaceTakes } from "../engine/variety.ts";
 import {
   PetState,
   SCREEN,
@@ -176,6 +177,8 @@ export function createSimulator(hal: WebHal) {
         m.battery = Math.min(m.battery, LOW_BATTERY_DEMO);
         m.plugged = false;
       }
+      // A hand on the lab is the owner being there: this run counts.
+      m.untouched = 0;
       act((out) => enter(m, state, out));
     },
     setStat(key: StatKey, value: number): void {
@@ -262,7 +265,7 @@ export function createSimulator(hal: WebHal) {
       publish();
     },
     setTakes(raw: string): void {
-      m.takes = cleanTakes(raw);
+      replaceTakes(m, cleanTakes(raw));
       save();
     },
     takes(): string[] {

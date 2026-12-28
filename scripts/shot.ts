@@ -63,12 +63,23 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
   S.Leaving,
 ]);
 
-/** States that get rows for every variant: each is a scene of its own. */
+/**
+ * States that get rows for their variants: each is a scene of its own.
+ * Variants that open with the same cell share one (the rock has six rows
+ * of lines), and only the first of them is drawn.
+ */
 const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([
   S.Gift,
   S.Visit,
   S.Trick,
 ]);
+
+/** The variants of `state` to draw; none for a state drawn once. */
+function scenesOf(state: PetStateId): number[] {
+  if (!EACH_VARIANT.has(state)) return [];
+  const opens = (SCRIPTS[state].variants ?? []).map((row) => row[0]);
+  return opens.flatMap((cell, v) => (opens.indexOf(cell) === v ? [v] : []));
+}
 
 /** When the idle pet's meters have gone: the bare screen. */
 const IDLE_BARE_MS = METERS_MS + 400;
@@ -78,6 +89,8 @@ const MARKS: Partial<Record<PetStateId, number[]>> = {
   // Fresh from a scene, bare once the meters have gone, then a need low.
   [S.Idle]: [300, IDLE_BARE_MS, IDLE_BARE_MS + 700, IDLE_BARE_MS + 1000],
   [S.Hiccup]: [200, 1150, 1250, 1700, 2250, 2350, 3400, 6000],
+  // What it did, its line, then the hint to praise while its pulse is lit.
+  [S.Chore]: [240, 2720, 4400, 7300],
   [S.Trick]: [100, 350, 600, 850, 1050, 1500, 3200, 5000],
   [S.Dead]: [100, 200, 1000, 2100],
 };
@@ -150,7 +163,10 @@ function capture(
   }
   enter(m, state, out);
   // The engine draws the variant; ask again until it is the one wanted.
-  while (variant !== undefined && m.variant !== variant) enter(m, state, out);
+  // A special for this run would stand in front of it: wait for a dealt row.
+  while (variant !== undefined && (m.special >= 0 || m.variant !== variant)) {
+    enter(m, state, out);
+  }
   const view = createView();
   const hold = HOLD_MS[state] ?? demoOf(state)?.holdMs;
   const total = SCRIPTS[state].ms || hold || 2400;
@@ -272,12 +288,10 @@ const states =
   wanted.length > 0 ? (wanted as PetStateId[]) : args.length > 0 ? [] : ALL;
 const rows: { label: string; frames: Uint8Array[] }[] = [];
 for (const state of states) {
-  const n = EACH_VARIANT.has(state)
-    ? (SCRIPTS[state].variants ?? []).length
-    : 0;
-  for (let v = 0; v < Math.max(1, n); v++) {
-    const frames = capture(state, undefined, undefined, n > 0 ? v : undefined);
-    const label = n > 0 ? `${state} ${v + 1}` : state;
+  const scenes = scenesOf(state);
+  for (const v of scenes.length > 0 ? scenes : [undefined]) {
+    const frames = capture(state, undefined, undefined, v);
+    const label = v === undefined ? state : `${state} ${v + 1}`;
     for (let i = 0; i < frames.length; i += PER_ROW) {
       rows.push({ label, frames: frames.slice(i, i + PER_ROW) });
     }

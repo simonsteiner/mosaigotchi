@@ -65,9 +65,14 @@ export function createModel(seed: number = 1): PetModel {
     beat: 0,
     stage: defaultStage(),
     variant: 0,
+    special: -1,
+    runs: {},
+    slight: PetState.Idle,
     idleMs: 0,
     nextGagMs: 0,
-    lastGag: PetState.Idle,
+    recentGags: [],
+    untouched: 0,
+    dealt: {},
     seed: seed >>> 0,
     menu: 0,
     cursor: 0,
@@ -90,7 +95,7 @@ export function addStats(m: PetModel, d: Partial<PetStats>): void {
   s.ego = clamp(s.ego + (d.ego ?? 0), 0, 100);
 }
 
-/** The variant rows a state picks from; the owner's takes join the built-in. */
+/** The rows a state's deck deals; the owner's takes join the built-in. */
 export function variantRows(
   m: PetModel,
   state: PetStateId,
@@ -98,6 +103,12 @@ export function variantRows(
   const rows = SCRIPTS[state].variants ?? [];
   if (state !== PetState.HotTake) return rows;
   return [...rows, ...m.takes.map((t) => [t])];
+}
+
+/** The row this run fills its lines from: a special, or the one dealt. */
+export function rowInPlay(m: PetModel): readonly string[] {
+  if (m.special >= 0) return SCRIPTS[m.state].specials?.[m.special]?.row ?? [];
+  return variantRows(m, m.state)[m.variant] ?? [];
 }
 
 /** "45 S", "12 MIN", "3 H", "2 D": how long the owner was away. */
@@ -121,7 +132,7 @@ export function setCaption(m: PetModel, text: string): void {
 /** Fills {N}, {B}, {T} and {V0} to {V9} in a line of dialogue. */
 export function fill(text: string, m: PetModel): string {
   if (!text.includes("{")) return text;
-  const row = variantRows(m, m.state)[m.variant] ?? [];
+  const row = rowInPlay(m);
   return text
     .replaceAll("{N}", m.name)
     .replaceAll("{B}", String(Math.max(0, Math.round(m.battery))))

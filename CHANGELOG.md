@@ -4,6 +4,12 @@ What changed for the pet and its owner, newest first. Every change goes online a
 
 ## 28 December 2026
 
+- The pet has many more lines. Almost everything it does on its own now goes several ways. It goes through them before it starts over, and never says the same one twice in a row.
+- The pet's hot takes start with yours: a take you type in is the next one it has.
+- It keeps count of what you were there for. The second rock is not the first, at the tenth mug it announces its retirement from mugs, and praise you hold back three times in a row is noted.
+- It remembers a slight. A joke you did not laugh at, or a mug you saw and did not praise, comes up once more when it next overthinks.
+- Left alone, the pet starts things less and less often. A touch or a shake makes it lively again.
+- After a chore the pet first says what it did; the line that asks for praise comes a moment later.
 - The site has a changelog. You find it at the foot of the pet's page.
 
 ## 27 December 2026

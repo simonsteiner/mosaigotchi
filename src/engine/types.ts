@@ -353,6 +353,17 @@ export type TouchDeed = "tap" | "swipe" | "rub";
 /** What an owner can do to the device; doing() in activities/activity.ts. */
 export type Deed = TouchDeed | "blow" | "shake";
 
+/**
+ * A row a script plays in place of a dealt variant: on its `run`th run
+ * (run 2 is the second time), or once after the owner's last slight was
+ * the state `after`. It has the columns of the script's variant rows.
+ */
+export interface Special {
+  readonly run?: number;
+  readonly after?: PetStateId;
+  readonly row: readonly string[];
+}
+
 export interface Script {
   readonly beats: readonly Beat[];
   /** Length in ms; 0 holds the state until an input or the FSM moves on. */
@@ -364,6 +375,27 @@ export interface Script {
   readonly on?: Partial<Record<TouchDeed, PetStateId>>;
   /** Lines the placeholders {V0} to {V9} pick from, one row per run. */
   readonly variants?: readonly (readonly string[])[];
+  /**
+   * Rows for a certain run or after a slight. The state counts its runs,
+   * those the owner was around for (AROUND_UNTOUCHED in tuning.ts).
+   */
+  readonly specials?: readonly Special[];
+  /**
+   * When set, only a run counts whose dealt row opens with this cell: the
+   * gift counts its rocks, not its socks. A special then takes that row's
+   * place.
+   */
+  readonly counts?: string;
+  /**
+   * True when the owner let the pet down here: it will bring that up,
+   * unless nobody was around (AROUND_UNTOUCHED in tuning.ts).
+   */
+  readonly slight?: boolean;
+  /**
+   * States whose run count starts over, and whose slight is settled, when
+   * a touch brought the pet here; a choice that timed out forgives nothing.
+   */
+  readonly forgives?: readonly PetStateId[];
 }
 
 /** What is on stage right now: the last value each beat field set. */
@@ -409,11 +441,31 @@ export interface PetModel {
   stage: Stage;
   /** Which row of the script's variants this run uses. */
   variant: number;
+  /** Which of the script's specials this run plays instead; -1 for none. */
+  special: number;
+  /**
+   * How often each state with specials has run with the owner around
+   * (variety.ts). In C, an array with a number per state.
+   */
+  runs: Partial<Record<PetStateId, number>>;
+  /** The slight the pet has not brought up yet; IDLE when there is none. */
+  slight: PetStateId;
   /** Scaled idle time since the last gag. */
   idleMs: number;
   /** Scaled idle time at which the next gag starts. */
   nextGagMs: number;
-  lastGag: PetStateId;
+  /** The last GAG_MEMORY gags the pet started on its own, newest last. */
+  recentGags: PetStateId[];
+  /**
+   * Gags since the owner last touched the device, for the longer waits.
+   * A question nobody answered counts as one.
+   */
+  untouched: number;
+  /**
+   * Per state with variants: a bit for each row already played in this
+   * round of its deck (variety.ts).
+   */
+  dealt: Partial<Record<PetStateId, number>>;
   /** State of the pseudo random generator (rng.ts). */
   seed: number;
   /** Menu item under the cursor. */

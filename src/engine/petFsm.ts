@@ -4,7 +4,7 @@
 // browser in here: the same function runs in the tests and on the device.
 
 import { doing } from "./activities/activity.ts";
-import { GAGS, activityOf, isCalm } from "./activities/index.ts";
+import { activityOf, isCalm } from "./activities/index.ts";
 import { SCRIPTS } from "./dialogue.ts";
 import { EXAMPLES, PLAIN_LOOK, cleanLook, cleanName } from "./looks.ts";
 import {
@@ -14,11 +14,10 @@ import {
   moodLine,
   news,
   setCaption,
-  variantRows,
 } from "./model.ts";
 import { onInput, update } from "./modes.ts";
 import { propId } from "./props.ts";
-import { rand, randInt } from "./rng.ts";
+import { randInt } from "./rng.ts";
 import * as T from "./tuning.ts";
 import {
   PetState,
@@ -30,6 +29,7 @@ import {
   type Script,
   type SensorFrame,
 } from "./types.ts";
+import { castRow, gagWait, nextGag } from "./variety.ts";
 import { DEFAULT_VOICE, cleanVoice, type PetVoice } from "./voices.ts";
 
 const S = PetState;
@@ -120,10 +120,10 @@ export function fireBeats(m: PetModel, out: Effect[]): void {
 
 function scheduleGag(m: PetModel): void {
   m.idleMs = 0;
-  m.nextGagMs = T.GAG_MIN_MS + rand(m) * T.GAG_SPREAD_MS;
+  m.nextGagMs = gagWait(m);
 }
 
-/** Moves to a state: resets the stage, picks a variant, fires beat zero. */
+/** Moves to a state: resets the stage, casts its row, fires beat zero. */
 export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
   m.state = state;
   m.stateMs = 0;
@@ -132,8 +132,7 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
   m.stage = defaultStage();
   m.flip = false;
   m.scratch.fill(0);
-  const rows = variantRows(m, state);
-  m.variant = rows.length > 0 ? randInt(m, rows.length) : 0;
+  castRow(m, state);
   const choice = SCRIPTS[state].choice;
   m.cursor = choice && choice.safe === "no" ? 1 : 0;
   switch (state) {
@@ -168,8 +167,11 @@ export function enter(m: PetModel, state: PetStateId, out: Effect[]): void {
       out.push({ kind: "save" });
       break;
     case S.Adopt:
+      // A new pet has found no rock yet and holds nothing against anyone.
       m.name = "";
       m.left = false;
+      m.runs = {};
+      m.slight = S.Idle;
       m.stats = { ...T.START_STATS };
       // The battery does not drain with nobody home (NO_DRAIN), so a pet
       // never moves in on a flat one: not after a pet left and ran it
@@ -232,18 +234,6 @@ export function choose(m: PetModel, pick: 0 | 1, out: Effect[]): void {
   enter(m, pick === 0 ? c.onYes : c.onNo, out);
 }
 
-function pickGag(m: PetModel): PetStateId {
-  const pool = GAGS.filter((g) => g.state !== m.lastGag);
-  let total = 0;
-  for (const g of pool) total += g.weight(m);
-  let roll = rand(m) * total;
-  for (const g of pool) {
-    roll -= g.weight(m);
-    if (roll < 0) return g.state;
-  }
-  return S.HotTake;
-}
-
 /** States the battery does not drain in: nobody lives here yet. */
 const NO_DRAIN: ReadonlySet<PetStateId> = new Set([S.Boot, S.Adopt]);
 
@@ -281,9 +271,8 @@ function idle(m: PetModel, scaledMs: number, out: Effect[]): void {
   }
   m.idleMs += scaledMs;
   if (m.idleMs >= m.nextGagMs) {
-    const gag = pickGag(m);
-    m.lastGag = gag;
-    enter(m, gag, out);
+    m.untouched++;
+    enter(m, nextGag(m), out);
   }
 }
 
@@ -347,6 +336,8 @@ export function step(
   }
   if (!NO_DECAY.has(m.state)) decay(m, scaled);
 
+  // A touch or a shake has the pet's attention back: it gets lively again.
+  if (env.shaking || inputs.some((ev) => ev.type !== "usb")) m.untouched = 0;
   for (const ev of inputs) onInput(m, ev, out);
   if (shaken(m, dtMs, env)) enter(m, S.Shake, out);
 
@@ -358,6 +349,8 @@ export function step(
   if (script.ms > 0 && m.stateMs >= script.ms) {
     enter(m, script.next ?? S.Idle, out);
   } else if (script.choice && m.stateMs >= T.CHOICE_TIMEOUT_MS) {
+    // Whoever asked has gone: silence is no touch, and forgives nothing.
+    m.untouched = Math.max(m.untouched, 1);
     choose(m, script.choice.safe === "yes" ? 0 : 1, out);
   }
   if (m.state === S.Idle) idle(m, scaled, out);

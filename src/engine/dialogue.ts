@@ -16,6 +16,9 @@
 // A scene that answers a touch may open on a reaction card: one word for
 // REACTION_MS (tuning.ts), then the beat that takes it down (big: "") and starts the
 // scene. That beat sets the tone again, since a card and a caption share it.
+//
+// {V0}, {V1}... are the columns of the row a run plays; gags.ts says how
+// `variants` and `specials` choose it.
 
 import { ACTIVITY_SCRIPTS } from "./activities/scripts.ts";
 import { GAG_SCRIPTS } from "./gags.ts";
@@ -29,6 +32,7 @@ import {
 } from "./types.ts";
 
 const HOLD = { ms: 0, beats: [] } as const satisfies Script;
+const WILTED = "I have wilted. Water me with praise.";
 
 export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   ...GAG_SCRIPTS,
@@ -174,6 +178,42 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         "Why did I cross the road?",
         "You were on the other side.",
       ],
+      [
+        "HOW MANY PETS TO CHANGE A BULB?",
+        "NONE. I AM THE BULB.",
+        "How many pets does it take to change a bulb?",
+        "None. I am the bulb.",
+      ],
+      [
+        "WHAT HAS 4 SIDES AND NO DOOR?",
+        "MY HOUSE. HELP.",
+        "What has four sides and no door?",
+        "My house. Help.",
+      ],
+      [
+        "A PET WALKS INTO A BAR.",
+        "IT WAS THE EDGE OF THE SCREEN.",
+        "A pet walks into a bar.",
+        "It was the edge of the screen.",
+      ],
+      [
+        "WHY DO I NEVER GET LOST?",
+        "I AM 80 PIXELS WIDE.",
+        "Why do I never get lost?",
+        "I am eighty pixels wide.",
+      ],
+      [
+        "I TOLD THE BATTERY A JOKE.",
+        "IT DIED. TOUGH CROWD.",
+        "I told the battery a joke.",
+        "It died. Tough crowd.",
+      ],
+      [
+        "I KNOW A JOKE ABOUT PIXELS.",
+        "IT'S A BIT SQUARE.",
+        "I know a joke about pixels.",
+        "It is a bit square.",
+      ],
     ],
     beats: [
       { at: 0, caption: "{N} HAS A JOKE", face: "smug", sfx: "select" },
@@ -194,6 +234,14 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
   },
   [PetState.JokeYes]: {
     ms: 4200,
+    forgives: [PetState.JokeNo],
+    variants: [
+      ["I am hilarious.", "ON TOUR SOON"],
+      ["I am hilarious. Tell your friends.", "TELL FRIENDS"],
+      ["I am hilarious. I have six more.", "6 MORE READY"],
+      ["I am hilarious. That laugh is mine now.", "KEEPING THAT"],
+      ["Thank you. I am here all week. I live here.", "I LIVE HERE"],
+    ],
     beats: [
       {
         at: 0,
@@ -205,26 +253,51 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         tone: C.Yellow,
         stats: { ego: 20, affection: 5 },
       },
-      { at: 800, say: "I am hilarious." },
-      { at: 2200, sub: "ON TOUR SOON" },
+      { at: 800, say: "{V0}" },
+      { at: 2200, sub: "{V1}" },
     ],
   },
   [PetState.JokeNo]: {
     ms: 5700,
+    slight: true,
+    variants: [
+      ["HAS WILTED", WILTED, "IT WAS ART"],
+      ["HAS WILTED", WILTED, "TOUGH ROOM"],
+      ["HAS WILTED", WILTED, "NEW ONE SOON"],
+    ],
+    // No laugh two and three times in a row.
+    specials: [
+      {
+        run: 2,
+        row: [
+          "QUIT COMEDY",
+          "I am quitting comedy. For one hour.",
+          "FOR 1 HOUR",
+        ],
+      },
+      {
+        run: 3,
+        row: [
+          "IS A POET",
+          "No more jokes. I am a poet now. Roses are red. You are mean.",
+          "ONLY POEMS",
+        ],
+      },
+    ],
     beats: [
       { at: 0, big: "OUCH.", tone: C.Sky, stats: { ego: -20 } },
       {
         at: REACTION_MS,
         big: "",
-        caption: "{N} HAS WILTED",
+        caption: "{N} {V0}",
         face: "cry",
         pose: "lie",
         sfx: "thud",
         buzz: [80],
         tone: C.White,
       },
-      { at: 1600, say: "I have wilted. Water me with praise." },
-      { at: 3300, sub: "IT'S FINE" },
+      { at: 1600, say: "{V1}" },
+      { at: 3300, sub: "{V2}" },
     ],
   },
   [PetState.Shake]: {
@@ -303,6 +376,50 @@ export const SCRIPTS: Readonly<Record<PetStateId, Script>> = {
         "IT GOT LATE",
         "It got late.",
         "SHORT VISIT|A NEW RECORD",
+      ],
+      [
+        "NICE PLACE",
+        "Nice place.",
+        "IT'S 80 PIXELS",
+        "It is eighty pixels.",
+        "COSY",
+        "Cosy.",
+        "NO CHAIRS",
+        "No chairs.",
+        "TOUR DONE|IT TOOK 4 SECONDS",
+      ],
+      [
+        "YOU BUSY?",
+        "You busy?",
+        "BUSY. YOU?",
+        "Busy. You?",
+        "SO BUSY",
+        "So busy.",
+        "SAME",
+        "Same.",
+        "BOTH BUSY|NEITHER DID A THING",
+      ],
+      [
+        "I BROUGHT SNACKS",
+        "I brought snacks.",
+        "FOR ME?",
+        "For me?",
+        "NO",
+        "No.",
+        "OH",
+        "Oh.",
+        "SNACKS|WERE NOT SHARED",
+      ],
+      [
+        "NICE SCREEN",
+        "Nice screen.",
+        "THANKS. IT'S AMOLED",
+        "Thanks. It is amoled.",
+        "MINE TOO",
+        "Mine too.",
+        "WOW",
+        "Wow.",
+        "SMALL TALK|80 PIXELS OF IT",
       ],
     ],
     beats: [
@@ -505,6 +622,6 @@ export const CORE_MENU: readonly (MenuItem | PetStateId)[] = [
 export const VOICE_LINES: readonly string[] = [
   "Hello. I live here now.",
   "I washed one mug. Praise me.",
-  "I have wilted. Water me with praise.",
+  WILTED,
   "Never mind. I am immortal.",
 ];

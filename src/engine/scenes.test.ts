@@ -241,7 +241,9 @@ test("a gift and a visit each have more than one way to go", () => {
     }
     return found.size;
   };
-  const gifts = SCRIPTS[S.Gift].variants?.length ?? 0;
+  // A thing can have several rows of lines: the rock has the most.
+  const things = (SCRIPTS[S.Gift].variants ?? []).map((row) => row[0]);
+  const gifts = new Set(things).size;
   assert.ok(gifts >= 3);
   assert.equal(
     seen(S.Gift, (m) => m.stage.prop),

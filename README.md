@@ -30,7 +30,7 @@ npm run shot    # contact sheets of every scene and the starter pets, into shots
 | Blow at the microphone | Hold B, or the Blow button | Cools the soup |
 | Plug in USB-C | The cable under the device | Stops complaining about the battery |
 
-Left alone, the pet starts things on its own. The lab (the Lab button, or a link ending in `#lab`) starts any scene on demand, sets the three needs and the battery, speeds time up (1x, 10x, 60x), takes your own inside jokes for the "has a take" gag, switches the real microphone and motion sensor on, and downloads `sprites.h`.
+Left alone, the pet starts things on its own, and waits longer between them the longer nobody touches it; a touch or a shake makes it lively again. It deals its lines like cards, so none comes twice in a row and each gets its turn, and it keeps count of what you were there for: the second rock is not the first, and a joke you did not laugh at comes up again. The lab (the Lab button, or a link ending in `#lab`) starts any scene on demand, sets the three needs and the battery, speeds time up (1x, 10x, 60x), takes your own inside jokes for the "has a take" gag, switches the real microphone and motion sensor on, and downloads `sprites.h`.
 
 ## Make your pet
 
