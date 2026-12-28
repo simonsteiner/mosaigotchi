@@ -63,12 +63,23 @@ const TWO_ROWS: ReadonlySet<PetStateId> = new Set([
   S.Leaving,
 ]);
 
-/** States that get rows for every variant: each is a scene of its own. */
+/**
+ * States that get rows for their variants: each is a scene of its own.
+ * Variants that open with the same cell share one (the rock has six rows
+ * of lines), and only the first of them is drawn.
+ */
 const EACH_VARIANT: ReadonlySet<PetStateId> = new Set([
   S.Gift,
   S.Visit,
   S.Trick,
 ]);
+
+/** The variants of `state` to draw; none for a state drawn once. */
+function scenesOf(state: PetStateId): number[] {
+  if (!EACH_VARIANT.has(state)) return [];
+  const opens = (SCRIPTS[state].variants ?? []).map((row) => row[0]);
+  return opens.flatMap((cell, v) => (opens.indexOf(cell) === v ? [v] : []));
+}
 
 /** When the idle pet's meters have gone: the bare screen. */
 const IDLE_BARE_MS = METERS_MS + 400;
@@ -277,12 +288,10 @@ const states =
   wanted.length > 0 ? (wanted as PetStateId[]) : args.length > 0 ? [] : ALL;
 const rows: { label: string; frames: Uint8Array[] }[] = [];
 for (const state of states) {
-  const n = EACH_VARIANT.has(state)
-    ? (SCRIPTS[state].variants ?? []).length
-    : 0;
-  for (let v = 0; v < Math.max(1, n); v++) {
-    const frames = capture(state, undefined, undefined, n > 0 ? v : undefined);
-    const label = n > 0 ? `${state} ${v + 1}` : state;
+  const scenes = scenesOf(state);
+  for (const v of scenes.length > 0 ? scenes : [undefined]) {
+    const frames = capture(state, undefined, undefined, v);
+    const label = v === undefined ? state : `${state} ${v + 1}`;
     for (let i = 0; i < frames.length; i += PER_ROW) {
       rows.push({ label, frames: frames.slice(i, i + PER_ROW) });
     }
